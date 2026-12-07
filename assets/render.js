@@ -138,6 +138,7 @@
       <section id="top" class="intro" aria-label="${esc(hero.eyebrow)}">
         <div class="intro-stage">
           <div class="intro-grid" aria-hidden="true"></div>
+          <canvas class="intro-globe" aria-hidden="true"></canvas>
           <div id="projects" class="intro-posters" role="group" tabindex="-1" aria-label="${ui.posters}">${posters}</div>
           <div class="intro-logo" aria-hidden="true">${logo()}</div>
           <canvas class="intro-pixels" aria-hidden="true"></canvas>

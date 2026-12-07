@@ -10,7 +10,7 @@
   margin-inline: auto;
   padding: 24px var(--gutter) clamp(42px, 7vw, 96px);
 }
-.intro-grid, .intro-pixels { display: none; }
+.intro-grid, .intro-globe, .intro-pixels { display: none; }
 .intro-posters {
   display: grid;
   grid-column: 1 / -1;
@@ -56,7 +56,7 @@
   display: block;
   background: var(--ink);
 }
-:is(.intro-pending .intro, .intro-enhanced:not(.intro-static)) :is(.intro-grid, .intro-pixels, .intro-posters) {
+:is(.intro-pending .intro, .intro-enhanced:not(.intro-static)) :is(.intro-grid, .intro-globe, .intro-pixels, .intro-posters) {
   display: block;
   position: absolute;
   inset: 0;
@@ -65,6 +65,7 @@
   transform-origin: 0 0;
 }
 .intro-grid {
+  opacity: 0;
   z-index: 0;
   pointer-events: none;
   background-image: linear-gradient(to right, var(--line) 1px, transparent 1px),
@@ -72,7 +73,7 @@
   background-size: 32px 32px;
 }
 .intro-pixels { z-index: 2; pointer-events: none; image-rendering: pixelated; }
-.intro-pixels.showing-warp { image-rendering: auto; }
+.intro-globe { z-index: 1; pointer-events: none; }
 :is(.intro-pending .intro, .intro-enhanced:not(.intro-static)) .intro-posters { z-index: 3; }
 :is(.intro-pending .intro, .intro-enhanced:not(.intro-static)) .scene-poster {
   position: absolute;
@@ -80,10 +81,6 @@
   left: 0;
   transform-origin: 0 0;
   overflow: hidden;
-}
-.intro-enhanced:not(.intro-static) .scene-poster.warp-arriving {
-  pointer-events: none;
-  will-change: transform, opacity;
 }
 :is(.intro-pending .intro, .intro-enhanced:not(.intro-static)) .intro-logo {
   position: absolute;
@@ -139,6 +136,6 @@
 @media print {
   #top { height: auto; }
   #top .intro-stage { position: relative; height: auto; padding: 12px 0; }
-  #top :is(.intro-grid, .intro-posters, .intro-logo, .intro-pixels) { display: none; }
+  #top :is(.intro-grid, .intro-globe, .intro-posters, .intro-logo, .intro-pixels) { display: none; }
   #top .intro-copy { position: static; visibility: visible !important; opacity: 1 !important; transform: none; }
 }

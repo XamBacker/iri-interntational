@@ -16,13 +16,6 @@
     [.70,.72,.18], [.56,.65,.11], [.18,.45,.13]
   ];
 
-  // Start and duration in milliseconds, indexed by the existing scattered posters.
-  const flights = [
-    [155, 460], [510, 445], [242, 478], [742, 435], [865, 460],
-    [333, 455], [618, 468], [423, 440], [683, 452]
-  ];
-  const arrivalDuration = Math.max(...flights.map(([start, duration]) => start + duration));
-
   function layout(items, width, height) {
     const portrait = width < 761 && width / height < 1.2 && !(height <= 500 && width >= height);
     const accentsForScreen = portrait ? portraitAccents : accents;
@@ -61,88 +54,6 @@
       width:mix(from.width, to.width, t), height:mix(from.height, to.height, t), opacity};
   }
 
-  function radialTrail(view, dx, dy, head, tail, width, height, opacity, split = 0) {
-    const cx = view.width / 2, cy = view.height / 2;
-    return {
-      x1: cx + dx * tail, y1: cy + dy * tail,
-      x2: cx + dx * head, y2: cy + dy * head,
-      backWidth: width * tail, backHeight: height * tail,
-      frontWidth: width * head, frontHeight: height * head, opacity, split
-    };
-  }
-
-  function arrival(view, index, elapsedMs, targetPose = view.scattered[index]) {
-    if (!view.scattered[index].accent) return null;
-    const [start, duration] = flights[index];
-    if (elapsedMs >= start + duration) return null;
-    const t = clamp((elapsedMs - start) / duration);
-    // The artwork and beam tip occupy one depth plane throughout the shot.
-    // At impact both stop together; only the trailing end keeps moving.
-    const landing = .73;
-    const flight = interval(t, 0, landing);
-    const head = flight / mix(2.4, 1, flight);
-    const tail = smooth(interval(t, landing, 1));
-    const dx = targetPose.x + targetPose.width / 2 - view.width / 2;
-    const dy = targetPose.y + targetPose.height / 2 - view.height / 2;
-    const opacity = t > 0 ? 1 : 0;
-    const tipScale = 3.4 / Math.max(targetPose.width, targetPose.height);
-    const split = 6.8 * smooth(interval(head, 0, .48)) * (1 - tail);
-    const trail = radialTrail(view, dx, dy, head, tail,
-      targetPose.width * tipScale, targetPose.height * tipScale, opacity * (1 - tail), split);
-    const width = targetPose.width * head, height = targetPose.height * head;
-    return {
-      x: trail.x2 - width / 2, y: trail.y2 - height / 2,
-      width, height, angle: 0, opacity, trail
-    };
-  }
-
-  // Stars are already at different depths when the grid lights up. They share
-  // a camera acceleration, so the scattered points stretch into streaks together.
-  const fraction = n => n - Math.floor(n);
-  const stars = Array.from({length: 440}, (_, i) => {
-    const seed = multiplier => fraction((i + 1) * multiplier);
-    const angle = i * Math.PI * (3 - Math.sqrt(5)) + .19 * Math.sin(i * 7.13);
-    const dx = Math.cos(angle), dy = Math.sin(angle);
-    const edge = Math.max(Math.abs(dx), Math.abs(dy));
-    return {
-      dx: dx / edge, dy: dy / edge, phase: seed(.754877666),
-      period: 525 + 360 * seed(.569840291), exposure: .11 + .12 * seed(.6823278),
-      size: .85 + 2.45 * seed(.414213562), intensity: .71 + .29 * seed(.324717957),
-      tone: Math.floor(3 * seed(.732050808))
-    };
-  });
-  const warpRayCount = stars.length;
-
-  function starRadius(phase) {
-    return .012 + 1.90 * phase / (2.6 - 1.6 * phase);
-  }
-
-  function warpRay(view, index, elapsedMs) {
-    if (view.portrait && index >= 232) return null;
-    const envelope = smooth(interval(elapsedMs, 120, 235))
-      * (1 - smooth(interval(elapsedMs, arrivalDuration * .80, arrivalDuration)));
-    if (envelope === 0) return null;
-    const star = stars[index];
-    const sinceLaunch = Math.max(0, elapsedMs - 205);
-    const ramp = Math.min(sinceLaunch, 260);
-    const travel = ramp * ramp / 520 + (sinceLaunch - ramp);
-    const phase = fraction(star.phase + travel / star.period);
-    const head = starRadius(phase);
-    // Sample an earlier position of the same star. Exposure opens during the
-    // jump, and perspective gives the outer streaks their extra length.
-    const shutter = mix(.0004, star.exposure, smooth(ramp / 260)) * Math.min(1, phase / .34);
-    const tail = starRadius(Math.max(0, phase - shutter));
-    if (tail >= 1.01 || phase === 0) return null;
-    const opacity = envelope * star.intensity * (.36 + .64 * clamp(head))
-      * smooth(interval(phase, 0, .035));
-    const poster = view.scattered[index % view.scattered.length];
-    const scale = star.size / Math.max(poster.width, poster.height);
-    const ray = radialTrail(view, view.width / 2 * star.dx, view.height / 2 * star.dy,
-      head, tail, poster.width * scale, poster.height * scale, opacity);
-    ray.tone = star.tone;
-    return ray;
-  }
-
   function frame(view, progress) {
     const {width:w, height:h, portrait} = view;
     const centered = Math.min(w * (portrait ? .86 : .68), h * 1.75, 910);
@@ -167,5 +78,37 @@
       interfaceVisible:progress >= .968};
   }
 
-  window.IRI_INTRO_GEOMETRY = {layout, pose, arrival, arrivalDuration, warpRay, warpRayCount, frame, focus, wallStop};
+  const arrivalAtMark = 2750, arrivalAtWall = 4370, openingDuration = 5200;
+
+  // The geographic camera arrives at the very same centered mark that the
+  // scroll sequence uses. From there we travel its existing scale curve backwards.
+  function opening(view, elapsedMs) {
+    const {moscow} = window.IRI_GLOBE;
+    const {width, height} = view;
+    const centeredProgress = .665;
+    const centeredWidth = frame(view, centeredProgress).logo.width;
+    const startingRadius = Math.min(width, height) * .39;
+    const finalRadius = centeredWidth * 6;
+    const turn = smooth(interval(elapsedMs, 0, 2110));
+    const zoom = smooth(interval(elapsedMs, 350, arrivalAtMark));
+    const radius = startingRadius * Math.exp(Math.log(finalRadius / startingRadius) * zoom);
+    const globe = {
+      x:width / 2, y:height / 2, width, height, radius,
+      lon:mix(-57, moscow.lon, turn), lat:mix(13, moscow.lat, turn),
+      opacity:1 - smooth(interval(elapsedMs, 2040, arrivalAtMark))
+    };
+    const markWidth = centeredWidth * radius / finalRadius;
+    const markOpacity = smooth(interval(elapsedMs, 510, 1100));
+
+    let reverseProgress = null, posterProgress = wallStop;
+    if (elapsedMs >= arrivalAtWall) {
+      posterProgress = wallStop * (1 - interval(elapsedMs, arrivalAtWall, openingDuration));
+      reverseProgress = posterProgress;
+    } else if (elapsedMs >= arrivalAtMark) {
+      reverseProgress = mix(centeredProgress, wallStop, interval(elapsedMs, arrivalAtMark, arrivalAtWall));
+    }
+    return {globe, markWidth, markOpacity, reverseProgress, posterProgress};
+  }
+
+  window.IRI_INTRO_GEOMETRY = {layout, pose, frame, focus, wallStop, opening, openingDuration};
 })();

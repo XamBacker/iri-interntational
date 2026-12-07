@@ -109,6 +109,13 @@
       const y = clamp(Math.floor((90 - lat) / 180 * atlasHeight), 0, atlasHeight - 1);
       return cells[y * atlasWidth + x];
     }
+    cachedAtlas = {cells, index, sample};
+    return cachedAtlas;
+  }
+
+  let cachedGrid;
+  function graticule() {
+    if (cachedGrid) return cachedGrid;
     const grid = [];
     for (let lon = -180; lon < 180; lon += 30) {
       const line = [];
@@ -120,8 +127,7 @@
       for (let lon = -180; lon <= 180; lon += 2) line.push(...vector([lon, lat]));
       grid.push(line);
     }
-    cachedAtlas = {cells, index, sample, grid};
-    return cachedAtlas;
+    return cachedGrid = grid;
   }
 
   // Lookup tables keep the per-pixel inverse projection light during a fly-to.
@@ -160,6 +166,187 @@
       path.closePath();
     }
     return path;
+  }
+
+  function cameraAxes(lon, lat) {
+    return [Math.cos(lon * rad), Math.sin(lon * rad), Math.cos(lat * rad), Math.sin(lat * rad)];
+  }
+
+  function project(v, [co, so, cl, sl], radius, cx, cy) {
+    const front = so * v[0] + co * v[2];
+    return [cx + (co * v[0] - so * v[2]) * radius, cy - (cl * v[1] - sl * front) * radius, cl * front + sl * v[1]];
+  }
+
+  // Both renderers clip their geography to the near hemisphere after drawing the ocean.
+  function drawOcean(ctx, cx, cy, radius, [co, so, cl, sl]) {
+    ctx.beginPath(); ctx.arc(cx, cy, radius, 0, tau);
+    const ocean = ctx.createRadialGradient(cx - radius * .22, cy - radius * .25, 0, cx, cy, radius);
+    ocean.addColorStop(0, '#1a1d16'); ocean.addColorStop(.78, '#131610'); ocean.addColorStop(1, '#0d100c');
+    ctx.fillStyle = ocean; ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.strokeStyle = '#323a26'; ctx.lineWidth = .65;
+    ctx.beginPath();
+    for (const line of graticule()) {
+      let connected = false;
+      for (let i = 0; i < line.length; i += 3) {
+        const front = so * line[i] + co * line[i + 2];
+        if (cl * front + sl * line[i + 1] < 0) { connected = false; continue; }
+        const x = cx + (co * line[i] - so * line[i + 2]) * radius, y = cy - (cl * line[i + 1] - sl * front) * radius;
+        if (connected) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+        connected = true;
+      }
+    }
+    ctx.stroke();
+  }
+
+  function drawRim(ctx, cx, cy, radius) {
+    ctx.strokeStyle = '#aabb54'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx, cy, radius, 0, tau); ctx.stroke();
+    ctx.beginPath();
+    for (let i = 0; i < 36; i++) {
+      const a = i * tau / 36, length = i % 9 === 0 ? 6 : (i % 3 === 0 ? 4 : 1.7);
+      ctx.moveTo(cx + (radius + 1) * Math.cos(a), cy + (radius + 1) * Math.sin(a));
+      ctx.lineTo(cx + (radius + length) * Math.cos(a), cy + (radius + length) * Math.sin(a));
+    }
+    ctx.strokeStyle = '#78843d'; ctx.lineWidth = .8; ctx.stroke();
+  }
+
+  const moscow = Object.freeze({lon:37.6173, lat:55.7558});
+  const moscowVector = vector([moscow.lon, moscow.lat]);
+  let introCountries;
+  function openingCountries() {
+    if (introCountries) return introCountries;
+    const groups = new Map();
+    const roadmap = window.IRI_CONTENT?.ru.roadmap;
+    if (roadmap) {
+      for (const group of ['markets', 'practices']) {
+        for (const {id} of roadmap[group]) {
+          for (const code of window.IRI_GLOBE_PLACES[id].countries) {
+            if (!groups.has(code)) groups.set(code, zoneStyles[group]);
+          }
+        }
+      }
+    }
+    introCountries = Object.entries(window.IRI_WORLD).map(([code, polygons]) => ({
+      zone: groups.get(code),
+      rings: polygons.flat().map(ring => {
+        const xyz = new Float32Array(ring.length * 3);
+        ring.forEach((point, i) => xyz.set(vector(point), i * 3));
+        return {xyz, screen: new Float32Array(xyz.length)};
+      })
+    }));
+    return introCountries;
+  }
+
+  // Clip a geographic ring at the limb. A hidden run follows the circular
+  // horizon between its intersections, instead of cutting a chord across land.
+  function traceRing(ctx, ring, [co, so, cl, sl], camera) {
+    const {x: cx, y: cy, radius, width, height} = camera;
+    const {xyz, screen} = ring;
+    let first = -1, hidden = false;
+    let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+    for (let i = 0; i < xyz.length; i += 3) {
+      const front = so * xyz[i] + co * xyz[i + 2];
+      const z = cl * front + sl * xyz[i + 1];
+      screen[i + 2] = z;
+      const x = screen[i] = co * xyz[i] - so * xyz[i + 2];
+      const y = screen[i + 1] = sl * front - cl * xyz[i + 1];
+      if (z < 0) { hidden = true; continue; }
+      if (first < 0) first = i;
+      left = Math.min(left, x); right = Math.max(right, x);
+      top = Math.min(top, y); bottom = Math.max(bottom, y);
+    }
+    if (first < 0 || (!hidden && (cx + right * radius < -1 || cx + left * radius > width + 1 ||
+                                 cy + bottom * radius < -1 || cy + top * radius > height + 1))) return false;
+    ctx.moveTo(cx + radius * screen[first], cy + radius * screen[first + 1]);
+    let prev = first, exit = 0;
+    for (let step = 3; step <= screen.length; step += 3) {
+      const i = (first + step) % screen.length, z = screen[i + 2], previousZ = screen[prev + 2];
+      if ((previousZ < 0) !== (z < 0)) {
+        const t = previousZ / (previousZ - z);
+        const angle = Math.atan2(screen[prev + 1] + t * (screen[i + 1] - screen[prev + 1]),
+                                 screen[prev] + t * (screen[i] - screen[prev]));
+        if (z < 0) {
+          ctx.lineTo(cx + radius * Math.cos(angle), cy + radius * Math.sin(angle));
+          exit = angle;
+        } else {
+          ctx.arc(cx, cy, radius, exit, angle, Math.sin(angle - exit) < 0);
+        }
+      }
+      if (z >= 0) ctx.lineTo(cx + radius * screen[i], cy + radius * screen[i + 1]);
+      prev = i;
+    }
+    ctx.closePath();
+    return true;
+  }
+
+  const openingPatterns = new WeakMap();
+  function screenPatterns(ctx) {
+    const density = Math.max(1, ctx.getTransform?.().a || 1);
+    const cached = openingPatterns.get(ctx);
+    if (cached?.density === density) return cached;
+    const patterns = {density};
+    if (ctx.createPattern && typeof document !== 'undefined') {
+      for (const zone of Object.values(zoneStyles)) {
+        const size = zone.pattern === 'lines' ? zone.spacing * Math.SQRT2 : zone.spacing;
+        const tile = document.createElement('canvas');
+        tile.width = tile.height = Math.round(size * density);
+        const ink = tile.getContext('2d');
+        ink.scale(tile.width / size, tile.height / size);
+        ink.fillStyle = ink.strokeStyle = accent;
+        ink.beginPath();
+        if (zone.pattern === 'dots') {
+          ink.arc(size / 2, size / 2, zone.radius, 0, tau);
+          ink.fill();
+        } else {
+          ink.lineWidth = 2 * zone.radius;
+          for (let i = -1; i <= 1; i++) {
+            ink.moveTo((i - 1) * size, size * 2);
+            ink.lineTo((i + 2) * size, -size);
+          }
+          ink.stroke();
+        }
+        const pattern = ctx.createPattern(tile, 'repeat');
+        pattern.setTransform(new DOMMatrix().scale(size / tile.width));
+        patterns[zone.pattern] = pattern;
+      }
+    }
+    openingPatterns.set(ctx, patterns);
+    return patterns;
+  }
+
+  // Project native geographic paths directly into the high-DPI canvas. Unlike
+  // the interactive picking mask, this render has no fixed raster resolution.
+  function drawIntro(ctx, camera) {
+    const {x: cx, y: cy, radius, lon, lat} = camera;
+    const axes = cameraAxes(lon, lat);
+    const [x, y, depth] = project(moscowVector, axes, radius, cx, cy);
+    const point = {x, y, visible: depth > 0};
+    if (!window.IRI_WORLD || radius <= 0) return point;
+    const patterns = screenPatterns(ctx);
+    drawOcean(ctx, cx, cy, radius, axes);
+    const land = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+    land.addColorStop(0, 'rgb(' + tones[38].join(',') + ')');
+    land.addColorStop(1, 'rgb(' + tones[18].join(',') + ')');
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = .85;
+    for (const country of openingCountries()) {
+      ctx.beginPath();
+      let visible = false;
+      for (const ring of country.rings) {
+        if (traceRing(ctx, ring, axes, camera)) visible = true;
+      }
+      if (!visible) continue;
+      ctx.fillStyle = land;
+      ctx.fill('evenodd');
+      const pattern = country.zone && patterns[country.zone.pattern];
+      if (pattern) { ctx.fillStyle = pattern; ctx.fill('evenodd'); }
+      ctx.strokeStyle = country.zone ? '#7c8e36' : '#606b32';
+      ctx.stroke();
+    }
+    ctx.restore();
+    drawRim(ctx, cx, cy, radius);
+    return point;
   }
 
   function mount(canvas, {getPlaces, onPick, reducedMotion}) {
@@ -244,60 +431,27 @@
       ctx.drawImage(mask, width / 2 - radius, height / 2 - radius, diameter, diameter);
     }
 
-    function basis() {
-      return [Math.cos(world[0] * rad), Math.sin(world[0] * rad), Math.cos(world[1] * rad), Math.sin(world[1] * rad)];
-    }
-    function project(v, [co, so, cl, sl], radius) {
-      const front = so * v[0] + co * v[2];
-      return [width / 2 + (co * v[0] - so * v[2]) * radius, height / 2 - (cl * v[1] - sl * front) * radius, cl * front + sl * v[1]];
-    }
-
     function draw() {
       if (!width || !height || !selected) return;
       const radius = globeSize() * scale, cx = width / 2, cy = height / 2;
-      const axes = basis(), [co, so, cl, sl] = axes;
+      const axes = cameraAxes(...world), [, , cl, sl] = axes;
       ctx.setTransform(density, 0, 0, density, 0, 0);
       ctx.clearRect(0, 0, width, height);
-      ctx.beginPath(); ctx.arc(cx, cy, radius, 0, tau);
-      const ocean = ctx.createRadialGradient(cx - radius * .22, cy - radius * .25, 0, cx, cy, radius);
-      ocean.addColorStop(0, '#1a1d16'); ocean.addColorStop(.78, '#131610'); ocean.addColorStop(1, '#0d100c');
-      ctx.fillStyle = ocean; ctx.fill();
-      ctx.save(); ctx.clip();
-      ctx.strokeStyle = '#323a26'; ctx.lineWidth = .65;
-      ctx.beginPath();
-      for (const line of atlas.grid) {
-        let connected = false;
-        for (let i = 0; i < line.length; i += 3) {
-          const front = so * line[i] + co * line[i + 2];
-          if (cl * front + sl * line[i + 1] < 0) { connected = false; continue; }
-          const x = cx + (co * line[i] - so * line[i + 2]) * radius, y = cy - (cl * line[i + 1] - sl * front) * radius;
-          if (connected) ctx.lineTo(x, y); else ctx.moveTo(x, y);
-          connected = true;
-        }
-      }
-      ctx.stroke();
+      drawOcean(ctx, cx, cy, radius, axes);
       paintCountries(radius, cl, sl, Boolean(flight || pointer?.dragged));
       ctx.restore();
-      ctx.strokeStyle = '#aabb54'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.arc(cx, cy, radius, 0, tau); ctx.stroke();
-      ctx.beginPath();
-      for (let i = 0; i < 36; i++) {
-        const a = i * tau / 36, length = i % 9 === 0 ? 6 : (i % 3 === 0 ? 4 : 1.7);
-        ctx.moveTo(cx + (radius + 1) * Math.cos(a), cy + (radius + 1) * Math.sin(a));
-        ctx.lineTo(cx + (radius + length) * Math.cos(a), cy + (radius + length) * Math.sin(a));
-      }
-      ctx.strokeStyle = '#78843d'; ctx.lineWidth = .8; ctx.stroke();
+      drawRim(ctx, cx, cy, radius);
       // A hollow site marker remains visible and selectable on the near side,
       // including while the visitor is reading another profile.
       if (pilot) {
-        const [px, py, depth] = project(vector(pilot.center), axes, radius);
+        const [px, py, depth] = project(vector(pilot.center), axes, radius, cx, cy);
         if (depth > .03) {
           ctx.beginPath(); ctx.arc(px, py, selected === pilot ? 7 : 5, 0, tau);
           ctx.lineWidth = 3.5; ctx.strokeStyle = '#151810'; ctx.stroke();
           ctx.lineWidth = 1.7; ctx.strokeStyle = accent; ctx.stroke();
         }
       }
-      const [x, y, z] = project(vector(selected.center), axes, radius);
+      const [x, y, z] = project(vector(selected.center), axes, radius, cx, cy);
       if (z < .03) return;
       if (selected !== pilot) {
         ctx.beginPath(); ctx.arc(x, y, 7, 0, tau); ctx.strokeStyle = '#141811'; ctx.lineWidth = 3; ctx.stroke();
@@ -423,11 +577,11 @@
       const r = globeSize() * scale, nx = (x - width / 2) / r, ny = (height / 2 - y) / r;
       if (nx * nx + ny * ny >= 1) return;
       const nz = Math.sqrt(1 - nx * nx - ny * ny);
-      const axes = basis(), cl = axes[2], sl = axes[3];
+      const axes = cameraAxes(...world), cl = axes[2], sl = axes[3];
       const lon = world[0] + Math.atan2(nx, cl * nz - sl * ny) / rad;
       const lat = Math.asin(clamp(cl * ny + sl * nz, -1, 1)) / rad;
       if (pilot) {
-        const [px, py, depth] = project(vector(pilot.center), axes, r);
+        const [px, py, depth] = project(vector(pilot.center), axes, r, width / 2, height / 2);
         if (depth > .03 && Math.hypot(x - px, y - py) <= 9) { onPick(pilot.id); return; }
       }
       const id = atlas.sample(lon, lat);
@@ -436,7 +590,7 @@
       if (!match) {
         let nearest = 12;
         for (const place of mostSpecificFirst) {
-          const [px, py, depth] = project(vector(place.center), axes, r), dist = Math.hypot(px - x, py - y);
+          const [px, py, depth] = project(vector(place.center), axes, r, width / 2, height / 2), dist = Math.hypot(px - x, py - y);
           if (depth > .1 && dist < nearest) { nearest = dist; match = place; }
         }
       }
@@ -484,5 +638,5 @@
       reducedMotion.removeEventListener('change', motionChange);
     }};
   }
-  window.IRI_GLOBE = {mount};
+  window.IRI_GLOBE = {mount, drawIntro, moscow};
 })();

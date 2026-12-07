@@ -1,11 +1,10 @@
-/* A single camera takes the live poster field into one pixel of the real IRI mark. */
+/* The opening enters the Moscow mark through the same pixel the scroll camera leaves. */
 (() => {
   'use strict';
   const geometry = window.IRI_INTRO_GEOMETRY;
   const clamp = value => Math.max(0, Math.min(1, value));
   const smooth = value => {const t = clamp(value); return t * t * (3 - 2 * t);};
   const phosphorGreen = '#d0f254';
-  const starBrightness = [.60, .81, 1];
 
   // The live field and the repeating print are two exposures of the same tile.
   // Use one colour curve so the original tile cannot survive as a dark dot.
@@ -56,79 +55,6 @@
     return {pattern:ctx.createPattern(texture, 'repeat'), width:texture.width, height:texture.height};
   }
 
-  function drawStarField(ctx, view, elapsedMs) {
-    ctx.save();
-    ctx.lineCap = 'round';
-    ctx.fillStyle = phosphorGreen;
-    ctx.strokeStyle = phosphorGreen;
-    for (let i = 0; i < geometry.warpRayCount; i++) {
-      const ray = geometry.warpRay(view, i, elapsedMs);
-      if (!ray) continue;
-      const dx = ray.x2 - ray.x1, dy = ray.y2 - ray.y1;
-      const width = Math.max(.85, ray.frontWidth, ray.frontHeight);
-      const opacity = ray.opacity * starBrightness[ray.tone];
-      if (dx * dx + dy * dy < 1) {
-        ctx.globalAlpha = opacity;
-        ctx.beginPath();
-        ctx.arc(ray.x2, ray.y2, width / 2, 0, 2 * Math.PI);
-        ctx.fill();
-      } else {
-        ctx.globalAlpha = opacity * .74;
-        ctx.lineWidth = width;
-        ctx.beginPath();
-        ctx.moveTo(ray.x1, ray.y1);
-        ctx.lineTo(ray.x2, ray.y2);
-        ctx.stroke();
-        // A short bright leading section gives long exposures a direction.
-        ctx.globalAlpha = opacity * .95;
-        ctx.lineWidth = width * .82;
-        ctx.beginPath();
-        ctx.moveTo(ray.x1 + dx * .46, ray.y1 + dy * .46);
-        ctx.lineTo(ray.x2, ray.y2);
-        ctx.stroke();
-      }
-    }
-    ctx.restore();
-  }
-
-  function drawBeam(ctx, beam) {
-    if (!beam || beam.opacity < .002) return;
-    const {x1, y1, x2, y2, backWidth, backHeight, frontWidth, frontHeight, opacity} = beam;
-    const dx = x2 - x1, dy = y2 - y1, length = Math.hypot(dx, dy);
-    if (length < .001) return;
-    const ux = dx / length, uy = dy / length;
-    // A cross-section stays upright. Its projected width across the ray depends
-    // on the direction of travel, so a landscape poster and a portrait differ.
-    const nearHalf = (Math.abs(uy) * frontWidth + Math.abs(ux) * frontHeight) / 2;
-    const farHalf = (Math.abs(uy) * backWidth + Math.abs(ux) * backHeight) / 2;
-    ctx.save();
-    ctx.transform(ux, uy, -uy, ux, x1, y1);
-    function ribbon(start, end, offset, thickness, colour, strength) {
-      const a = length * start, b = length * end;
-      const gradient = ctx.createLinearGradient(a, 0, b, 0);
-      gradient.addColorStop(0, colour + '00');
-      gradient.addColorStop(.16, colour + 'a0');
-      gradient.addColorStop(.80, colour);
-      ctx.fillStyle = gradient;
-      ctx.globalAlpha = opacity * strength;
-      const rear = farHalf * thickness, front = nearHalf * thickness;
-      ctx.beginPath();
-      ctx.moveTo(a, -rear); ctx.lineTo(b, offset - front);
-      ctx.lineTo(b, offset + front); ctx.lineTo(a, rear);
-      ctx.closePath(); ctx.fill();
-    }
-    if (beam.split > 0) {
-      // Separate across each ray, even one travelling horizontally. The shorter
-      // exposures stretch out from the same origin and retract with the tail.
-      const split = uy > 0 ? -beam.split : beam.split;
-      ribbon(0, .978, -split, .70, '#ff2866', .96);
-      ribbon(0, .994, split, .72, '#12dcff', .96);
-      ribbon(.32, 1, 0, 2.3, phosphorGreen, .14);
-    }
-    ribbon(0, 1, 0, 1, phosphorGreen, 1);
-    ctx.restore();
-  }
-
   function mount(section, {reducedMotion, onInterfaceChange, effectsEnabled = () => true}) {
     const stage = section.querySelector('.intro-stage');
     const grid = section.querySelector('.intro-grid');
@@ -142,8 +68,12 @@
     const canvas = section.querySelector('.intro-pixels');
     const copy = section.querySelector('.intro-copy');
     const ctx = canvas.getContext('2d');
+    const globeCanvas = section.querySelector('.intro-globe');
+    const globeCtx = globeCanvas.getContext('2d');
     const svg = logo.querySelector('.iri-logo');
     const pathData = svg.querySelector('path').getAttribute('d');
+    const markBounds = svg.getAttribute('viewBox').split(/\s+/).map(Number);
+    const markAspect = markBounds[3] / markBounds[2];
     // Isolate the short horizontal glitch from the scroll-driven camera pose.
     const face = document.createElement('div');
     face.className = 'logo-crt-face';
@@ -154,8 +84,10 @@
     const totalChars = typers.reduce((sum, part) => sum + part.length, 0);
     const extras = [...copy.children].filter(child => !child.hasAttribute('data-intro-type'));
     let view, textures, dpr, progress, lastInterface, staticMode;
-    let arrivalElapsed = 0, warpPainted = false, artworkReady = false;
-    let entered, raf = 0, destroyed = false, posterPainted = false, imageRevision = 0;
+    let openingElapsed = 0, previousOpeningTick;
+    let openingDone = !globeCtx || !window.IRI_GLOBE?.drawIntro || !window.IRI_WORLD ||
+      Boolean(location.hash && location.hash !== '#top');
+    let raf = 0, destroyed = false, posterPainted = false, imageRevision = 0;
     let lastPixelFrame = '', previousPose = '', currentZoomControls;
     let startedTyping, typingDirection = 1;
     let visibility = true;
@@ -175,12 +107,8 @@
       else links[i].setAttribute('aria-hidden', 'true');
     }
     function resetStaticStyles() {
-      [field, grid, logo, canvas, copy, ...extras, ...links].forEach(node => node.removeAttribute('style'));
-      canvas.classList.remove('showing-warp');
-      links.forEach((link, i) => {
-        link.classList.remove('warp-arriving');
-        exposeLink(i, true);
-      });
+      [field, grid, logo, canvas, globeCanvas, copy, ...extras, ...links].forEach(node => node.removeAttribute('style'));
+      links.forEach((_, i) => exposeLink(i, true));
       field.inert = false; copy.inert = false; copy.removeAttribute('aria-hidden');
       extras.forEach((extra, i) => {extra.inert = false; seenExtras[i] = undefined;});
       typers.forEach(typer => typer.write(typer.length));
@@ -197,7 +125,7 @@
       if (nextStatic !== staticMode) {
         staticMode = nextStatic;
         section.classList.toggle('intro-static', staticMode);
-        if (staticMode) {arrivalElapsed = geometry.arrivalDuration; resetStaticStyles(); interfaceState(true);}
+        if (staticMode) {openingDone = true; releaseGlobe(); resetStaticStyles(); interfaceState(true);}
         seenExtras.length = 0; previousPose = ''; lastPixelFrame = ''; currentZoomControls = undefined;
       }
       if (staticMode) return;
@@ -206,12 +134,9 @@
       const density = Math.min(window.devicePixelRatio || 1, 2, 2000 / Math.max(width, height));
       if (!view || width !== view.width || height !== view.height || density !== dpr) {
         view = geometry.layout(items, width, height);
-        if (dpr === undefined && arrivalElapsed < geometry.arrivalDuration) {
-          const openingImages = images.filter((_, i) => view.scattered[i].accent);
-          Promise.allSettled(openingImages.map(image => image.decode?.())).then(() => {
-            artworkReady = true;
-            schedule();
-          });
+        if (!openingDone && effectsEnabled()) {
+          // The reverse zoom reveals the whole print before scrolling can trigger lazy loading.
+          images.forEach(image => {image.loading = 'eager';});
         }
         dpr = density; canvas.width = Math.round(width*dpr); canvas.height = Math.round(height*dpr);
         textures = null; lastPixelFrame = ''; previousPose = '';
@@ -225,7 +150,7 @@
         posterPainted = false; lastPixelFrame = '';
         return;
       }
-      const key = [progress, imageRevision, effectsEnabled()].join(':');
+      const key = [camera.scale, camera.x, camera.y, imageRevision, effectsEnabled()].join(':');
       if (key === lastPixelFrame) return;
       lastPixelFrame = key; posterPainted = true;
       const {width:w, height:h} = view;
@@ -278,43 +203,25 @@
       }
       ctx.restore();
     }
-    function applyPosters(frame) {
+    function applyPosters(frame, poseProgress, interactive) {
       const {camera} = frame;
-      const canPick = camera.scale > .23 && frame.zoom < .27;
+      const canPick = interactive && camera.scale > .23 && frame.zoom < .27;
       if (currentZoomControls !== canPick) {
         field.inert = !canPick;
         currentZoomControls = canPick;
       }
-      const poseKey = Math.min(progress,.25).toFixed(5) + ':' + Math.round(arrivalElapsed) + ':' + canPick;
+      const poseKey = Math.min(poseProgress,.25).toFixed(5) + ':' + canPick;
       if (poseKey !== previousPose) {
         previousPose = poseKey;
-        const warping = arrivalElapsed < geometry.arrivalDuration;
-        if (warping || warpPainted) {
-          ctx.setTransform(dpr,0,0,dpr,0,0);
-          ctx.clearRect(0, 0, view.width, view.height);
-          canvas.classList.toggle('showing-warp', warping);
-          warpPainted = warping;
-        }
-        if (warping) drawStarField(ctx, view, arrivalElapsed);
         links.forEach((link, i) => {
-          const p = geometry.pose(view, i, progress);
-          const start = view.scattered[i];
-          const flight = warping && geometry.arrival(view, i, arrivalElapsed, p);
-          const opacity = flight ? flight.opacity : p.opacity;
-          link.classList.toggle('warp-arriving', Boolean(flight));
-          if (flight) {
-            drawBeam(ctx, flight.trail);
-            link.style.transform = `translate3d(${flight.x}px,${flight.y}px,0) scale(${flight.width / p.width},${flight.height / p.height})`;
-          } else {
-            link.style.transform = `translate3d(${p.x}px,${p.y}px,0)`;
-          }
+          const p = geometry.pose(view, i, poseProgress);
+          link.style.transform = `translate3d(${p.x}px,${p.y}px,0)`;
           link.style.width = p.width+'px'; link.style.height = p.height+'px';
-          link.style.opacity = opacity;
-          link.style.visibility = opacity < .001 ? 'hidden' : 'visible';
-          link.style.zIndex = start.accent ? 2 : 1;
-          exposeLink(i, canPick && !flight && opacity > .15);
+          link.style.opacity = p.opacity;
+          link.style.visibility = p.opacity < .001 ? 'hidden' : 'visible';
+          link.style.zIndex = view.scattered[i].accent ? 2 : 1;
+          exposeLink(i, canPick && p.opacity > .15);
         });
-        if (warping) ctx.globalAlpha = 1;
       }
       field.style.transform = 'translate3d('+camera.x+'px,'+camera.y+'px,0) scale('+camera.scale+')';
       const pitch = Math.max(view.width, view.height) * camera.scale;
@@ -323,6 +230,41 @@
       // is already present in the repeat beneath it. Hand off before it is subpixel.
       field.style.opacity = 1 - smooth((30 - pitch) / 24);
       field.style.visibility = frame.logoOpacity >= 1 ? 'hidden' : 'visible';
+    }
+    function setMark(x, y, width, height, opacity) {
+      logo.style.width = width+'px'; logo.style.height = height+'px';
+      logo.style.transform = `translate3d(${x}px,${y}px,0)`;
+      logo.style.opacity = opacity;
+      logo.classList.toggle('logo-on-air', opacity === 1);
+    }
+    function releaseGlobe() {
+      globeCanvas.hidden = true;
+      if (globeCanvas.width !== 1) globeCanvas.width = globeCanvas.height = 1;
+      logo.style.removeProperty('--logo-split');
+    }
+    function paintGeography(shot) {
+      const {globe, markWidth, markOpacity} = shot;
+      const {width, height} = view;
+      // Render vectors at screen density, independently of the low-res mosaic print.
+      const density = Math.min(window.devicePixelRatio || 1, 3, Math.sqrt(8000000 / (width * height)));
+      const w = Math.round(width * density), h = Math.round(height * density);
+      if (w !== globeCanvas.width || h !== globeCanvas.height) {
+        globeCanvas.width = w; globeCanvas.height = h;
+      }
+      globeCanvas.hidden = false;
+      globeCanvas.style.opacity = globe.opacity;
+      globeCtx.setTransform(w/width, 0, 0, h/height, 0, 0);
+      globeCtx.clearRect(0, 0, width, height);
+      const moscow = window.IRI_GLOBE.drawIntro(globeCtx, globe);
+      const markHeight = markWidth * markAspect;
+      logo.style.setProperty('--logo-split', Math.min(4, markWidth * .013)+'px');
+      setMark(moscow.x - markWidth/2, moscow.y - markHeight/2, markWidth, markHeight, moscow.visible ? markOpacity : 0);
+      grid.style.opacity = 0;
+      field.style.visibility = 'hidden';
+      field.inert = true;
+      canvas.style.visibility = 'hidden';
+      copy.style.visibility = 'hidden';
+      copy.inert = true;
     }
     function applyCopy(typed) {
       copy.style.visibility = typed > 0 ? 'visible' : 'hidden';
@@ -344,29 +286,40 @@
       const next = sectionsProgress();
       if (progress !== undefined && Math.abs(next - progress) > .00001) typingDirection = Math.sign(next-progress);
       progress = next;
-      const frame = geometry.frame(view, progress);
-      interfaceState(frame.interfaceVisible);
-      // Deep links get the correct header without starting offscreen image or type animations.
+      const scrollFrame = geometry.frame(view, progress);
+      interfaceState(scrollFrame.interfaceVisible);
+      let frame = scrollFrame, poseProgress = progress;
+      if (!openingDone) {
+        const delta = Math.max(0, now - (previousOpeningTick ?? now));
+        previousOpeningTick = now;
+        openingElapsed = Math.min(geometry.openingDuration, Math.max(openingElapsed + delta,
+          progress / .065 * geometry.openingDuration));
+        openingDone = openingElapsed >= geometry.openingDuration || !effectsEnabled();
+        if (!openingDone) {
+          const shot = geometry.opening(view, openingElapsed);
+          if (shot.reverseProgress === null) {
+            paintGeography(shot);
+            if (visibility) schedule();
+            return;
+          }
+          frame = geometry.frame(view, shot.reverseProgress);
+          // While the wall opens out, meet the user's current scroll position exactly.
+          const scattered = 1 - shot.posterProgress / geometry.wallStop;
+          poseProgress = shot.posterProgress + progress * scattered;
+        }
+      }
+      if (!globeCanvas.hidden) releaseGlobe();
+      canvas.style.visibility = 'visible';
+      // Direct links to later sections can settle without running an offscreen animation.
       if (!visibility && progress >= 1 && previousPose !== '') return;
-      if (entered === undefined && (artworkReady || progress > 0)) entered = now;
-      // Play at zero scroll. An early scroll advances the same one-shot timeline
-      // and hands it off before the poster wall assembles, even after scrolling back.
-      arrivalElapsed = effectsEnabled()
-        ? Math.min(geometry.arrivalDuration, Math.max(arrivalElapsed, now - (entered ?? now), progress / .065 * geometry.arrivalDuration))
-        : geometry.arrivalDuration;
-      applyPosters(frame);
+      applyPosters(frame, poseProgress, openingDone);
       grid.style.opacity = frame.gridOpacity;
       // Grid lines follow the camera for the brief interval before they disappear into the dark.
       grid.style.backgroundSize = Math.max(1,32*frame.camera.scale)+'px '+Math.max(1,32*frame.camera.scale)+'px';
       grid.style.backgroundPosition = frame.camera.x+'px '+frame.camera.y+'px';
       const mark = frame.logo;
-      logo.style.width = mark.width+'px'; logo.style.height = mark.height+'px';
-      logo.style.transform = 'translate3d('+mark.x+'px,'+mark.y+'px,0)';
-      // Both renderers meet at the same one-pixel camera pose. Crossfading two
-      // translucent copies here would briefly dim the entire lime silhouette.
-      const settled = frame.logoOpacity > 0;
-      logo.style.opacity = settled ? 1 : 0;
-      logo.classList.toggle('logo-on-air', settled);
+      // At the one-pixel camera pose the mosaic and the live SVG have the same silhouette.
+      setMark(mark.x, mark.y, mark.width, mark.height, frame.logoOpacity > 0 ? 1 : 0);
       paintMosaic(frame);
       let typed = frame.copyProgress;
       if (typed <= 0 || typingDirection < 0) startedTyping = undefined;
@@ -377,11 +330,11 @@
         typed = Math.max(typed, clamp((now - startedTyping) / 2400));
       }
       applyCopy(typed);
-      if (visibility && ((entered !== undefined && arrivalElapsed < geometry.arrivalDuration) || (typed > 0 && typed < 1 && typingDirection > 0))) schedule();
+      if (visibility && (!openingDone || (typed > 0 && typed < 1 && typingDirection > 0))) schedule();
     }
     function imageReady() {textures = null; imageRevision++; schedule();}
     function visibilityChange() {
-      if (document.hidden) {cancelAnimationFrame(raf); raf=0;}
+      if (document.hidden) {cancelAnimationFrame(raf); raf=0; previousOpeningTick = undefined;}
       else schedule();
     }
     function goToPosters({behavior = 'smooth'} = {}) {
@@ -408,6 +361,7 @@
       images.forEach(image => image.removeEventListener('load',imageReady));
       typers.forEach(typer => typer.destroy());
       logo.replaceChild(svg, face);
+      releaseGlobe();
       resetStaticStyles();
       section.classList.remove('intro-enhanced','intro-static');
     }};
