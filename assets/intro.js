@@ -5,6 +5,7 @@
   const clamp = value => Math.max(0, Math.min(1, value));
   const smooth = value => {const t = clamp(value); return t * t * (3 - 2 * t);};
   const phosphorGreen = '#d0f254';
+  const starColours = ['#a7a9ef', '#b9d8ff', '#f2f4ff'];
 
   // The live field and the repeating print are two exposures of the same tile.
   // Use one colour curve so the original tile cannot survive as a dark dot.
@@ -53,6 +54,41 @@
     paint.fillRect(0,0,texture.width,texture.height);
     images.forEach((img, i) => drawCover(paint, img, view.tiles[i], texture.width / view.width, texture.height / view.height));
     return {pattern:ctx.createPattern(texture, 'repeat'), width:texture.width, height:texture.height};
+  }
+
+  function drawStarField(ctx, view, elapsedMs) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let i = 0; i < geometry.warpRayCount; i++) {
+      const ray = geometry.warpRay(view, i, elapsedMs);
+      if (!ray) continue;
+      const dx = ray.x2 - ray.x1, dy = ray.y2 - ray.y1;
+      const width = Math.max(.85, ray.frontWidth, ray.frontHeight);
+      const colour = starColours[ray.tone];
+      if (dx * dx + dy * dy < 1) {
+        ctx.globalAlpha = ray.opacity;
+        ctx.fillStyle = colour;
+        ctx.beginPath();
+        ctx.arc(ray.x2, ray.y2, width / 2, 0, 2 * Math.PI);
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = colour;
+        ctx.globalAlpha = ray.opacity * .74;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(ray.x1, ray.y1);
+        ctx.lineTo(ray.x2, ray.y2);
+        ctx.stroke();
+        // A short bright leading section gives long exposures a direction.
+        ctx.globalAlpha = ray.opacity * .95;
+        ctx.lineWidth = width * .82;
+        ctx.beginPath();
+        ctx.moveTo(ray.x1 + dx * .46, ray.y1 + dy * .46);
+        ctx.lineTo(ray.x2, ray.y2);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
   }
 
   function drawBeam(ctx, beam) {
@@ -259,11 +295,7 @@
           canvas.classList.toggle('showing-warp', warping);
           warpPainted = warping;
         }
-        if (warping) {
-          for (let i = 0; i < geometry.warpRayCount; i++) {
-            drawBeam(ctx, geometry.warpRay(view, i, arrivalElapsed));
-          }
-        }
+        if (warping) drawStarField(ctx, view, arrivalElapsed);
         links.forEach((link, i) => {
           const p = geometry.pose(view, i, progress);
           const start = view.scattered[i];

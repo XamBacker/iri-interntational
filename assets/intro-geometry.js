@@ -96,43 +96,51 @@
     };
   }
 
-  // Populate different depths and angles once. Refresh and resize preserve each
-  // star's flight; no per-frame random numbers or jumps in its heading.
+  // Stars are already at different depths when the grid lights up. They share
+  // a camera acceleration, so the scattered points stretch into streaks together.
   const fraction = n => n - Math.floor(n);
-  const stars = Array.from({length: 56}, (_, i) => {
-    const angle = i * Math.PI * (3 - Math.sqrt(5)) + .29;
+  const stars = Array.from({length: 440}, (_, i) => {
+    const seed = multiplier => fraction((i + 1) * multiplier);
+    const angle = i * Math.PI * (3 - Math.sqrt(5)) + .19 * Math.sin(i * 7.13);
+    const dx = Math.cos(angle), dy = Math.sin(angle);
+    const edge = Math.max(Math.abs(dx), Math.abs(dy));
     return {
-      dx: Math.cos(angle), dy: Math.sin(angle), phase: fraction(i * .754877666 + .17),
-      period: 540 + 365 * fraction(i * .569840291 + .47),
-      far: 3.6 + 13.5 * fraction(i * .618033989 + .31) ** 3,
-      exposure: .42 + .23 * fraction(i * .6823278 + .32),
-      intensity: .58 + .42 * fraction(i * .414213562 + .23)
+      dx: dx / edge, dy: dy / edge, phase: seed(.754877666),
+      period: 525 + 360 * seed(.569840291), exposure: .11 + .12 * seed(.6823278),
+      size: .85 + 2.45 * seed(.414213562), intensity: .71 + .29 * seed(.324717957),
+      tone: Math.floor(3 * seed(.732050808))
     };
   });
   const warpRayCount = stars.length;
 
+  function starRadius(phase) {
+    return .012 + 1.90 * phase / (2.6 - 1.6 * phase);
+  }
+
   function warpRay(view, index, elapsedMs) {
-    const envelope = smooth(interval(elapsedMs, 155, 440))
-      * (1 - smooth(interval(elapsedMs, arrivalDuration * .72, arrivalDuration)));
+    if (view.portrait && index >= 232) return null;
+    const envelope = smooth(interval(elapsedMs, 120, 235))
+      * (1 - smooth(interval(elapsedMs, arrivalDuration * .80, arrivalDuration)));
     if (envelope === 0) return null;
     const star = stars[index];
-    const age = elapsedMs - 180 - 610 * star.phase;
-    if (age <= 0) return null;
-    const cycle = fraction(age / star.period);
-    const depth = mix(star.far, .4, cycle);
-    // During one exposure, a close star travels farther across the screen than
-    // a distant one. Both projected ends pass beyond the frame before recycling.
-    const head = 1.65 * (1 / depth - 1 / star.far);
-    const tail = 1.65 * (1 / Math.min(star.far, depth + star.exposure) - 1 / star.far);
-    const edge = Math.min(view.width / (2 * Math.abs(star.dx)), view.height / (2 * Math.abs(star.dy)));
-    const proximity = clamp(head);
-    const opacity = envelope * star.intensity * (.09 + .24 * proximity)
-      * smooth(interval(cycle, 0, .07));
+    const sinceLaunch = Math.max(0, elapsedMs - 205);
+    const ramp = Math.min(sinceLaunch, 260);
+    const travel = ramp * ramp / 520 + (sinceLaunch - ramp);
+    const phase = fraction(star.phase + travel / star.period);
+    const head = starRadius(phase);
+    // Sample an earlier position of the same star. Exposure opens during the
+    // jump, and perspective gives the outer streaks their extra length.
+    const shutter = mix(.0004, star.exposure, smooth(ramp / 260)) * Math.min(1, phase / .34);
+    const tail = starRadius(Math.max(0, phase - shutter));
+    if (tail >= 1.01 || phase === 0) return null;
+    const opacity = envelope * star.intensity * (.36 + .64 * clamp(head))
+      * smooth(interval(phase, 0, .035));
     const poster = view.scattered[index % view.scattered.length];
-    const sectionScale = (.55 + .0027 * Math.min(view.width, view.height)) * star.intensity
-      / Math.max(poster.width, poster.height);
-    return radialTrail(view, edge * star.dx, edge * star.dy, head, tail,
-      poster.width * sectionScale, poster.height * sectionScale, opacity);
+    const scale = star.size / Math.max(poster.width, poster.height);
+    const ray = radialTrail(view, view.width / 2 * star.dx, view.height / 2 * star.dy,
+      head, tail, poster.width * scale, poster.height * scale, opacity);
+    ray.tone = star.tone;
+    return ray;
   }
 
   function frame(view, progress) {

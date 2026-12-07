@@ -313,14 +313,39 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
         'Each corresponding pair of poster corners shares the screen vanishing point', 1e-5);
     }
   }
-  const raysAt = ms => Array.from({length: cinema.warpRayCount}, (_, i) => ({
-    ray: cinema.warpRay(view, i, ms), poster: view.scattered[i % view.scattered.length]
+  const raysAt = (ms, geometry = view) => Array.from({length: cinema.warpRayCount}, (_, i) => ({
+    ray: cinema.warpRay(geometry, i, ms), poster: view.scattered[i % view.scattered.length]
   })).filter(({ray}) => ray && ray.opacity > 0);
   assert.equal(raysAt(0).length, 0, 'The opening grid is clear before the flight');
+  assert.equal(raysAt(120).length, 0, 'The background leaves the initial grid visible on its own');
   assert.equal(raysAt(cinema.arrivalDuration).length, 0, 'The star field clears when the posters settle');
+  assert.equal(raysAt(cinema.arrivalDuration + 1000).length, 0, 'The star field does not restart behind the settled posters');
+  // Measure just the visible part of each radial segment, clipping it at the frame edge.
+  function visibleStreaks(ms) {
+    return raysAt(ms).map(({ray}) => {
+      const x = ray.x2 - cx, y = ray.y2 - cy;
+      const head = Math.hypot(x, y), tail = Math.hypot(ray.x1 - cx, ray.y1 - cy);
+      const edgeRatio = Math.max(Math.abs(x) / cx, Math.abs(y) / cy);
+      const pixels = head / Math.max(1, edgeRatio) - tail;
+      return {ray, pixels, edgeRatio, projectedLength: (head - tail) * edgeRatio / head,
+        quadrant: Number(x > 0) + 2 * Number(y > 0)};
+    }).filter(({ray, pixels}) => pixels > 8 && ray.opacity > .06 && Math.max(ray.frontWidth, ray.frontHeight) > .5);
+  }
+  for (const ms of [525, 800]) {
+    const streaks = visibleStreaks(ms);
+    assert.ok(streaks.length >= (view.portrait ? 22 : 35), `${width}×${height} @${ms}ms: a dense field of visible streaks`);
+    assert.equal(new Set(streaks.map(streak => streak.quadrant)).size, 4, 'Background streaks populate every quadrant');
+    assert.ok(streaks.every(({ray}) => Number.isInteger(ray.tone) && ray.tone >= 0 && ray.tone <= 2),
+      'Every background streak uses a tone from the cool palette');
+  }
   const fieldTime = cinema.arrivalDuration / 2;
   const field = raysAt(fieldTime);
   assert.deepEqual(field, raysAt(fieldTime), 'The same camera time reproduces the same radial field');
+  const shiftedLayout = {...view, scattered: view.scattered.map((poster, i) => {
+    const scrollPose = cinema.pose(view, i, .12);
+    return {...poster, x: scrollPose.x, y: scrollPose.y};
+  })};
+  assert.deepEqual(field, raysAt(fieldTime, shiftedLayout), 'Moving the posters leaves the background trajectories in place');
   const lengths = field.map(({ray}) => Math.hypot(ray.x2 - ray.x1, ray.y2 - ray.y1));
   const widths = field.map(({ray}) => ray.frontWidth);
   assert.ok(field.length >= 5 && Math.max(...lengths) > 2 * Math.min(...lengths)
@@ -328,6 +353,11 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
   for (const {ray, poster} of field) {
     checkRay(ray, poster.width / poster.height);
   }
+  const streaks = visibleStreaks(800);
+  const medianLength = group => group.map(s => s.projectedLength).sort((a,b) => a-b)[Math.floor(group.length / 2)];
+  const inner = streaks.filter(s => s.edgeRatio < .5), outer = streaks.filter(s => s.edgeRatio > .75);
+  assert.ok(inner.length >= 2 && outer.length >= 2 && medianLength(outer) > medianLength(inner),
+    'Short streaks near the centre lengthen towards the screen edges');
   const accelerating = Array.from({length: cinema.warpRayCount}, (_, i) => {
     const samples = [-16, 0, 16].map(offset => cinema.warpRay(view, i, fieldTime + offset));
     if (samples.some(ray => !ray || ray.opacity <= 0)) return false;
@@ -527,7 +557,8 @@ assert.match(logoCrt,/\b7s\b/, 'The logo glitch follows the seven-second cycle')
 assert.match(logoCrt,/inset\(30%\s+[-\d.px]+\s+40%(?:\s+[-\d.px]+)?\)/,'The glitch preserves the reference horizontal slice');
 assert.match(logoCrt,/prefers-reduced-motion:\s*(?:reduce|no-preference)/,'Logo movement respects reduced motion');
 assert.doesNotMatch(read('assets/intro.js'),/\bstripes\[x\]/,'Zooming never replaces horizontal rows with a vertical colour aperture');
-const {greenExposure,phosphorGreen,drawBeam}=sampleRenderer('intro.js',['greenExposure','phosphorGreen','drawBeam']);
+const {greenExposure,phosphorGreen,drawBeam,drawStarField,starColours}=sampleRenderer('intro.js',
+  ['greenExposure','phosphorGreen','drawBeam','drawStarField','starColours'], {window:{IRI_INTRO_GEOMETRY:cinema}});
 assert.equal(phosphorGreen,accent,'The poster pixel resolves into the same green as the IRI mark');
 near(greenExposure(1),1,'The single-pixel poster tile takes on the full green exposure');
 near(greenExposure(500),0,'The full-size mosaic retains the source poster colours');
@@ -566,6 +597,27 @@ const magenta = offsetFor((r,g,b) => r > 180 && b > g + 40);
 const cyan = offsetFor((r,g,b) => b > 180 && g > r + 60);
 assert.ok(magenta * cyan < 0 && channels.get(phosphorGreen) === 0, 'Magenta and cyan flank the green beam on opposite sides');
 assert.deepEqual([...paintedChannels(0).values()], [0], 'Only a centred beam remains after the stereo channels align');
+const starRGB = Array.from(starColours, colour => colour.slice(1).match(/../g).map(s => parseInt(s,16)));
+assert.ok(starRGB.every(([r,g,b]) => r > 110 && g > 110 && b >= 210 && b >= Math.max(r,g)),
+  'The background star field retains its cool blue tones');
+assert.ok(starRGB.some(([r,g,b]) => Math.min(r,g,b) >= 230) && starRGB.some(([r,,b]) => b - r > 25),
+  'The star field has both icy-white highlights and visibly blue streaks');
+function countStarMarks(view, ms) {
+  const marks = {points:0, lines:0, colours:new Set()};
+  const ctx = {
+    save(){}, restore(){}, beginPath(){}, arc(){}, moveTo(){}, lineTo(){},
+    fill() {if (this.globalAlpha > .01) {marks.points++; marks.colours.add(this.fillStyle);}},
+    stroke() {if (this.globalAlpha > .01) {marks.lines++; marks.colours.add(this.strokeStyle);}}
+  };
+  drawStarField(ctx, view, ms);
+  return marks;
+}
+for (const view of [portrait, cinema.layout(items,1440,900)]) {
+  const dim = countStarMarks(view,180), fast = countStarMarks(view,800);
+  assert.ok(dim.points > dim.lines && fast.lines > fast.points, 'The same star field changes from points to streaks');
+  assert.deepEqual(fast.colours, new Set(starColours), 'The renderer uses every cool tone across the field');
+  assert.equal(countStarMarks(view,cinema.arrivalDuration).colours.size, 0, 'No background marks are painted after landing');
+}
 // The content reveal uncovers horizontal rows instead of square blocks.
 for (const width of [390,1280]) {
   const canvas={getContext:()=>({fillRect(){}}),setAttribute(){}};
@@ -581,6 +633,6 @@ assert.doesNotMatch(index+css+app,/#scene-hint|#timecode/,'Obsolete scene hints 
 const totalBytes=Array.from(files).reduce((sum,file)=>sum+fs.statSync(path.join(root,file)).size,0);
 console.log(`PASS: RU/EN markup, anchors, static image links, 21 posters/42 WebP assets, dimensions, ${poseSamples} animation poses, and desktop/mobile layouts at 10 sizes (including 375/390px and landscape).`);
 console.log(`PASS: current static build and local runtime assets (${(totalBytes/1024/1024).toFixed(2)} MiB).`);
-console.log('PASS: staggered flying posters, centre-anchored stereo beams, stationary landings and scroll handoff at 390×844 and 1440×900.');
+console.log('PASS: cool radial star fields, staggered flying posters, centre-anchored stereo beams and scroll handoff at 390×844 and 1440×900.');
 console.log(`PASS: default Sukhum pilot, ${mapEntries.length} bilingual globe destinations, ${checkedCountries.size} distinct country boundaries, market stripes and institute dots.`);
 console.log('Scope: source/geometry/asset verification; browser rendering and interactive behaviour still require browser inspection.');
