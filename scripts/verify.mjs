@@ -336,7 +336,7 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
     assert.ok(streaks.length >= (view.portrait ? 22 : 35), `${width}×${height} @${ms}ms: a dense field of visible streaks`);
     assert.equal(new Set(streaks.map(streak => streak.quadrant)).size, 4, 'Background streaks populate every quadrant');
     assert.ok(streaks.every(({ray}) => Number.isInteger(ray.tone) && ray.tone >= 0 && ray.tone <= 2),
-      'Every background streak uses a tone from the cool palette');
+      'Every background streak uses one of three intensity levels');
   }
   const fieldTime = cinema.arrivalDuration / 2;
   const field = raysAt(fieldTime);
@@ -557,8 +557,8 @@ assert.match(logoCrt,/\b7s\b/, 'The logo glitch follows the seven-second cycle')
 assert.match(logoCrt,/inset\(30%\s+[-\d.px]+\s+40%(?:\s+[-\d.px]+)?\)/,'The glitch preserves the reference horizontal slice');
 assert.match(logoCrt,/prefers-reduced-motion:\s*(?:reduce|no-preference)/,'Logo movement respects reduced motion');
 assert.doesNotMatch(read('assets/intro.js'),/\bstripes\[x\]/,'Zooming never replaces horizontal rows with a vertical colour aperture');
-const {greenExposure,phosphorGreen,drawBeam,drawStarField,starColours}=sampleRenderer('intro.js',
-  ['greenExposure','phosphorGreen','drawBeam','drawStarField','starColours'], {window:{IRI_INTRO_GEOMETRY:cinema}});
+const {greenExposure,phosphorGreen,drawBeam,drawStarField}=sampleRenderer('intro.js',
+  ['greenExposure','phosphorGreen','drawBeam','drawStarField'], {window:{IRI_INTRO_GEOMETRY:cinema}});
 assert.equal(phosphorGreen,accent,'The poster pixel resolves into the same green as the IRI mark');
 near(greenExposure(1),1,'The single-pixel poster tile takes on the full green exposure');
 near(greenExposure(500),0,'The full-size mosaic retains the source poster colours');
@@ -597,26 +597,40 @@ const magenta = offsetFor((r,g,b) => r > 180 && b > g + 40);
 const cyan = offsetFor((r,g,b) => b > 180 && g > r + 60);
 assert.ok(magenta * cyan < 0 && channels.get(phosphorGreen) === 0, 'Magenta and cyan flank the green beam on opposite sides');
 assert.deepEqual([...paintedChannels(0).values()], [0], 'Only a centred beam remains after the stereo channels align');
-const starRGB = Array.from(starColours, colour => colour.slice(1).match(/../g).map(s => parseInt(s,16)));
-assert.ok(starRGB.every(([r,g,b]) => r > 110 && g > 110 && b >= 210 && b >= Math.max(r,g)),
-  'The background star field retains its cool blue tones');
-assert.ok(starRGB.some(([r,g,b]) => Math.min(r,g,b) >= 230) && starRGB.some(([r,,b]) => b - r > 25),
-  'The star field has both icy-white highlights and visibly blue streaks');
-function countStarMarks(view, ms) {
-  const marks = {points:0, lines:0, colours:new Set()};
+function countStarMarks(view, ms, renderField = drawStarField) {
+  const marks = {points:0, lines:0, peakAlpha:0, colours:new Set()};
+  function record(type, colour, alpha) {
+    if (alpha <= .01) return;
+    marks[type]++;
+    marks.colours.add(colour);
+    marks.peakAlpha = Math.max(marks.peakAlpha, alpha);
+  }
   const ctx = {
     save(){}, restore(){}, beginPath(){}, arc(){}, moveTo(){}, lineTo(){},
-    fill() {if (this.globalAlpha > .01) {marks.points++; marks.colours.add(this.fillStyle);}},
-    stroke() {if (this.globalAlpha > .01) {marks.lines++; marks.colours.add(this.strokeStyle);}}
+    fill() {record('points', this.fillStyle, this.globalAlpha);},
+    stroke() {record('lines', this.strokeStyle, this.globalAlpha);}
   };
-  drawStarField(ctx, view, ms);
+  renderField(ctx, view, ms);
   return marks;
 }
 for (const view of [portrait, cinema.layout(items,1440,900)]) {
   const dim = countStarMarks(view,180), fast = countStarMarks(view,800);
   assert.ok(dim.points > dim.lines && fast.lines > fast.points, 'The same star field changes from points to streaks');
-  assert.deepEqual(fast.colours, new Set(starColours), 'The renderer uses every cool tone across the field');
+  for (const frame of [dim,fast]) {
+    assert.deepEqual(frame.colours, new Set([phosphorGreen]), 'Both dots and streaks use the green of the IRI mark');
+  }
   assert.equal(countStarMarks(view,cinema.arrivalDuration).colours.size, 0, 'No background marks are painted after landing');
+}
+// Hold the projection and envelope fixed so only the material's intensity changes.
+const oneStar = {warpRayCount:1, warpRay: (view, index, tone) => ({
+  x1:0, y1:0, x2:view.length, y2:0, frontWidth:1, frontHeight:1, opacity:1, tone
+})};
+const singleStarRenderer = sampleRenderer('intro.js',['drawStarField'],{window:{IRI_INTRO_GEOMETRY:oneStar}}).drawStarField;
+for (const length of [.25, 30]) {
+  const levels = [0,1,2].map(tone => countStarMarks({length}, tone, singleStarRenderer).peakAlpha);
+  assert.ok(levels[2] > 0, 'The brightest star is visible');
+  near(levels[0] / levels[2], .60, 'The dim level uses 60% of peak brightness');
+  near(levels[1] / levels[2], .81, 'The middle level uses 81% of peak brightness');
 }
 // The content reveal uncovers horizontal rows instead of square blocks.
 for (const width of [390,1280]) {
@@ -633,6 +647,6 @@ assert.doesNotMatch(index+css+app,/#scene-hint|#timecode/,'Obsolete scene hints 
 const totalBytes=Array.from(files).reduce((sum,file)=>sum+fs.statSync(path.join(root,file)).size,0);
 console.log(`PASS: RU/EN markup, anchors, static image links, 21 posters/42 WebP assets, dimensions, ${poseSamples} animation poses, and desktop/mobile layouts at 10 sizes (including 375/390px and landscape).`);
 console.log(`PASS: current static build and local runtime assets (${(totalBytes/1024/1024).toFixed(2)} MiB).`);
-console.log('PASS: cool radial star fields, staggered flying posters, centre-anchored stereo beams and scroll handoff at 390×844 and 1440×900.');
+console.log('PASS: green radial star fields, staggered flying posters, centre-anchored stereo beams and scroll handoff at 390×844 and 1440×900.');
 console.log(`PASS: default Sukhum pilot, ${mapEntries.length} bilingual globe destinations, ${checkedCountries.size} distinct country boundaries, market stripes and institute dots.`);
 console.log('Scope: source/geometry/asset verification; browser rendering and interactive behaviour still require browser inspection.');
