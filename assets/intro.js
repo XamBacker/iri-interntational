@@ -55,6 +55,40 @@
     return {pattern:ctx.createPattern(texture, 'repeat'), width:texture.width, height:texture.height};
   }
 
+  function drawBeam(ctx, beam, view, faceOpacity) {
+    if (!beam || beam.opacity < .002) return;
+    const {x1, y1, x2, y2, backWidth, backHeight, frontWidth, frontHeight, opacity} = beam;
+    const left = x2 - frontWidth / 2, right = x2 + frontWidth / 2;
+    const top = y2 - frontHeight / 2, bottom = y2 + frontHeight / 2;
+    const farLeft = x1 - backWidth / 2, farRight = x1 + backWidth / 2;
+    const farTop = y1 - backHeight / 2, farBottom = y1 + backHeight / 2;
+    // Both ends are projections of the same upright rectangle at different depths.
+    // From the camera only the front and at most two of the four long faces are visible.
+    const light = ctx.createLinearGradient(x1, y1, x2, y2);
+    light.addColorStop(0, 'rgba(86,132,34,.04)');
+    light.addColorStop(.52, 'rgba(140,193,51,.65)');
+    light.addColorStop(1, phosphorGreen);
+    ctx.fillStyle = light;
+    function side(ax, ay, bx, by, cx, cy, dx, dy, shade) {
+      ctx.globalAlpha = opacity * shade;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
+      ctx.lineTo(cx, cy); ctx.lineTo(dx, dy);
+      ctx.closePath(); ctx.fill();
+    }
+    if (view.width / 2 < left)
+      side(farLeft,farTop, left,top, left,bottom, farLeft,farBottom, .90);
+    else if (view.width / 2 > right)
+      side(farRight,farTop, right,top, right,bottom, farRight,farBottom, .76);
+    if (view.height / 2 < top)
+      side(farLeft,farTop, left,top, right,top, farRight,farTop, .68);
+    else if (view.height / 2 > bottom)
+      side(farLeft,farBottom, left,bottom, right,bottom, farRight,farBottom, .56);
+    ctx.globalAlpha = faceOpacity ?? opacity;
+    ctx.fillStyle = phosphorGreen;
+    ctx.fillRect(left, top, frontWidth, frontHeight);
+  }
+
   function mount(section, {reducedMotion, onInterfaceChange, effectsEnabled = () => true}) {
     const stage = section.querySelector('.intro-stage');
     const grid = section.querySelector('.intro-grid');
@@ -79,7 +113,8 @@
     const typers = [...copy.querySelectorAll('[data-intro-type]')].map(createTyper);
     const totalChars = typers.reduce((sum, part) => sum + part.length, 0);
     const extras = [...copy.children].filter(child => !child.hasAttribute('data-intro-type'));
-    let view, textures, dpr, progress, appearance, lastInterface, staticMode;
+    let view, textures, dpr, progress, lastInterface, staticMode;
+    let arrivalElapsed = 0, warpPainted = false;
     let entered, raf = 0, destroyed = false, posterPainted = false, imageRevision = 0;
     let lastPixelFrame = '', previousPose = '', currentZoomControls;
     let startedTyping, typingDirection = 1;
@@ -101,7 +136,11 @@
     }
     function resetStaticStyles() {
       [field, grid, logo, canvas, copy, ...extras, ...links].forEach(node => node.removeAttribute('style'));
-      links.forEach((link, i) => exposeLink(i, true));
+      canvas.classList.remove('showing-warp');
+      links.forEach((link, i) => {
+        link.classList.remove('warp-arriving');
+        exposeLink(i, true);
+      });
       field.inert = false; copy.inert = false; copy.removeAttribute('aria-hidden');
       extras.forEach((extra, i) => {extra.inert = false; seenExtras[i] = undefined;});
       typers.forEach(typer => typer.write(typer.length));
@@ -118,7 +157,7 @@
       if (nextStatic !== staticMode) {
         staticMode = nextStatic;
         section.classList.toggle('intro-static', staticMode);
-        if (staticMode) {resetStaticStyles(); interfaceState(true);}
+        if (staticMode) {arrivalElapsed = geometry.arrivalDuration; resetStaticStyles(); interfaceState(true);}
         seenExtras.length = 0; previousPose = ''; lastPixelFrame = ''; currentZoomControls = undefined;
       }
       if (staticMode) return;
@@ -199,18 +238,41 @@
         field.inert = !canPick;
         currentZoomControls = canPick;
       }
-      const poseKey = Math.min(progress,.25).toFixed(5) + ':' + appearance.toFixed(4) + ':' + canPick;
+      const poseKey = Math.min(progress,.25).toFixed(5) + ':' + Math.round(arrivalElapsed) + ':' + canPick;
       if (poseKey !== previousPose) {
         previousPose = poseKey;
+        const warping = arrivalElapsed < geometry.arrivalDuration;
+        if (warping || warpPainted) {
+          ctx.setTransform(dpr,0,0,dpr,0,0);
+          ctx.clearRect(0, 0, view.width, view.height);
+          canvas.classList.toggle('showing-warp', warping);
+          warpPainted = warping;
+        }
+        if (warping) {
+          for (let i = 0; i < geometry.warpRayCount; i++) {
+            drawBeam(ctx, geometry.warpRay(view, i, arrivalElapsed), view);
+          }
+        }
         links.forEach((link, i) => {
-          const p = geometry.pose(view, i, progress, appearance);
-          link.style.transform = 'translate3d('+p.x+'px,'+p.y+'px,0)';
+          const p = geometry.pose(view, i, progress);
+          const start = view.scattered[i];
+          const flight = warping && geometry.arrival(view, i, arrivalElapsed, p);
+          const opacity = flight ? flight.opacity * flight.cover : p.opacity;
+          link.classList.toggle('warp-arriving', Boolean(flight));
+          if (flight) {
+            // The opaque green face stays behind the emerging artwork throughout the dissolve.
+            drawBeam(ctx, flight.trail, view, flight.opacity);
+            link.style.transform = `translate3d(${flight.x}px,${flight.y}px,0) scale(${flight.width / p.width},${flight.height / p.height})`;
+          } else {
+            link.style.transform = `translate3d(${p.x}px,${p.y}px,0)`;
+          }
           link.style.width = p.width+'px'; link.style.height = p.height+'px';
-          link.style.opacity = p.opacity;
-          link.style.visibility = p.opacity < .001 ? 'hidden' : 'visible';
-          link.style.zIndex = view.scattered[i].accent ? 2 : 1;
-          exposeLink(i, canPick && p.opacity > .15);
+          link.style.opacity = opacity;
+          link.style.visibility = opacity < .001 ? 'hidden' : 'visible';
+          link.style.zIndex = start.accent ? 2 : 1;
+          exposeLink(i, canPick && !flight && opacity > .15);
         });
+        if (warping) ctx.globalAlpha = 1;
       }
       field.style.transform = 'translate3d('+camera.x+'px,'+camera.y+'px,0) scale('+camera.scale+')';
       const pitch = Math.max(view.width, view.height) * camera.scale;
@@ -245,7 +307,11 @@
       // Deep links get the correct header without starting offscreen image or type animations.
       if (!visibility && progress >= 1 && previousPose !== '') return;
       if (entered === undefined) entered = now;
-      appearance = progress >= .19 ? 1 : clamp((now - entered - 580) / 980);
+      // Play at zero scroll. An early scroll advances the same one-shot timeline
+      // and hands it off before the poster wall assembles, even after scrolling back.
+      arrivalElapsed = effectsEnabled()
+        ? Math.min(geometry.arrivalDuration, Math.max(arrivalElapsed, now - entered, progress / .065 * geometry.arrivalDuration))
+        : geometry.arrivalDuration;
       applyPosters(frame);
       grid.style.opacity = frame.gridOpacity;
       // Grid lines follow the camera for the brief interval before they disappear into the dark.
@@ -269,7 +335,7 @@
         typed = Math.max(typed, clamp((now - startedTyping) / 2400));
       }
       applyCopy(typed);
-      if (visibility && (appearance < 1 || (typed > 0 && typed < 1 && typingDirection > 0))) schedule();
+      if (visibility && (arrivalElapsed < geometry.arrivalDuration || (typed > 0 && typed < 1 && typingDirection > 0))) schedule();
     }
     function imageReady() {textures = null; imageRevision++; schedule();}
     function visibilityChange() {

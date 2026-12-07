@@ -72,6 +72,7 @@
   background-size: 32px 32px;
 }
 .intro-pixels { z-index: 2; pointer-events: none; image-rendering: pixelated; }
+.intro-pixels.showing-warp { image-rendering: auto; }
 :is(.intro-pending .intro, .intro-enhanced:not(.intro-static)) .intro-posters { z-index: 3; }
 :is(.intro-pending .intro, .intro-enhanced:not(.intro-static)) .scene-poster {
   position: absolute;
@@ -79,6 +80,10 @@
   left: 0;
   transform-origin: 0 0;
   overflow: hidden;
+}
+.intro-enhanced:not(.intro-static) .scene-poster.warp-arriving {
+  pointer-events: none;
+  will-change: transform, opacity;
 }
 :is(.intro-pending .intro, .intro-enhanced:not(.intro-static)) .intro-logo {
   position: absolute;

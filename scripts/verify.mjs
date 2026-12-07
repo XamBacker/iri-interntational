@@ -290,6 +290,112 @@ const portrait=cinema.layout(items,390,844);
 cinema.layout(items,844,390);
 assert.deepEqual(cinema.layout(items,390,844).tiles,portrait.tiles,'Orientation changes restore the exact wall geometry');
 
+// Only elapsed time advances here. The scroll pose stays on the opening grid.
+for (const [width, height] of [[1440, 900], [390, 844]]) {
+  const view = cinema.layout(items, width, height);
+  const cx = width / 2, cy = height / 2;
+  function checkRay(ray, aspect) {
+    const tailX = ray.x1 - cx, tailY = ray.y1 - cy;
+    const headX = ray.x2 - cx, headY = ray.y2 - cy;
+    const headDistance = Math.hypot(headX, headY);
+    near((tailX * headY - tailY * headX) / headDistance, 0, 'Ray points to the exact screen centre', 1e-5);
+    assert.ok(tailX * headX + tailY * headY >= -.001 && Math.hypot(tailX, tailY) < headDistance,
+      'The head travels outward, ahead of the tail on the same side of the centre');
+    assert.ok(ray.frontWidth > ray.backWidth && ray.backWidth >= 0 && ray.opacity > 0 && ray.opacity <= 1,
+      'The closer cross-section is wider than the far cross-section');
+    near(ray.frontWidth / ray.frontHeight, aspect, 'The front face preserves the poster aspect ratio', 1e-5);
+    near(ray.backWidth, ray.backHeight * aspect, 'The back face preserves the poster aspect ratio', 1e-5);
+    for (const [x, y] of [[-.5, -.5], [.5, -.5], [-.5, .5], [.5, .5]]) {
+      const ax = tailX + x * ray.backWidth, ay = tailY + y * ray.backHeight;
+      const bx = headX + x * ray.frontWidth, by = headY + y * ray.frontHeight;
+      near((ax * by - ay * bx) / Math.max(1, Math.hypot(bx, by)), 0,
+        'Each corresponding pair of poster corners shares the screen vanishing point', 1e-5);
+    }
+  }
+  const raysAt = ms => Array.from({length: cinema.warpRayCount}, (_, i) => ({
+    ray: cinema.warpRay(view, i, ms), poster: view.scattered[i % view.scattered.length]
+  })).filter(({ray}) => ray && ray.opacity > 0);
+  assert.equal(raysAt(0).length, 0, 'The opening grid is clear before the flight');
+  assert.equal(raysAt(cinema.arrivalDuration).length, 0, 'The star field clears when the posters settle');
+  const fieldTime = cinema.arrivalDuration / 2;
+  const field = raysAt(fieldTime);
+  assert.deepEqual(field, raysAt(fieldTime), 'The same camera time reproduces the same radial field');
+  const lengths = field.map(({ray}) => Math.hypot(ray.x2 - ray.x1, ray.y2 - ray.y1));
+  const widths = field.map(({ray}) => ray.frontWidth);
+  assert.ok(field.length >= 5 && Math.max(...lengths) > 2 * Math.min(...lengths)
+    && Math.max(...widths) > Math.min(...widths), 'Several depths and trail lengths coexist in one frame');
+  for (const {ray, poster} of field) {
+    checkRay(ray, poster.width / poster.height);
+  }
+  const accelerating = Array.from({length: cinema.warpRayCount}, (_, i) => {
+    const samples = [-16, 0, 16].map(offset => cinema.warpRay(view, i, fieldTime + offset));
+    if (samples.some(ray => !ray || ray.opacity <= 0)) return false;
+    const [a, b, c] = samples.map(ray => Math.hypot(ray.x2 - cx, ray.y2 - cy));
+    return b > a && c - b > b - a + .00001;
+  });
+  assert.ok(accelerating.some(Boolean), 'At constant camera speed a projected star accelerates toward the viewer');
+  const firstVisible = [];
+  for (const [i, target] of view.scattered.entries()) {
+    const sample = ms => cinema.arrival(view, i, ms);
+    const label = `${width}×${height}/${items[i].id}`;
+    if (!target.accent) {
+      assert.equal(sample(cinema.arrivalDuration / 2), null, `${label}: secondary posters enter with scroll`);
+      continue;
+    }
+    assert.equal(sample(0).opacity, 0, `${label}: the grid precedes the flight`);
+    assert.equal(sample(cinema.arrivalDuration), null, `${label}: the entrance finishes without scrolling`);
+    const dx = target.x + target.width / 2 - cx, dy = target.y + target.height / 2 - cy;
+    let flightStart, beam, unfolding, previousCover = 0;
+    for (let ms = 0; ms < cinema.arrivalDuration; ms += 8) {
+      const state = sample(ms);
+      if (!state) break;
+      assert.equal(state.angle, 0, `${label}: cover stays upright for the whole flight`);
+      assert.ok(state.width >= 0 && state.height >= 0 && state.opacity >= 0 && state.opacity <= 1,
+        `${label}: valid cover dimensions and opacity`);
+      near(((state.x + state.width / 2 - cx) * dy - (state.y + state.height / 2 - cy) * dx)
+        / Math.max(1, Math.hypot(dx, dy)), 0, `${label}: cover follows its own radial trajectory`, .01);
+      assert.ok(state.cover >= previousCover && state.cover <= 1, `${label}: the original cover progressively appears`);
+      previousCover = state.cover;
+      if (state.trail?.opacity > 0) {
+        checkRay(state.trail, target.width / target.height);
+        near(state.trail.x2, state.x + state.width / 2, 'The front face and image share their x centre', 1e-5);
+        near(state.trail.y2, state.y + state.height / 2, 'The front face and image share their y centre', 1e-5);
+        near(state.trail.frontWidth, state.width, 'The front face is exactly as wide as the image', 1e-5);
+        near(state.trail.frontHeight, state.height, 'The front face is exactly as tall as the image', 1e-5);
+        flightStart ??= ms;
+        if (state.cover === 0) beam ??= state.trail;
+      }
+      if (state.cover > 0 && state.cover < 1) unfolding = true;
+    }
+    assert.ok(beam && unfolding, `${label}: a projected beam resolves into the poster image`);
+    const headX = beam.x2 - cx, headY = beam.y2 - cy;
+    near((headX * dy - headY * dx) / Math.max(1, Math.hypot(dx, dy)), 0, `${label}: the trail aims at its cover`, .01);
+    assert.ok(headX * dx + headY * dy >= 0, `${label}: the trail starts on the cover's side of the grid`);
+    firstVisible.push(flightStart);
+
+    // Sample immediately before the animated element hands off to the normal link.
+    let left = flightStart, right = cinema.arrivalDuration;
+    while (right - left > .01) {
+      const mid = (left + right) / 2;
+      if (sample(mid)) left = mid;
+      else right = mid;
+    }
+    const last = sample(left), settled = cinema.pose(view, i, 0, 1);
+    for (const key of ['x', 'y', 'width', 'height', 'opacity']) {
+      near(last[key], settled[key], `${label}: continuous handoff of ${key}`, .02);
+    }
+    near(last.angle, 0, `${label}: the poster lands upright`, .001);
+    near(last.cover, 1, `${label}: full artwork at landing`, .001);
+    const scrollTarget = cinema.pose(view, i, .12, 1);
+    const scrolled = cinema.arrival(view, i, left, scrollTarget);
+    for (const key of ['x', 'y', 'width', 'height']) {
+      near(scrolled[key], scrollTarget[key], `${label}: early scroll updates the landing ${key}`, .02);
+    }
+    assert.equal(cinema.arrival(view, i, right, scrollTarget), null, `${label}: early scroll preserves the clock`);
+  }
+  assert.equal(new Set(firstVisible).size, firstVisible.length, 'Opening posters launch at distinct times');
+}
+
 const index=read('index.html');
 const scriptOrder=Array.from(index.matchAll(/<script\b[^>]*src="assets\/([^"?]+)/g),m=>m[1]);
 for(const source of ['geometry.js','world.js','globe.js','intro-geometry.js','intro.js','interface-reveal.js']) {
