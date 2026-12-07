@@ -61,13 +61,13 @@
       width:mix(from.width, to.width, t), height:mix(from.height, to.height, t), opacity};
   }
 
-  function radialTrail(view, dx, dy, head, tail, width, height, opacity) {
+  function radialTrail(view, dx, dy, head, tail, width, height, opacity, split = 0) {
     const cx = view.width / 2, cy = view.height / 2;
     return {
       x1: cx + dx * tail, y1: cy + dy * tail,
       x2: cx + dx * head, y2: cy + dy * head,
       backWidth: width * tail, backHeight: height * tail,
-      frontWidth: width * head, frontHeight: height * head, opacity
+      frontWidth: width * head, frontHeight: height * head, opacity, split
     };
   }
 
@@ -76,34 +76,36 @@
     const [start, duration] = flights[index];
     if (elapsedMs >= start + duration) return null;
     const t = clamp((elapsedMs - start) / duration);
-    const flight = clamp(t / .96);
-    // A card advances in depth at constant speed. Perspectives at two successive
-    // depths give its bright tip and its trailing tip on one camera-centred ray.
-    const far = 12;
-    const depth = mix(far, 1, flight);
-    const head = 1 / depth;
-    const tail = 1 / Math.min(far, depth + 7);
+    // Normalised perspective takes the needle from a point at the vanishing
+    // point to its exact poster centre. Only the tail moves after the head lands.
+    const landing = .64;
+    const flight = interval(t, 0, landing);
+    const head = flight / mix(3.2, 1, flight);
+    const retraction = smooth(interval(t, landing, .965));
+    const tail = mix(.14 * head, 1, retraction);
     const dx = targetPose.x + targetPose.width / 2 - view.width / 2;
     const dy = targetPose.y + targetPose.height / 2 - view.height / 2;
     const opacity = smooth(interval(t, 0, .13));
-    const cover = smooth(interval(head, .22, .94));
-    const sideOpacity = opacity * (1 - smooth(interval(head, .54, .98)));
-    const trail = radialTrail(view, dx, dy, head, tail, targetPose.width, targetPose.height, sideOpacity);
-    const width = trail.frontWidth, height = trail.frontHeight;
+    const tipScale = 2.7 / Math.max(targetPose.width, targetPose.height);
+    const split = 5.2 * smooth(interval(head, 0, .70)) * (1 - retraction);
+    const trail = radialTrail(view, dx, dy, head, tail,
+      targetPose.width * tipScale, targetPose.height * tipScale, opacity * (1 - retraction), split);
+    const width = mix(trail.frontWidth, targetPose.width, retraction);
+    const height = mix(trail.frontHeight, targetPose.height, retraction);
     return {
       x: trail.x2 - width / 2, y: trail.y2 - height / 2,
-      width, height, angle: 0, opacity, cover, trail
+      width, height, angle: 0, opacity, cover: retraction, trail
     };
   }
 
   // Populate different depths and angles once. Refresh and resize preserve each
   // star's flight; no per-frame random numbers or jumps in its heading.
   const fraction = n => n - Math.floor(n);
-  const stars = Array.from({length: 144}, (_, i) => {
+  const stars = Array.from({length: 56}, (_, i) => {
     const angle = i * Math.PI * (3 - Math.sqrt(5)) + .29;
     return {
       dx: Math.cos(angle), dy: Math.sin(angle), phase: fraction(i * .754877666 + .17),
-      period: 760 + 540 * fraction(i * .569840291 + .47),
+      period: 540 + 365 * fraction(i * .569840291 + .47),
       far: 3.6 + 13.5 * fraction(i * .618033989 + .31) ** 3,
       exposure: .42 + .23 * fraction(i * .6823278 + .32),
       intensity: .58 + .42 * fraction(i * .414213562 + .23)
@@ -112,22 +114,24 @@
   const warpRayCount = stars.length;
 
   function warpRay(view, index, elapsedMs) {
-    const envelope = smooth(interval(elapsedMs, 180, 850))
-      * (1 - smooth(interval(elapsedMs, 1490, arrivalDuration)));
+    const envelope = smooth(interval(elapsedMs, 180, 650))
+      * (1 - smooth(interval(elapsedMs, 1350, arrivalDuration - 160)));
     if (envelope === 0) return null;
     const star = stars[index];
-    const cycle = fraction(star.phase + (elapsedMs - 180) / star.period);
-    const depth = mix(star.far, .52, cycle);
+    const age = elapsedMs - 180 - 610 * star.phase;
+    if (age <= 0) return null;
+    const cycle = fraction(age / star.period);
+    const depth = mix(star.far, .4, cycle);
     // During one exposure, a close star travels farther across the screen than
     // a distant one. Both projected ends pass beyond the frame before recycling.
-    const head = 1.4 / depth;
-    const tail = 1.4 / Math.min(star.far, depth + star.exposure);
+    const head = 1.65 * (1 / depth - 1 / star.far);
+    const tail = 1.65 * (1 / Math.min(star.far, depth + star.exposure) - 1 / star.far);
     const edge = Math.min(view.width / (2 * Math.abs(star.dx)), view.height / (2 * Math.abs(star.dy)));
     const proximity = clamp(head);
-    const opacity = envelope * star.intensity * (.16 + .84 * proximity)
+    const opacity = envelope * star.intensity * (.09 + .24 * proximity)
       * smooth(interval(cycle, 0, .07));
     const poster = view.scattered[index % view.scattered.length];
-    const sectionScale = (1 + .008 * Math.min(view.width, view.height)) * star.intensity
+    const sectionScale = (.55 + .0027 * Math.min(view.width, view.height)) * star.intensity
       / Math.max(poster.width, poster.height);
     return radialTrail(view, edge * star.dx, edge * star.dy, head, tail,
       poster.width * sectionScale, poster.height * sectionScale, opacity);

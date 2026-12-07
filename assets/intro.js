@@ -55,38 +55,53 @@
     return {pattern:ctx.createPattern(texture, 'repeat'), width:texture.width, height:texture.height};
   }
 
-  function drawBeam(ctx, beam, view, faceOpacity) {
+  function drawBeam(ctx, beam) {
     if (!beam || beam.opacity < .002) return;
     const {x1, y1, x2, y2, backWidth, backHeight, frontWidth, frontHeight, opacity} = beam;
-    const left = x2 - frontWidth / 2, right = x2 + frontWidth / 2;
-    const top = y2 - frontHeight / 2, bottom = y2 + frontHeight / 2;
-    const farLeft = x1 - backWidth / 2, farRight = x1 + backWidth / 2;
-    const farTop = y1 - backHeight / 2, farBottom = y1 + backHeight / 2;
-    // Both ends are projections of the same upright rectangle at different depths.
-    // From the camera only the front and at most two of the four long faces are visible.
-    const light = ctx.createLinearGradient(x1, y1, x2, y2);
-    light.addColorStop(0, 'rgba(86,132,34,.04)');
-    light.addColorStop(.52, 'rgba(140,193,51,.65)');
-    light.addColorStop(1, phosphorGreen);
-    ctx.fillStyle = light;
-    function side(ax, ay, bx, by, cx, cy, dx, dy, shade) {
-      ctx.globalAlpha = opacity * shade;
+    const dx = x2 - x1, dy = y2 - y1, length = Math.hypot(dx, dy);
+    if (length < .001) return;
+    const ux = dx / length, uy = dy / length;
+    // A cross-section stays upright. Its projected width across the ray depends
+    // on the direction of travel, so a landscape poster and a portrait differ.
+    const nearHalf = (Math.abs(uy) * frontWidth + Math.abs(ux) * frontHeight) / 2;
+    const farHalf = (Math.abs(uy) * backWidth + Math.abs(ux) * backHeight) / 2;
+    ctx.save();
+    ctx.transform(ux, uy, -uy, ux, x1, y1);
+    function ribbon(start, end, offset, thickness, colour, strength) {
+      const a = length * start, b = length * end;
+      const gradient = ctx.createLinearGradient(a, 0, b, 0);
+      gradient.addColorStop(0, colour + '00');
+      gradient.addColorStop(.30, colour + '80');
+      gradient.addColorStop(.80, colour);
+      ctx.fillStyle = gradient;
+      ctx.globalAlpha = opacity * strength;
+      const tail = offset * .16, rear = farHalf * thickness, front = nearHalf * thickness;
       ctx.beginPath();
-      ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
-      ctx.lineTo(cx, cy); ctx.lineTo(dx, dy);
+      ctx.moveTo(a, tail - rear); ctx.lineTo(b, offset - front);
+      ctx.lineTo(b, offset + front); ctx.lineTo(a, tail + rear);
       ctx.closePath(); ctx.fill();
     }
-    if (view.width / 2 < left)
-      side(farLeft,farTop, left,top, left,bottom, farLeft,farBottom, .90);
-    else if (view.width / 2 > right)
-      side(farRight,farTop, right,top, right,bottom, farRight,farBottom, .76);
-    if (view.height / 2 < top)
-      side(farLeft,farTop, left,top, right,top, farRight,farTop, .68);
-    else if (view.height / 2 > bottom)
-      side(farLeft,farBottom, left,bottom, right,bottom, farRight,farBottom, .56);
-    ctx.globalAlpha = faceOpacity ?? opacity;
+    if (beam.split > 0) {
+      // Separate across each ray, even one travelling horizontally. The shorter
+      // exposures stretch out from the same origin and retract with the tail.
+      const split = uy > 0 ? -beam.split : beam.split;
+      ribbon(.09, .978, -split, .70, '#ff2866', .96);
+      ribbon(.17, .994, split, .72, '#12dcff', .96);
+      ribbon(.32, 1, 0, 2.3, phosphorGreen, .14);
+    }
+    ribbon(0, 1, 0, 1, phosphorGreen, 1);
+    ctx.restore();
+  }
+
+  function drawArrival(ctx, flight) {
+    drawBeam(ctx, flight.trail);
+    if (flight.opacity <= 0 || flight.cover >= 1) return;
+    // Once the tip stops, the footprint opens onto the actual image. The
+    // independently retracting tail stays as thin as it was during flight.
+    ctx.globalAlpha = flight.opacity * (1 - flight.cover);
     ctx.fillStyle = phosphorGreen;
-    ctx.fillRect(left, top, frontWidth, frontHeight);
+    ctx.fillRect(flight.x, flight.y, flight.width, flight.height);
+    ctx.globalAlpha = 1;
   }
 
   function mount(section, {reducedMotion, onInterfaceChange, effectsEnabled = () => true}) {
@@ -250,7 +265,7 @@
         }
         if (warping) {
           for (let i = 0; i < geometry.warpRayCount; i++) {
-            drawBeam(ctx, geometry.warpRay(view, i, arrivalElapsed), view);
+            drawBeam(ctx, geometry.warpRay(view, i, arrivalElapsed));
           }
         }
         links.forEach((link, i) => {
@@ -260,8 +275,7 @@
           const opacity = flight ? flight.opacity * flight.cover : p.opacity;
           link.classList.toggle('warp-arriving', Boolean(flight));
           if (flight) {
-            // The opaque green face stays behind the emerging artwork throughout the dissolve.
-            drawBeam(ctx, flight.trail, view, flight.opacity);
+            drawArrival(ctx, flight);
             link.style.transform = `translate3d(${flight.x}px,${flight.y}px,0) scale(${flight.width / p.width},${flight.height / p.height})`;
           } else {
             link.style.transform = `translate3d(${p.x}px,${p.y}px,0)`;
