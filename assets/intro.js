@@ -203,24 +203,35 @@
       }
       ctx.restore();
     }
-    function applyPosters(frame, poseProgress, interactive) {
+    function applyPosters(frame, poseProgress, eye, interactive) {
       const {camera} = frame;
       const canPick = interactive && camera.scale > .23 && frame.zoom < .27;
       if (currentZoomControls !== canPick) {
         field.inert = !canPick;
         currentZoomControls = canPick;
       }
-      const poseKey = Math.min(poseProgress,.25).toFixed(5) + ':' + canPick;
+      const poseKey = Math.min(poseProgress,geometry.wallStop).toFixed(5) + ':' + canPick;
       if (poseKey !== previousPose) {
         previousPose = poseKey;
         links.forEach((link, i) => {
-          const p = geometry.pose(view, i, poseProgress);
-          link.style.transform = `translate3d(${p.x}px,${p.y}px,0)`;
-          link.style.width = p.width+'px'; link.style.height = p.height+'px';
+          const p = geometry.pose(view, i, poseProgress, 1, eye);
+          const tile = view.tiles[i];
+          // Transform the original tile uniformly, keeping its image crop and hit box together.
+          link.style.width = tile.width+'px'; link.style.height = tile.height+'px';
+          link.style.transform = `translate3d(${p.x}px,${p.y}px,0) scale(${p.scale})`;
+          link.style.setProperty('--depth-shade', p.shade);
           link.style.opacity = p.opacity;
           link.style.visibility = p.opacity < .001 ? 'hidden' : 'visible';
-          link.style.zIndex = view.scattered[i].accent ? 2 : 1;
-          exposeLink(i, canPick && p.opacity > .15);
+          link.style.zIndex = p.layer;
+          const inView = p.x < view.width && p.x + p.width > 0 && p.y < view.height && p.y + p.height > 0;
+          // Keep thumbnails on distant planes. The browser keeps the current bitmap
+          // while it fetches the larger candidate for a face approaching the viewer.
+          const image = images[i];
+          if (inView && p.scale > 1.05 && image.naturalWidth && !image.srcset &&
+              p.width * dpr > image.naturalWidth * 1.15 && items[i].width > image.naturalWidth) {
+            image.srcset = link.href;
+          }
+          exposeLink(i, canPick && inView && p.opacity > .15);
         });
       }
       field.style.transform = 'translate3d('+camera.x+'px,'+camera.y+'px,0) scale('+camera.scale+')';
@@ -312,11 +323,13 @@
       canvas.style.visibility = 'visible';
       // Direct links to later sections can settle without running an offscreen animation.
       if (!visibility && progress >= 1 && previousPose !== '') return;
-      applyPosters(frame, poseProgress, openingDone);
+      const eye = geometry.posterCamera(view, poseProgress);
+      applyPosters(frame, poseProgress, eye, openingDone);
       grid.style.opacity = frame.gridOpacity;
-      // Grid lines follow the camera for the brief interval before they disappear into the dark.
-      grid.style.backgroundSize = Math.max(1,32*frame.camera.scale)+'px '+Math.max(1,32*frame.camera.scale)+'px';
-      grid.style.backgroundPosition = frame.camera.x+'px '+frame.camera.y+'px';
+      // A plane behind the last poster gives the same camera a distant reference.
+      const pitch = Math.max(1, 32 * eye.gridScale * frame.camera.scale);
+      grid.style.backgroundSize = `${pitch}px ${pitch}px`;
+      grid.style.backgroundPosition = `${frame.camera.x + eye.gridX * frame.camera.scale}px ${frame.camera.y + eye.gridY * frame.camera.scale}px`;
       const mark = frame.logo;
       // At the one-pixel camera pose the mosaic and the live SVG have the same silhouette.
       setMark(mark.x, mark.y, mark.width, mark.height, frame.logoOpacity > 0 ? 1 : 0);
@@ -332,7 +345,7 @@
       applyCopy(typed);
       if (visibility && (!openingDone || (typed > 0 && typed < 1 && typingDirection > 0))) schedule();
     }
-    function imageReady() {textures = null; imageRevision++; schedule();}
+    function imageReady() {textures = null; imageRevision++; previousPose = ''; schedule();}
     function visibilityChange() {
       if (document.hidden) {cancelAnimationFrame(raf); raf=0; previousOpeningTick = undefined;}
       else schedule();

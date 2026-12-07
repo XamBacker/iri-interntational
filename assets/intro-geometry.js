@@ -7,18 +7,8 @@
   const logoWidth = 228, logoHeight = 80;
   const focus = {x:94 / logoWidth, y:40 / logoHeight}; // In the stem of the middle Р.
   const wallStop = .31;
-  const accents = [
-    [.05,.13,.44], [.37,.04,.32], [.62,.14,.47], [.82,.06,.27],
-    [.22,.62,.34], [.62,.69,.25], [.08,.71,.16], [.47,.48,.17], [.88,.64,.19]
-  ];
-  const portraitAccents = [
-    [.05,.12,.33], [.63,.04,.24], [.44,.31,.32], [.06,.59,.27],
-    [.70,.72,.18], [.56,.65,.11], [.18,.45,.13]
-  ];
-
   function layout(items, width, height) {
     const portrait = width < 761 && width / height < 1.2 && !(height <= 500 && width >= height);
-    const accentsForScreen = portrait ? portraitAccents : accents;
     let best, leastCrop = Infinity;
     for (let columns = 1; columns <= items.length; columns++) {
       const candidate = tileLayout(items, columns);
@@ -31,27 +21,52 @@
       return {x, y, width:Math.round((tile.x + tile.width) * width) - x,
         height:Math.round((tile.y + tile.height) / best.height * height) - y};
     });
-    const scattered = items.map((item, i) => {
-      const accent = accentsForScreen[i];
-      const [left, top, size] = accent || [((i * 37) % 91) / 100, ((i * 49) % 85) / 100, .10 + (i % 3) * .025];
-      const ratio = item.width / item.height;
-      const w = Math.max(1, Math.min(height * size * ratio, width * (portrait ? .39 : .28)));
-      const h = w / ratio;
-      const snap = n => Math.round(n / 16) * 16;
-      return {x:clamp(snap(width * left), 0, Math.max(0, width - w)), y:clamp(snap(height * top), 0, Math.max(0, height - h)),
-        width:w, height:h, accent:Boolean(accent)};
+    const focalLength = Math.max(width, height);
+    const planes = tiles.map((tile, i) => {
+      // Interleave near and far neighbours in every row, including after a resize.
+      const depthRank = (i * .38196601125 + .24) % 1;
+      const distance = focalLength / mix(1 / .70, 1 / 2.50, depthRank);
+      // Back-project the four tile corners. These positions and physical sizes
+      // stay fixed in space throughout the shot. At the wall camera they tile exactly.
+      const compensation = distance / focalLength;
+      return {
+        x:(tile.x + tile.width / 2 - width / 2) * compensation,
+        y:(tile.y + tile.height / 2 - height / 2) * compensation,
+        width:tile.width * compensation, height:tile.height * compensation,
+        distance, depthRank, layer:-1 - Math.round(depthRank * 10000)
+      };
     });
-    return {width, height, portrait, tiles, scattered};
+    return {width, height, portrait, tiles, planes, focalLength};
   }
 
-  function pose(view, index, progress, appearance = 1) {
-    const from = view.scattered[index], to = view.tiles[index];
-    const delay = (index % 5) * .006;
-    const t = smooth(interval(progress, delay, .245));
-    const load = from.accent ? smooth(interval(appearance, (index % 5) * .075, .62 + (index % 5) * .075)) : 0;
-    const opacity = Math.max(load, smooth(interval(progress, from.accent ? 0 : .018 + delay, from.accent ? .09 : .19)));
-    return {x:mix(from.x, to.x, t), y:mix(from.y, to.y, t),
-      width:mix(from.width, to.width, t), height:mix(from.height, to.height, t), opacity};
+  function posterCamera(view, progress) {
+    const travel = smooth(1 - interval(progress, 0, wallStop));
+    // Open the field of view as the eye moves forward. Near faces still grow,
+    // while distant faces recede. A small lateral arc also separates central tiles.
+    const z = .54 * view.focalLength * travel;
+    const lens = view.focalLength - z / 1.10;
+    const x = view.width * (.048 * travel + .018 * Math.sin(Math.PI * travel));
+    const y = -view.height * .028 * travel;
+    const gridDistance = view.focalLength * 4;
+    const gridProjection = lens / (gridDistance - z);
+    const gridScale = gridProjection * gridDistance / view.focalLength;
+    return {travel, z, lens, x, y, gridScale,
+      gridX:view.width / 2 * (1 - gridScale) - x * gridProjection,
+      gridY:view.height / 2 * (1 - gridScale) - y * gridProjection};
+  }
+
+  function pose(view, index, progress, appearance = 1, camera = posterCamera(view, progress)) {
+    const plane = view.planes[index], tile = view.tiles[index];
+    if (camera.travel === 0) return {...tile, scale:1, layer:plane.layer, opacity:1, shade:0};
+    const projection = camera.lens / (plane.distance - camera.z);
+    const width = plane.width * projection, height = plane.height * projection;
+    return {
+      x:view.width / 2 + (plane.x - camera.x) * projection - width / 2,
+      y:view.height / 2 + (plane.y - camera.y) * projection - height / 2,
+      width, height, scale:width / tile.width, layer:plane.layer,
+      opacity:mix(1, clamp(appearance), camera.travel),
+      shade:.24 * plane.depthRank * camera.travel
+    };
   }
 
   function frame(view, progress) {
@@ -78,7 +93,7 @@
       interfaceVisible:progress >= .968};
   }
 
-  const arrivalAtMark = 2750, arrivalAtWall = 4370, openingDuration = 5200;
+  const arrivalAtMark = 2750, arrivalAtWall = 4370, openingDuration = 6080;
 
   // The geographic camera arrives at the very same centered mark that the
   // scroll sequence uses. From there we travel its existing scale curve backwards.
@@ -110,5 +125,5 @@
     return {globe, markWidth, markOpacity, reverseProgress, posterProgress};
   }
 
-  window.IRI_INTRO_GEOMETRY = {layout, pose, frame, focus, wallStop, opening, openingDuration};
+  window.IRI_INTRO_GEOMETRY = {layout, pose, posterCamera, frame, focus, wallStop, opening, openingDuration};
 })();

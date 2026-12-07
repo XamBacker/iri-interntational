@@ -82,6 +82,14 @@
   transform-origin: 0 0;
   overflow: hidden;
 }
+.intro-enhanced:not(.intro-static) .scene-poster::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--ink);
+  opacity: var(--depth-shade, 0);
+}
 :is(.intro-pending .intro, .intro-enhanced:not(.intro-static)) .intro-logo {
   position: absolute;
   top: 0;

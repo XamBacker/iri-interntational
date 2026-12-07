@@ -252,6 +252,61 @@ for (const [width,height] of viewports) {
     }
     near(right,width,`${label}: tiles reach the viewport's right edge at y=${y}`,1e-5);
   }
+  // At the reference camera, the separate world-space planes must project onto
+  // their precise original tile, regardless of subject size or assigned depth.
+  const {planes, focalLength} = layout;
+  assert.ok(focalLength > 0 && planes.length === items.length, `${label}: every poster has a perspective plane`);
+  for (const [i, plane] of planes.entries()) {
+    const tile = layout.tiles[i];
+    assert.ok(plane.distance > 0, `${label}: poster ${i} lies in front of the reference camera`);
+    const projection = focalLength / plane.distance;
+    near(width/2 + (plane.x - plane.width/2)*projection, tile.x, `${label}: compensated left edge ${i}`);
+    near(height/2 + (plane.y - plane.height/2)*projection, tile.y, `${label}: compensated top edge ${i}`);
+    near(plane.width*projection, tile.width, `${label}: compensated width ${i}`);
+    near(plane.height*projection, tile.height, `${label}: compensated height ${i}`);
+  }
+  const byDistance = planes.map((_, i) => i).sort((a,b) => planes[a].distance - planes[b].distance);
+  const nearest = byDistance[0], farthest = byDistance.at(-1);
+  let frontScale = 1, backScale = 1;
+  for (let step = 0; step <= 20; step++) {
+    const progress = cinema.wallStop * (1 - step/20);
+    const projected = posesAt(progress, 1);
+    const eye = cinema.posterCamera(layout, progress);
+    for (const [i, p] of projected.entries()) {
+      const plane = planes[i];
+      const projection = eye.lens / (plane.distance - eye.z);
+      near(p.x + p.width/2, width/2 + (plane.x - eye.x)*projection,
+        `${label}: poster ${i} tracks the moving eye horizontally`);
+      near(p.y + p.height/2, height/2 + (plane.y - eye.y)*projection,
+        `${label}: poster ${i} tracks the moving eye vertically`);
+      near(p.width, plane.width*projection, `${label}: poster ${i} keeps its physical size while the eye moves`);
+      near(p.opacity, 1, `${label}: poster ${i} stays present as the wall separates`);
+      near(p.width/layout.tiles[i].width, p.height/layout.tiles[i].height,
+        `${label}: depth projects poster ${i} uniformly in both dimensions`);
+    }
+    const front = projected[nearest], back = projected[farthest];
+    assert.ok(front.layer > back.layer, `${label}: foreground draws over background`);
+    const nextFront = front.width / layout.tiles[nearest].width;
+    const nextBack = back.width / layout.tiles[farthest].width;
+    assert.ok(nextFront >= frontScale - 1e-6 && nextBack <= backScale + 1e-6,
+      `${label}: the same dolly reveals depth in one direction`);
+    frontScale = nextFront;
+    backScale = nextBack;
+  }
+  assert.ok(frontScale > 1.2 && backScale < .85, `${label}: near and far posters separate visibly in scale`);
+  // Sample empty screen space, allowing the closest posters to cross the frame.
+  const floating = posesAt(0, 1);
+  let gap = false;
+  for (let row = 0; row < 20 && !gap; row++) {
+    for (let column = 0; column < 20 && !gap; column++) {
+      const x = width * (column + .5)/20, y = height * (row + .5)/20;
+      gap = !floating.some(p => p.x <= x && x < p.x + p.width && p.y <= y && y < p.y + p.height);
+    }
+  }
+  assert.ok(gap, `${label}: background is visible through the separated wall`);
+  const onScreen = floating.filter(p => p.x + p.width > 0 && p.x < width && p.y + p.height > 0 && p.y < height);
+  assert.ok(onScreen.length >= 3 && Math.max(...onScreen.map(p => p.width)) > 1.5*Math.min(...onScreen.map(p => p.width)),
+    `${label}: multiple floating posters of distinct sizes stay in view`);
   const assembled=cinema.frame(layout,cinema.wallStop);
   near(assembled.camera.scale,1,`${label}: the wall fills the view before zooming out`);
   near(assembled.camera.x,0,`${label}: wall camera starts at the left edge`);
@@ -302,7 +357,15 @@ for (const [width, height] of viewports) {
   const split = frames.findIndex(f => f.reverseProgress !== null);
   assert.ok(split > 0 && split < frames.length - 1, `${label}: the globe precedes the poster zoom`);
   const approach = frames.slice(0, split);
-  const initial = approach[0], arrival = approach.at(-1), final = frames.at(-1);
+  // Locate the actual change of renderer within the sampled time interval.
+  let start = openingDuration * (split - 1) / (frames.length - 1);
+  let end = openingDuration * split / (frames.length - 1);
+  while (end - start > 1e-5) {
+    const mid = (start + end)/2;
+    if (cinema.opening(view, mid).reverseProgress === null) start = mid;
+    else end = mid;
+  }
+  const initial = approach[0], arrival = cinema.opening(view, start), final = frames.at(-1);
   assert.ok(initial.globe.opacity > 0 && initial.globe.radius * 2 <= Math.min(width,height),
     `${label}: the visible opening globe fits the viewport`);
   assert.ok(Math.abs(initial.globe.lon - moscow.lon) > 10, `${label}: a real turn precedes the Moscow close-up`);
@@ -311,7 +374,7 @@ for (const [width, height] of viewports) {
     `${label}: the city mark becomes visible on the globe`);
   near(arrival.globe.lon, moscow.lon, `${label}: destination longitude`, .01);
   near(arrival.globe.lat, moscow.lat, `${label}: destination latitude`, .01);
-  const handoff = cinema.frame(view, frames[split].reverseProgress);
+  const handoff = cinema.frame(view, cinema.opening(view, end).reverseProgress);
   near(arrival.markWidth, handoff.logo.width, `${label}: the city mark meets the identical scroll wordmark`, 1);
   assert.ok(arrival.markOpacity > .99 && handoff.logoOpacity > .99, `${label}: the mark stays visible at handoff`);
   let previousScale = 0, passedWall = false;
@@ -469,6 +532,7 @@ assert.doesNotMatch(index+css+app,/#scene-hint|#timecode/,'Obsolete scene hints 
 const totalBytes=Array.from(files).reduce((sum,file)=>sum+fs.statSync(path.join(root,file)).size,0);
 console.log(`PASS: RU/EN markup, anchors, static image links, 21 posters/42 WebP assets, dimensions, ${poseSamples} animation poses, and desktop/mobile layouts at 10 sizes (including 375/390px and landscape).`);
 console.log(`PASS: current static build and local runtime assets (${(totalBytes/1024/1024).toFixed(2)} MiB).`);
+console.log('PASS: exact wall projection from distinct depths, perspective scaling and visible gaps across ten viewports.');
 console.log('PASS: opening globe projection, geographic approach to Moscow, continuous wordmark zoom and poster-to-scroll handoff at ten viewport sizes.');
 console.log(`PASS: default Sukhum pilot, ${mapEntries.length} bilingual globe destinations, ${checkedCountries.size} distinct country boundaries, market stripes and institute dots.`);
 console.log('Scope: source/geometry/asset verification; browser rendering and interactive behaviour still require browser inspection.');
