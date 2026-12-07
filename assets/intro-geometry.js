@@ -18,8 +18,8 @@
 
   // Start and duration in milliseconds, indexed by the existing scattered posters.
   const flights = [
-    [280, 840], [940, 790], [465, 855], [1340, 775], [1540, 835],
-    [665, 800], [1110, 845], [795, 780], [1230, 805]
+    [155, 460], [510, 445], [242, 478], [742, 435], [865, 460],
+    [333, 455], [618, 468], [423, 440], [683, 452]
   ];
   const arrivalDuration = Math.max(...flights.map(([start, duration]) => start + duration));
 
@@ -76,25 +76,23 @@
     const [start, duration] = flights[index];
     if (elapsedMs >= start + duration) return null;
     const t = clamp((elapsedMs - start) / duration);
-    // Normalised perspective takes the needle from a point at the vanishing
-    // point to its exact poster centre. Only the tail moves after the head lands.
-    const landing = .64;
+    // The artwork and beam tip occupy one depth plane throughout the shot.
+    // At impact both stop together; only the trailing end keeps moving.
+    const landing = .73;
     const flight = interval(t, 0, landing);
-    const head = flight / mix(3.2, 1, flight);
-    const retraction = smooth(interval(t, landing, .965));
-    const tail = mix(.14 * head, 1, retraction);
+    const head = flight / mix(2.4, 1, flight);
+    const tail = smooth(interval(t, landing, 1));
     const dx = targetPose.x + targetPose.width / 2 - view.width / 2;
     const dy = targetPose.y + targetPose.height / 2 - view.height / 2;
-    const opacity = smooth(interval(t, 0, .13));
-    const tipScale = 2.7 / Math.max(targetPose.width, targetPose.height);
-    const split = 5.2 * smooth(interval(head, 0, .70)) * (1 - retraction);
+    const opacity = t > 0 ? 1 : 0;
+    const tipScale = 3.4 / Math.max(targetPose.width, targetPose.height);
+    const split = 6.8 * smooth(interval(head, 0, .48)) * (1 - tail);
     const trail = radialTrail(view, dx, dy, head, tail,
-      targetPose.width * tipScale, targetPose.height * tipScale, opacity * (1 - retraction), split);
-    const width = mix(trail.frontWidth, targetPose.width, retraction);
-    const height = mix(trail.frontHeight, targetPose.height, retraction);
+      targetPose.width * tipScale, targetPose.height * tipScale, opacity * (1 - tail), split);
+    const width = targetPose.width * head, height = targetPose.height * head;
     return {
       x: trail.x2 - width / 2, y: trail.y2 - height / 2,
-      width, height, angle: 0, opacity, cover: retraction, trail
+      width, height, angle: 0, opacity, trail
     };
   }
 
@@ -114,8 +112,8 @@
   const warpRayCount = stars.length;
 
   function warpRay(view, index, elapsedMs) {
-    const envelope = smooth(interval(elapsedMs, 180, 650))
-      * (1 - smooth(interval(elapsedMs, 1350, arrivalDuration - 160)));
+    const envelope = smooth(interval(elapsedMs, 155, 440))
+      * (1 - smooth(interval(elapsedMs, arrivalDuration * .72, arrivalDuration)));
     if (envelope === 0) return null;
     const star = stars[index];
     const age = elapsedMs - 180 - 610 * star.phase;

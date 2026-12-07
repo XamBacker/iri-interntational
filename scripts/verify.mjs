@@ -291,6 +291,7 @@ cinema.layout(items,844,390);
 assert.deepEqual(cinema.layout(items,390,844).tiles,portrait.tiles,'Orientation changes restore the exact wall geometry');
 
 // Only elapsed time advances here. The scroll pose stays on the opening grid.
+assert.ok(cinema.arrivalDuration > 0 && cinema.arrivalDuration < 2000, 'The entire poster entrance finishes within two seconds');
 for (const [width, height] of [[1440, 900], [390, 844]]) {
   const view = cinema.layout(items, width, height);
   const cx = width / 2, cy = height / 2;
@@ -343,7 +344,7 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
       continue;
     }
     const opening = sample(0);
-    for (const key of ['width', 'height', 'opacity', 'cover']) assert.equal(opening[key], 0, `${label}: empty first frame`);
+    for (const key of ['width', 'height', 'opacity']) assert.equal(opening[key], 0, `${label}: empty first frame`);
     for (const key of ['backWidth', 'backHeight', 'frontWidth', 'frontHeight', 'split', 'opacity']) {
       assert.equal(opening.trail[key], 0, `${label}: zero initial ${key}`);
     }
@@ -353,53 +354,60 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
     const dx = target.x + target.width / 2 - cx, dy = target.y + target.height / 2 - cy;
     const radius = Math.hypot(dx, dy), aspect = target.width / target.height;
     const scrollTarget = cinema.pose(view, i, .12, 1);
-    let flightStart, longThinApproach = false, previousDocked, previousCover = 0;
-    let largestSplit = 0, dockedGrowthFrames = 0, convergingFrames = 0;
+    let flightStart, earlyArtwork = false, longThinApproach = false, previousDocked;
+    let largestSplit = 0, previousHead = 0, retractingFrames = 0, convergingFrames = 0;
     for (let ms = 0; ms < cinema.arrivalDuration; ms += 8) {
       const state = sample(ms);
       if (!state) break;
       const {trail} = state;
       const length = Math.hypot(trail.x2 - trail.x1, trail.y2 - trail.y1);
-      const distanceToTarget = Math.hypot(trail.x2 - (cx + dx), trail.y2 - (cy + dy));
+      const head = ((trail.x2 - cx) * dx + (trail.y2 - cy) * dy) / (radius * radius);
       assert.equal(state.angle, 0, `${label}: cover stays upright for the whole flight`);
       assert.ok(state.width >= 0 && state.height >= 0 && state.opacity >= 0 && state.opacity <= 1,
         `${label}: valid cover dimensions and opacity`);
-      near(state.width, state.height * aspect, `${label}: cover preserves its format while unfolding`, 1e-5);
+      near(state.width, target.width * head, `${label}: moving artwork scales with its projected distance`, 1e-5);
+      near(state.height, target.height * head, `${label}: moving artwork has the same perspective on both axes`, 1e-5);
       near(trail.x2, state.x + state.width / 2, `${label}: the cover is centred on the beam head horizontally`, 1e-5);
       near(trail.y2, state.y + state.height / 2, `${label}: the cover is centred on the beam head vertically`, 1e-5);
       near(((trail.x2 - cx) * dy - (trail.y2 - cy) * dx) / radius, 0, `${label}: head follows its target ray`, 1e-5);
-      assert.ok(state.cover >= previousCover && state.cover <= 1, `${label}: the original cover progressively appears`);
-      previousCover = state.cover;
+      assert.ok(head >= previousHead - 1e-8 && head <= 1 + 1e-8, `${label}: the head moves outward without overshoot`);
+      previousHead = head;
       assert.ok(Number.isFinite(trail.split) && trail.split >= 0, `${label}: valid stereo displacement`);
       largestSplit = Math.max(largestSplit, trail.split);
       if (trail.opacity > 0 && length > 1e-5) {
         checkRay(trail, aspect);
         flightStart ??= ms;
       }
-      if (distanceToTarget > 1e-5) {
-        assert.equal(state.cover, 0, `${label}: no artwork is visible while the beam travels`);
-        if (distanceToTarget < radius * .4 && length > radius * .35) {
+      if (head < 1 - 1e-8) {
+        near(trail.x1, cx, `${label}: beam remains attached to the screen centre on x`, 1e-5);
+        near(trail.y1, cy, `${label}: beam remains attached to the screen centre on y`, 1e-5);
+        if (head > .08 && head < .4 && state.opacity > .25) earlyArtwork = true;
+        if (head > .4) {
+          near(state.opacity, 1, `${label}: full artwork is visible well before landing`, .001);
           const thickness = Math.max(trail.frontWidth, trail.frontHeight);
           longThinApproach ||= thickness > 0 && thickness < 5 && length > thickness * 5 && trail.opacity > 0;
         }
       } else {
-        if (previousDocked && previousDocked.length > 1e-4 && length > 1e-4 && state.cover > previousDocked.cover) {
+        near(state.opacity, 1, `${label}: landing has no additional image reveal`, 1e-5);
+        if (previousDocked && previousDocked.length < radius - 1e-4 && previousDocked.length > 1e-4 && length > 1e-4) {
           assert.ok(length < previousDocked.length, `${label}: the tail pulls into the stationary front`);
-          assert.ok(state.width > previousDocked.width, `${label}: the stationary artwork grows as the tail contracts`);
           assert.ok(trail.split <= previousDocked.split, `${label}: the colour channels converge during retraction`);
           if (previousDocked.split - trail.split > 1e-5) convergingFrames++;
-          dockedGrowthFrames++;
+          retractingFrames++;
         }
-        previousDocked = {length, width: state.width, cover: state.cover, split: trail.split};
+        previousDocked = {length, split: trail.split};
       }
-      if (state.cover > 0 && state.cover < 1) {
+      if (head > 0) {
         const scrolled = cinema.arrival(view, i, ms, scrollTarget);
-        near(scrolled.trail.x2, scrollTarget.x + scrollTarget.width / 2, `${label}: early scroll updates the pinned x`, 1e-5);
-        near(scrolled.trail.y2, scrollTarget.y + scrollTarget.height / 2, `${label}: early scroll updates the pinned y`, 1e-5);
+        const x = cx + (scrollTarget.x + scrollTarget.width / 2 - cx) * head;
+        const y = cy + (scrollTarget.y + scrollTarget.height / 2 - cy) * head;
+        near(scrolled.trail.x2, x, `${label}: the beam follows the current scroll target on x`, 1e-5);
+        near(scrolled.trail.y2, y, `${label}: the beam follows the current scroll target on y`, 1e-5);
+        near(scrolled.width, scrollTarget.width * head, `${label}: early scroll retains perspective scaling`, 1e-5);
       }
     }
-    assert.ok(longThinApproach && largestSplit > 1, `${label}: a long, narrow beam with separated channels reaches its poster`);
-    assert.ok(dockedGrowthFrames >= 3 && convergingFrames >= 3, `${label}: tail contraction and channel alignment coincide with the reveal`);
+    assert.ok(earlyArtwork && longThinApproach && largestSplit > 1, `${label}: visible artwork travels on a long, narrow stereo beam`);
+    assert.ok(retractingFrames >= 3 && convergingFrames >= 3, `${label}: the tail retracts while the full-size artwork remains fixed`);
     firstVisible.push(flightStart);
 
     // Sample immediately before the animated element hands off to the normal link.
@@ -414,7 +422,6 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
       near(last[key], settled[key], `${label}: continuous handoff of ${key}`, .02);
     }
     near(last.angle, 0, `${label}: the poster lands upright`, .001);
-    near(last.cover, 1, `${label}: full artwork at landing`, .001);
     near(Math.hypot(last.trail.x2 - last.trail.x1, last.trail.y2 - last.trail.y1), 0, `${label}: tail is fully retracted`, 1e-4);
     near(last.trail.opacity, 0, `${label}: trail clears at handoff`, 1e-4);
     near(last.trail.split, 0, `${label}: no residual colour offset at handoff`, 1e-4);
@@ -424,6 +431,7 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
     }
     assert.equal(cinema.arrival(view, i, right, scrollTarget), null, `${label}: early scroll preserves the clock`);
   }
+  assert.ok(Math.min(...firstVisible) > 16, 'The grid is visible before the first poster launches');
   assert.equal(new Set(firstVisible).size, firstVisible.length, 'Opening posters launch at distinct times');
 }
 
@@ -573,6 +581,6 @@ assert.doesNotMatch(index+css+app,/#scene-hint|#timecode/,'Obsolete scene hints 
 const totalBytes=Array.from(files).reduce((sum,file)=>sum+fs.statSync(path.join(root,file)).size,0);
 console.log(`PASS: RU/EN markup, anchors, static image links, 21 posters/42 WebP assets, dimensions, ${poseSamples} animation poses, and desktop/mobile layouts at 10 sizes (including 375/390px and landscape).`);
 console.log(`PASS: current static build and local runtime assets (${(totalBytes/1024/1024).toFixed(2)} MiB).`);
-console.log('PASS: staggered radial arrivals, stereo beam rendering, stationary poster reveals and scroll handoff at 390×844 and 1440×900.');
+console.log('PASS: staggered flying posters, centre-anchored stereo beams, stationary landings and scroll handoff at 390×844 and 1440×900.');
 console.log(`PASS: default Sukhum pilot, ${mapEntries.length} bilingual globe destinations, ${checkedCountries.size} distinct country boundaries, market stripes and institute dots.`);
 console.log('Scope: source/geometry/asset verification; browser rendering and interactive behaviour still require browser inspection.');

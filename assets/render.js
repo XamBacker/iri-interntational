@@ -109,7 +109,7 @@
     const posters = c.projects.items.map((item, index) => `
       <a class="scene-poster" id="scene-${item.id}" href="${item.image}" data-project="${item.id}"
         aria-label="${esc(item.title)}" title="${esc(item.title)}"><img src="${item.thumb}" alt=""
-        width="${item.width}" height="${item.height}" decoding="async" loading="${index < 6 ? 'eager' : 'lazy'}"></a>`).join('');
+        width="${item.width}" height="${item.height}" decoding="async" loading="${index < 9 ? 'eager' : 'lazy'}"></a>`).join('');
 
     return `<a href="#roadmap" class="skip">${ui.skip}</a>
     <header class="site-header">

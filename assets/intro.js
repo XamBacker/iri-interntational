@@ -71,37 +71,26 @@
       const a = length * start, b = length * end;
       const gradient = ctx.createLinearGradient(a, 0, b, 0);
       gradient.addColorStop(0, colour + '00');
-      gradient.addColorStop(.30, colour + '80');
+      gradient.addColorStop(.16, colour + 'a0');
       gradient.addColorStop(.80, colour);
       ctx.fillStyle = gradient;
       ctx.globalAlpha = opacity * strength;
-      const tail = offset * .16, rear = farHalf * thickness, front = nearHalf * thickness;
+      const rear = farHalf * thickness, front = nearHalf * thickness;
       ctx.beginPath();
-      ctx.moveTo(a, tail - rear); ctx.lineTo(b, offset - front);
-      ctx.lineTo(b, offset + front); ctx.lineTo(a, tail + rear);
+      ctx.moveTo(a, -rear); ctx.lineTo(b, offset - front);
+      ctx.lineTo(b, offset + front); ctx.lineTo(a, rear);
       ctx.closePath(); ctx.fill();
     }
     if (beam.split > 0) {
       // Separate across each ray, even one travelling horizontally. The shorter
       // exposures stretch out from the same origin and retract with the tail.
       const split = uy > 0 ? -beam.split : beam.split;
-      ribbon(.09, .978, -split, .70, '#ff2866', .96);
-      ribbon(.17, .994, split, .72, '#12dcff', .96);
+      ribbon(0, .978, -split, .70, '#ff2866', .96);
+      ribbon(0, .994, split, .72, '#12dcff', .96);
       ribbon(.32, 1, 0, 2.3, phosphorGreen, .14);
     }
     ribbon(0, 1, 0, 1, phosphorGreen, 1);
     ctx.restore();
-  }
-
-  function drawArrival(ctx, flight) {
-    drawBeam(ctx, flight.trail);
-    if (flight.opacity <= 0 || flight.cover >= 1) return;
-    // Once the tip stops, the footprint opens onto the actual image. The
-    // independently retracting tail stays as thin as it was during flight.
-    ctx.globalAlpha = flight.opacity * (1 - flight.cover);
-    ctx.fillStyle = phosphorGreen;
-    ctx.fillRect(flight.x, flight.y, flight.width, flight.height);
-    ctx.globalAlpha = 1;
   }
 
   function mount(section, {reducedMotion, onInterfaceChange, effectsEnabled = () => true}) {
@@ -129,7 +118,7 @@
     const totalChars = typers.reduce((sum, part) => sum + part.length, 0);
     const extras = [...copy.children].filter(child => !child.hasAttribute('data-intro-type'));
     let view, textures, dpr, progress, lastInterface, staticMode;
-    let arrivalElapsed = 0, warpPainted = false;
+    let arrivalElapsed = 0, warpPainted = false, artworkReady = false;
     let entered, raf = 0, destroyed = false, posterPainted = false, imageRevision = 0;
     let lastPixelFrame = '', previousPose = '', currentZoomControls;
     let startedTyping, typingDirection = 1;
@@ -181,6 +170,13 @@
       const density = Math.min(window.devicePixelRatio || 1, 2, 2000 / Math.max(width, height));
       if (!view || width !== view.width || height !== view.height || density !== dpr) {
         view = geometry.layout(items, width, height);
+        if (dpr === undefined && arrivalElapsed < geometry.arrivalDuration) {
+          const openingImages = images.filter((_, i) => view.scattered[i].accent);
+          Promise.allSettled(openingImages.map(image => image.decode?.())).then(() => {
+            artworkReady = true;
+            schedule();
+          });
+        }
         dpr = density; canvas.width = Math.round(width*dpr); canvas.height = Math.round(height*dpr);
         textures = null; lastPixelFrame = ''; previousPose = '';
       }
@@ -272,10 +268,10 @@
           const p = geometry.pose(view, i, progress);
           const start = view.scattered[i];
           const flight = warping && geometry.arrival(view, i, arrivalElapsed, p);
-          const opacity = flight ? flight.opacity * flight.cover : p.opacity;
+          const opacity = flight ? flight.opacity : p.opacity;
           link.classList.toggle('warp-arriving', Boolean(flight));
           if (flight) {
-            drawArrival(ctx, flight);
+            drawBeam(ctx, flight.trail);
             link.style.transform = `translate3d(${flight.x}px,${flight.y}px,0) scale(${flight.width / p.width},${flight.height / p.height})`;
           } else {
             link.style.transform = `translate3d(${p.x}px,${p.y}px,0)`;
@@ -320,11 +316,11 @@
       interfaceState(frame.interfaceVisible);
       // Deep links get the correct header without starting offscreen image or type animations.
       if (!visibility && progress >= 1 && previousPose !== '') return;
-      if (entered === undefined) entered = now;
+      if (entered === undefined && (artworkReady || progress > 0)) entered = now;
       // Play at zero scroll. An early scroll advances the same one-shot timeline
       // and hands it off before the poster wall assembles, even after scrolling back.
       arrivalElapsed = effectsEnabled()
-        ? Math.min(geometry.arrivalDuration, Math.max(arrivalElapsed, now - entered, progress / .065 * geometry.arrivalDuration))
+        ? Math.min(geometry.arrivalDuration, Math.max(arrivalElapsed, now - (entered ?? now), progress / .065 * geometry.arrivalDuration))
         : geometry.arrivalDuration;
       applyPosters(frame);
       grid.style.opacity = frame.gridOpacity;
@@ -349,7 +345,7 @@
         typed = Math.max(typed, clamp((now - startedTyping) / 2400));
       }
       applyCopy(typed);
-      if (visibility && (arrivalElapsed < geometry.arrivalDuration || (typed > 0 && typed < 1 && typingDirection > 0))) schedule();
+      if (visibility && ((entered !== undefined && arrivalElapsed < geometry.arrivalDuration) || (typed > 0 && typed < 1 && typingDirection > 0))) schedule();
     }
     function imageReady() {textures = null; imageRevision++; schedule();}
     function visibilityChange() {
