@@ -179,6 +179,13 @@ for(const lang of ['ru','en']) {
   assert.doesNotMatch(detail[1],/<a\b[^>]*\bhref="(?!#project-)/,`${lang}: pilot copy only links to associated project cards`);
   const buttons=Array.from(atlas.matchAll(/<button\b[^>]*\bdata-atlas-group="([^"]+)"[^>]*>/g));
   assert.deepEqual(buttons.filter(btn=>btn[0].includes('aria-pressed="true"')).map(btn=>btn[1]),['pilot'],`${lang}: pilot is the only initial mode`);
+  const globeView=atlas.indexOf('id="market-globe"');
+  assert.ok(buttons.length===3 && buttons.every(button=>button.index<globeView),`${lang}: mode switches precede the globe`);
+  const countryLabel=atlas.indexOf('for="atlas-place"');
+  assert.ok(globeView<countryLabel && countryLabel<atlas.indexOf('id="atlas-place"'),`${lang}: the labelled country picker follows the globe`);
+  assert.doesNotMatch(atlas,/Потяните, чтобы повернуть|Drag to rotate/i,`${lang}: obsolete drag instruction is absent`);
+  const pilotIntro=atlas.match(/<p\b([^>]*\bid="atlas-intro"[^>]*)>([\s\S]*?)<\/p>/);
+  assert.ok(pilotIntro && !/\bhidden\b/.test(pilotIntro[1]) && pilotIntro[2].includes(render.esc(c.roadmap.intro)),`${lang}: pilot introduction is visible by default`);
   assert.ok(!/<div\b[^>]*\bid="atlas-view"[^>]*\bhidden\b/.test(atlas),`${lang}: default pilot content is visible without JS`);
   const initialPicker=atlas.match(/<select\b[^>]*id="atlas-place"[^>]*>([\s\S]*?)<\/select>/)?.[1];
   assert.equal(initialPicker,render.atlasOptions([pilot]),`${lang}: globe is initially configured for Abkhazia`);
@@ -204,7 +211,9 @@ for(const lang of ['ru','en']) {
       assert.ok(atlas.includes(`data-atlas-card="${item.id}"`),`${lang}: card opens ${item.id} on the globe`);
     }
   }
-  for(const step of [-1,1]) assert.match(atlas,new RegExp(`<button\\b[^>]*data-atlas-step="${step}"`),`${lang}: native place navigation`);
+  const navigation=Array.from(atlas.matchAll(/<button\b[^>]*\bdata-atlas-(step="[^"]+"|reset)(?=[\s>])[^>]*>/g));
+  assert.deepEqual(navigation.map(button=>button[1]),['step="-1"','reset','step="1"'],`${lang}: recenter control sits between the navigation arrows`);
+  assert.ok(globeView<navigation[0].index && navigation.at(-1).index<countryLabel,`${lang}: map controls sit between the globe and the country picker`);
   for (const market of c.roadmap.markets) {
     assert.ok(market.regions.every(region=>region in c.roadmap.regions),`${lang}: known regions for ${market.id}`);
     assert.ok(ids.includes(`market-${market.id}`),`${lang}: card for ${market.id}`);

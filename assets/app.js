@@ -43,7 +43,11 @@
     atlasGroup = group;
     atlasSelection[group] = id;
     chooser.value = id;
-    $('.atlas-navigate').hidden = $('.atlas-choose').hidden = places.length < 2;
+    $('.atlas-picker').hidden = places.length < 2;
+    for (const step of document.querySelectorAll('[data-atlas-step]')) {
+      step.disabled = places.length < 2;
+    }
+    $('#atlas-intro').hidden = id !== 'abkhazia';
     for (const button of document.querySelectorAll('[data-atlas-group]')) {
       button.setAttribute('aria-pressed', String(button.dataset.atlasGroup === group));
     }
@@ -65,7 +69,6 @@
       getPlaces: () => places, onPick: selectPlace, reducedMotion: reduce
     });
     if (!globe) { stage.hidden = true; return; }
-    $('.atlas-modes').hidden = false;
     $('#roadmap').classList.add('atlas-ready');
     for (const button of document.querySelectorAll('[data-atlas-card]')) {
       button.hidden = false;
@@ -257,7 +260,7 @@
       return;
     }
     if (globe && el.hasAttribute('data-atlas-reset')) {
-      selectPlace(atlasSelection[atlasGroup]);
+      globe.select(atlasSelection[atlasGroup]);
       return;
     }
     if (globe && el.dataset.atlasCard) {

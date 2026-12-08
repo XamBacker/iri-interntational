@@ -54,27 +54,26 @@
       <p class="atlas-description">${esc(place.text)}</p>`;
   }
 
-  function atlas(roadmap, ru) {
+  function atlas(roadmap) {
     const ui = roadmap.globe;
     return `<div class="atlas" id="atlas-view">
       <div class="atlas-stage" hidden>
-        <canvas id="market-globe" role="img" aria-label="${esc(ui.label)}"></canvas>
-        <div class="atlas-underlay">
-          <span>${ru ? 'Потяните, чтобы повернуть' : 'Drag to rotate'}</span>
-          <button type="button" data-atlas-reset aria-label="${esc(ui.reset)}" title="${esc(ui.reset)}">◎</button>
-        </div>
-      </div>
-      <div class="atlas-panel">
-        <div class="atlas-modes" hidden role="group" aria-label="${esc(ui.label)}">
+        <div class="atlas-modes" role="group" aria-label="${esc(ui.label)}">
           ${atlasGroups.map(group => `<button type="button" data-atlas-group="${group}" aria-pressed="${group === 'pilot'}" aria-controls="atlas-place atlas-detail">
             <i class="atlas-hatch hatch-${group}" aria-hidden="true"></i>${esc(ui[group])}</button>`).join('')}
         </div>
-        <label class="atlas-choose mono" for="atlas-place" hidden>${esc(ui.choose)}</label>
-        <div class="atlas-navigate" hidden>
-          <div class="atlas-select"><select id="atlas-place" aria-controls="atlas-detail">${atlasOptions(roadmap.pilot)}</select></div>
-          <button type="button" data-atlas-step="-1" aria-label="${esc(ui.previous)}" title="${esc(ui.previous)}">←</button>
-          <button type="button" data-atlas-step="1" aria-label="${esc(ui.next)}" title="${esc(ui.next)}">→</button>
+        <canvas id="market-globe" role="img" aria-label="${esc(ui.label)}"></canvas>
+        <div class="atlas-navigate">
+          <button type="button" data-atlas-step="-1" aria-label="${esc(ui.previous)}" title="${esc(ui.previous)}" disabled>←</button>
+          <button type="button" data-atlas-reset aria-label="${esc(ui.reset)}" title="${esc(ui.reset)}">◎</button>
+          <button type="button" data-atlas-step="1" aria-label="${esc(ui.next)}" title="${esc(ui.next)}" disabled>→</button>
         </div>
+        <div class="atlas-picker" hidden>
+          <label class="atlas-choose mono" for="atlas-place">${esc(ui.choose)}</label>
+          <div class="atlas-select"><select id="atlas-place" aria-controls="atlas-detail">${atlasOptions(roadmap.pilot)}</select></div>
+        </div>
+      </div>
+      <div class="atlas-panel">
         <article id="atlas-detail" class="atlas-detail" aria-live="polite" aria-atomic="true">
           ${atlasDetail(roadmap, 'pilot', roadmap.pilot[0])}
         </article>
@@ -92,9 +91,9 @@
       <div class="atlas-layout" id="pilot" tabindex="-1">
         <header class="market-heading">
           <h2 id="roadmap-title" data-type-reveal>${esc(roadmap.title)}</h2>
-          <p data-type-reveal>${esc(roadmap.intro)}</p>
+          <p id="atlas-intro" data-type-reveal>${esc(roadmap.intro)}</p>
         </header>
-        ${atlas(roadmap, ru)}
+        ${atlas(roadmap)}
       </div>
         <details class="market-directory" id="markets" open>
         <summary>${esc(roadmap.globe.marketsTitle)}</summary>

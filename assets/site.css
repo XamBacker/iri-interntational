@@ -136,47 +136,39 @@ nav .partner-nav { display: none; }
 .section { padding-block: clamp(48px, 7vw, 96px); }
 .market-heading { display: grid; gap: 12px; margin-bottom: 24px; }
 .market-heading p, .market-card p, .market-transition, .contact-copy p { color: var(--sand); }
-.atlas {
-  display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-  gap: clamp(28px, 4.8vw, 76px);
-  align-items: center;
-  padding-block: 8px 28px;
-}
-#roadmap:not(.atlas-ready) .atlas { display: block; }
+.atlas { padding-bottom: 24px; }
 .atlas-stage, .atlas-panel { min-width: 0; }
 @media (min-width: 761px) {
   #roadmap.atlas-ready { padding-top: clamp(28px, 4vw, 60px); scroll-margin-top: -24px; }
   .atlas-ready .atlas-layout {
     display: grid;
     grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-    grid-template-rows: auto auto;
+    grid-template-rows: auto 1fr;
     column-gap: clamp(28px, 4.8vw, 76px);
-    align-items: center;
+    align-items: start;
     padding-bottom: 32px;
   }
   .atlas-ready .atlas { display: contents; }
   .atlas-ready .atlas-stage { grid-column: 1; grid-row: 1 / 3; }
-  .atlas-ready .market-heading { grid-column: 2; grid-row: 1; align-self: end; margin-bottom: 20px; }
-  .atlas-ready .atlas-panel { grid-column: 2; grid-row: 2; align-self: start; }
+  .atlas-ready .market-heading { grid-column: 2; grid-row: 1; margin-bottom: 20px; }
+  .atlas-ready .atlas-panel { grid-column: 2; grid-row: 2; }
 }
 #market-globe {
   display: block;
   width: 100%;
   aspect-ratio: 1.04;
-  max-height: 590px;
+  max-height: clamp(280px, calc(100svh - var(--header-h) - 190px), 590px);
   cursor: grab;
   touch-action: pan-y pinch-zoom;
 }
 #market-globe:active { cursor: grabbing; }
-.atlas-underlay {
+.atlas-navigate {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 12px;
-  color: var(--sand);
+  gap: 8px;
 }
-.atlas-underlay button, .atlas-navigate button {
+.atlas-navigate button {
   display: grid;
   place-items: center;
   width: 44px;
@@ -185,12 +177,14 @@ nav .partner-nav { display: none; }
   border-radius: 50%;
   color: var(--bone);
 }
-.atlas-underlay button:hover, .atlas-navigate button:hover { border-color: var(--g); color: var(--g); }
+.atlas-navigate button:enabled:hover { border-color: var(--g); color: var(--g); }
+.atlas-navigate button:disabled { opacity: .35; cursor: default; }
 .atlas-modes {
   display: flex;
+  justify-content: center;
   flex-wrap: wrap;
   gap: 6px 10px;
-  padding-bottom: 22px;
+  margin-bottom: 4px;
 }
 .atlas-modes button {
   display: inline-flex;
@@ -228,8 +222,14 @@ nav .partner-nav { display: none; }
   background-image: radial-gradient(circle, currentColor 0 1.25px, transparent 1.3px);
   background-size: 6px 6px;
 }
-.atlas-choose { display: block; color: var(--sand); margin-bottom: 8px; }
-.atlas-navigate { display: flex; gap: 6px; align-items: center; }
+.atlas-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  max-width: 28rem;
+  margin: 12px auto 0;
+}
+.atlas-choose { color: var(--sand); }
 .atlas-select { position: relative; flex: 1; min-width: 0; }
 .atlas-select::after {
   content: '';
@@ -260,7 +260,6 @@ nav .partner-nav { display: none; }
   align-content: start;
   gap: 10px;
   min-height: 9rem;
-  margin-top: 18px;
   padding: clamp(16px, 2vw, 28px);
   border: 1px solid var(--line);
   border-inline-start: 2px solid var(--g);
@@ -417,19 +416,9 @@ dialog::backdrop { background: rgba(5, 6, 4, .91); }
 }
 @media (max-width: 760px) {
   .project-layout { grid-template-columns: minmax(0, .6fr) minmax(0, 1.4fr); }
-  .atlas {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    padding-block: 0 20px;
-  }
-  .atlas-panel { display: contents; }
-  .atlas-modes { grid-row: 1; padding-bottom: 14px; }
-  .atlas-choose { grid-row: 2; }
-  .atlas-navigate { grid-row: 3; }
-  .atlas-stage { grid-row: 4; margin-top: 10px; }
   #market-globe { aspect-ratio: 1.2; }
-  .atlas-detail { grid-row: 5; margin-top: 12px; min-height: 0; }
-  .atlas-underlay { gap: 8px; }
+  .atlas-ready .atlas-panel { margin-top: 20px; }
+  .atlas-detail { min-height: 0; }
 }
 @media (max-width: 600px) {
   .project-layout { grid-template-columns: 1fr; gap: 16px; }
@@ -440,6 +429,7 @@ dialog::backdrop { background: rgba(5, 6, 4, .91); }
   :root { --gutter: 16px; }
   .atlas-modes { gap: 6px; }
   .atlas-modes button { justify-content: center; padding: 6px 9px; }
+  .atlas-picker { display: grid; }
   .small-brand { width: 44px; }
   .header-cta { line-height: 1.15; }
   .contact-address { column-gap: 10px; }
@@ -451,11 +441,8 @@ dialog::backdrop { background: rgba(5, 6, 4, .91); }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
-@media (max-width: 360px) {
-  .atlas-modes { display: flex; flex-wrap: wrap; }
-}
 @media print {
-  .atlas-stage, .atlas-modes, .atlas-navigate, .atlas-choose, [data-atlas-card] { display: none !important; }
+  .atlas-stage, [data-atlas-card] { display: none !important; }
   .card-static[hidden] { display: inline !important; }
   .site-header, dialog { display: none !important; }
   body { --bone: black; --sand: black; --ink: white; background: white; color: black; }
