@@ -133,7 +133,8 @@ fs.writeFileSync(path.join(root, 'privacy.html'), `<!doctype html>
 </body>
 </html>
 `);
-const regionScripts = scriptsFor(['interface-reveal.js', 'region.js'], '../');
+const regionScripts = scriptsFor(['interface-reveal.js', 'region-project.js', 'region.js'], '../');
+const instituteScripts = scriptsFor(['region.js'], '../');
 const regionStyles = stylesFor(['reveal.css', 'region-map.css'], '../');
 const instituteStyles = stylesFor(['partnership.css', 'institute.css', 'region-map.css', 'site-map.css'], '../');
 const regionDir = path.join(root, 'regions');
@@ -172,7 +173,7 @@ for (const group of IRI_RENDER.atlasGroups) {
   ${gateHead(pageStyles, '../')}
 </head>
 <body class="${institute ? 'partnership-page institute-page' : 'region-page'}">
-  ${gateBody(pageStyles, regionScripts, ru.markup, '../')}
+  ${gateBody(pageStyles, institute ? instituteScripts : regionScripts, ru.markup, '../')}
   ${profiles.map(profile => `<template id="region-${profile.lang}" data-title="${esc(profile.title)}" data-description="${esc(profile.description)}">${profile.markup}</template>`).join('\n  ')}
 </body>
 </html>

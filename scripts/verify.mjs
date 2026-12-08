@@ -16,7 +16,7 @@ for(const file of ['content.js','geometry.js','intro-geometry.js','world.js','gl
 for (const file of ['assets/site-map.js', 'assets/institutes.js', 'assets/institute-art.js', 'scripts/institute-page.js', 'scripts/privacy-page.js']) {
   vm.runInContext(read(file), context, {filename: file});
 }
-for (const script of ['app.js','consent.js','intro.js','interface-reveal.js','region.js']) {
+for (const script of ['app.js','consent.js','intro.js','interface-reveal.js','region-project.js','region.js']) {
   new vm.Script(read('assets/'+script),{filename:script});
 }
 const {IRI_CONTENT:content,IRI_INTRO_GEOMETRY:cinema,IRI_RENDER:render,IRI_PARTNERSHIP:terminal}=context.window;
@@ -205,6 +205,8 @@ for(const lang of ['ru','en']) {
   const consentMarkup = render.cookieChoices(lang);
   assert.deepEqual(Array.from(consentMarkup.matchAll(/data-cookie-choice="([^"]+)"/g), match => match[1]),
     ['all', 'necessary', 'none'], `${lang}: three explicit cookie choices`);
+  assert.match(consentMarkup, /data-cookie-choice="all">\s*<svg[^>]*><path d="M1 5v14l10-7z M13 5v14l10-7z"\/>/,
+    `${lang}: the All icon points right`);
   assert.ok(consentMarkup.includes(`href="privacy.html?lang=${lang}"`), `${lang}: policy is accessible before any choice`);
   assert.equal(html.split(partnershipLink).length - 1, 3,`${lang}: all partnership links open the terminal in the current language`);
   const atlas=html.slice(sections[1],sections[2]);
@@ -341,8 +343,16 @@ for(const lang of ['ru','en']) {
         }
       } else {
         const expected = render.linkedProjects(c.projects.items, place.id);
-        const links = Array.from(profile.matchAll(/href="\.\.\/index\.html\?lang=(\w+)#project-([^"]+)"/g), match => [match[1], match[2]]);
-        assert.deepEqual(links, Array.from(expected, project => [lang, project.id]), `${label}: every project links to its full portfolio entry`);
+        const links = Array.from(profile.matchAll(/href="#project-([^"]+)" data-region-project-open="([^"]+)"/g), match => [match[1], match[2]]);
+        assert.deepEqual(links, Array.from(expected, project => [project.id, project.id]), `${label}: every project opens in the region`);
+        assert.doesNotMatch(profile, /href="\.\.\/index\.html[^"]*#project-/, `${label}: no project link redirects to the main page`);
+        if (expected.length) assert.match(profile, /<dialog id="region-project-dialog"[^>]+aria-labelledby="region-project-dialog-title"/, `${label}: named project dialog`);
+        for (const project of expected) {
+          const entry = profile.match(new RegExp(`<article id="project-${project.id}" class="project-fallback" data-region-project-detail>[\\s\\S]*?</article>`))?.[0];
+          assert.ok(entry?.includes(`href="../${project.image}"`) && entry.includes(render.esc(project.title)), `${label}/${project.id}: local fallback has its title and poster`);
+          assert.ok(entry.includes(render.projectRoutes(c.roadmap,project.routes,lang,place.id)), `${label}/${project.id}: all distribution details are available on the region page`);
+          assert.ok(entry.includes(`href="#atlas-project-link-${project.id}"`), `${label}/${project.id}: fallback returns to its own frame`);
+        }
       }
       for (const [, asset] of built.matchAll(/(?:src|href)="([^":#?][^":]*)"/g)) {
         const relative = asset.startsWith('../') ? asset.slice(3) : 'regions/' + asset;

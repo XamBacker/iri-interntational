@@ -12,7 +12,7 @@
   <meta property="og:description" content="«Любопытная Варвара» уже есть в каталоге MobiCinema. Две серии с узбекской озвучкой позволят сравнить, какую версию семьи чаще досматривают — дублированную или с субтитрами.">
   
   <script>document.documentElement.classList.add('consent-pending');</script>
-  <link rel="stylesheet" href="../assets/site.css?v=638b9b457f">
+  <link rel="stylesheet" href="../assets/site.css?v=ee26df1344">
   <noscript><link rel="stylesheet" href="../assets/reveal.css?v=5c1ae0ec6d">
     <link rel="stylesheet" href="../assets/region-map.css?v=f3ae21760a"></noscript>
   <script defer src="../assets/consent.js?v=41edfeb499"></script>
@@ -25,7 +25,7 @@
       <p data-cookie-error role="alert" hidden>Не удалось загрузить сайт. Нажмите «Все» или «Необходимые», чтобы повторить.</p>
       <div class="cookie-choices">
         <button type="button" data-cookie-choice="all">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M11 5v14L1 12z M23 5v14l-10-7z"/></svg>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M1 5v14l10-7z M13 5v14l10-7z"/></svg>
           <span>Все</span>
         </button><button type="button" data-cookie-choice="necessary">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M6 4v16l14-8z"/></svg>
@@ -42,7 +42,7 @@
       <p data-cookie-error role="alert" hidden>The site could not load. Select All or Necessary to retry.</p>
       <div class="cookie-choices">
         <button type="button" data-cookie-choice="all">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M11 5v14L1 12z M23 5v14l-10-7z"/></svg>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M1 5v14l10-7z M13 5v14l10-7z"/></svg>
           <span>All</span>
         </button><button type="button" data-cookie-choice="necessary">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M6 4v16l14-8z"/></svg>
@@ -55,7 +55,8 @@
   <template id="site-resources"><link rel="stylesheet" href="../assets/reveal.css?v=5c1ae0ec6d">
     <link rel="stylesheet" href="../assets/region-map.css?v=f3ae21760a">
     <script src="../assets/interface-reveal.js?v=1125ee76cf"></script>
-    <script src="../assets/region.js?v=5dbd452696"></script>
+    <script src="../assets/region-project.js?v=3c33138a43"></script>
+    <script src="../assets/region.js?v=f0c66f9ab9"></script>
   </template>
   <div id="app"><noscript><main class="region-profile wrap">
       <nav class="region-nav" aria-label="Навигация">
@@ -79,13 +80,49 @@
       <div class="related-title">
         <img src="../assets/portfolio/varvara-thumb.webp" alt="" width="840" height="1200">
         <h3 id="atlas-project-title-varvara"><a id="atlas-project-link-varvara" class="atlas-project-link"
-          href="../index.html?lang=ru#project-varvara" data-frame-type>Любопытная Варвара</a></h3>
+          href="#project-varvara" data-region-project-open="varvara" aria-haspopup="dialog" data-frame-type>Любопытная Варвара</a></h3>
       </div>
       <p class="route-basis" data-frame-type>Предложение из исследования</p>
       <h4 class="route-kind" data-frame-type>Локализация для онлайн-кинотеатра</h4>
       <p class="atlas-project-description" data-frame-type>MobiCinema уже указывала сериал в пакете Wink. Предложить две серии и сравнить досмотры с узбекской озвучкой и субтитрами при одинаковом продвижении.</p>
     </article></div>
       </section>
+      <dialog id="region-project-dialog" class="region-project-dialog" aria-labelledby="region-project-dialog-title">
+        <div class="dialog-header">
+          <h2 id="region-project-dialog-title" data-frame-type></h2>
+          <button type="button" class="button" data-region-project-close autofocus>Закрыть <span aria-hidden="true">×</span></button>
+        </div>
+        <div data-region-project-body></div>
+      </dialog>
+      <article id="project-varvara" class="project-fallback" data-region-project-detail>
+        <h2>Любопытная Варвара</h2>
+        <div class="project-layout">
+          <a href="../assets/portfolio/varvara.webp" class="project-art" target="_blank" rel="noopener" aria-label="Открыть постер в полном размере">
+            <img src="../assets/portfolio/varvara.webp" width="840" height="1200" alt="Любопытная Варвара" loading="lazy">
+          </a>
+          <div class="project-distribution">
+            <h3 data-frame-type>Возможности дистрибуции</h3>
+            <ul class="project-routes" role="list"><li>
+        <div class="route-heading"><a href="kazakhstan.html?lang=ru"><span data-frame-type>Казахстан</span> <span aria-hidden="true">↗</span></a>
+          <span class="route-basis" data-frame-type>Предложение из исследования</span></div>
+        <h4 class="route-kind" data-frame-type>Тест двух серий с казахской озвучкой</h4><p data-frame-type>Предложить Freedom Media две серии семейного детектива. Выбор между казахской и русской дорожками и возврат ко второй серии помогут решить, озвучивать ли сезон.</p>
+      </li><li>
+        <div class="route-heading"><span data-frame-type>Узбекистан</span>
+          <span class="route-basis" data-frame-type>Предложение из исследования</span></div>
+        <h4 class="route-kind" data-frame-type>Локализация для онлайн-кинотеатра</h4><p data-frame-type>MobiCinema уже указывала сериал в пакете Wink. Предложить две серии и сравнить досмотры с узбекской озвучкой и субтитрами при одинаковом продвижении.</p>
+      </li><li>
+        <div class="route-heading"><a href="uae.html?lang=ru"><span data-frame-type>ОАЭ</span> <span aria-hidden="true">↗</span></a>
+          <span class="route-basis" data-frame-type>Предложение из исследования</span></div>
+        <h4 class="route-kind" data-frame-type>Семейный онлайн-показ с арабской озвучкой</h4><p data-frame-type>Предложить семейной редакции Abu Dhabi Media Network две серии. Интерес к приключениям перед Рамаданом даёт повод проверить, возвращаются ли семьи ко второй серии.</p>
+      </li><li>
+        <div class="route-heading"><a href="armenia.html?lang=ru"><span data-frame-type>Армения</span> <span aria-hidden="true">↗</span></a>
+          <span class="route-basis" data-frame-type>Данные для исследования</span></div>
+        <h4 class="route-kind" data-frame-type>Повторное окно у местного оператора</h4><p data-frame-type>Wink Armenia включала сериал в каталог. Для переговоров о повторном окне стоит запросить у оператора данные о языке просмотра и возврате ко второй серии.</p>
+      </li></ul>
+          </div>
+        </div>
+        <a href="#atlas-project-link-varvara">К проекту <span aria-hidden="true">↑</span></a>
+      </article>
     </main></noscript></div>
   <template id="region-ru" data-title="Узбекистан · ИРИ" data-description="«Любопытная Варвара» уже есть в каталоге MobiCinema. Две серии с узбекской озвучкой позволят сравнить, какую версию семьи чаще досматривают — дублированную или с субтитрами."><main class="region-profile wrap">
       <nav class="region-nav" aria-label="Навигация">
@@ -109,13 +146,49 @@
       <div class="related-title">
         <img src="../assets/portfolio/varvara-thumb.webp" alt="" width="840" height="1200">
         <h3 id="atlas-project-title-varvara"><a id="atlas-project-link-varvara" class="atlas-project-link"
-          href="../index.html?lang=ru#project-varvara" data-frame-type>Любопытная Варвара</a></h3>
+          href="#project-varvara" data-region-project-open="varvara" aria-haspopup="dialog" data-frame-type>Любопытная Варвара</a></h3>
       </div>
       <p class="route-basis" data-frame-type>Предложение из исследования</p>
       <h4 class="route-kind" data-frame-type>Локализация для онлайн-кинотеатра</h4>
       <p class="atlas-project-description" data-frame-type>MobiCinema уже указывала сериал в пакете Wink. Предложить две серии и сравнить досмотры с узбекской озвучкой и субтитрами при одинаковом продвижении.</p>
     </article></div>
       </section>
+      <dialog id="region-project-dialog" class="region-project-dialog" aria-labelledby="region-project-dialog-title">
+        <div class="dialog-header">
+          <h2 id="region-project-dialog-title" data-frame-type></h2>
+          <button type="button" class="button" data-region-project-close autofocus>Закрыть <span aria-hidden="true">×</span></button>
+        </div>
+        <div data-region-project-body></div>
+      </dialog>
+      <article id="project-varvara" class="project-fallback" data-region-project-detail>
+        <h2>Любопытная Варвара</h2>
+        <div class="project-layout">
+          <a href="../assets/portfolio/varvara.webp" class="project-art" target="_blank" rel="noopener" aria-label="Открыть постер в полном размере">
+            <img src="../assets/portfolio/varvara.webp" width="840" height="1200" alt="Любопытная Варвара" loading="lazy">
+          </a>
+          <div class="project-distribution">
+            <h3 data-frame-type>Возможности дистрибуции</h3>
+            <ul class="project-routes" role="list"><li>
+        <div class="route-heading"><a href="kazakhstan.html?lang=ru"><span data-frame-type>Казахстан</span> <span aria-hidden="true">↗</span></a>
+          <span class="route-basis" data-frame-type>Предложение из исследования</span></div>
+        <h4 class="route-kind" data-frame-type>Тест двух серий с казахской озвучкой</h4><p data-frame-type>Предложить Freedom Media две серии семейного детектива. Выбор между казахской и русской дорожками и возврат ко второй серии помогут решить, озвучивать ли сезон.</p>
+      </li><li>
+        <div class="route-heading"><span data-frame-type>Узбекистан</span>
+          <span class="route-basis" data-frame-type>Предложение из исследования</span></div>
+        <h4 class="route-kind" data-frame-type>Локализация для онлайн-кинотеатра</h4><p data-frame-type>MobiCinema уже указывала сериал в пакете Wink. Предложить две серии и сравнить досмотры с узбекской озвучкой и субтитрами при одинаковом продвижении.</p>
+      </li><li>
+        <div class="route-heading"><a href="uae.html?lang=ru"><span data-frame-type>ОАЭ</span> <span aria-hidden="true">↗</span></a>
+          <span class="route-basis" data-frame-type>Предложение из исследования</span></div>
+        <h4 class="route-kind" data-frame-type>Семейный онлайн-показ с арабской озвучкой</h4><p data-frame-type>Предложить семейной редакции Abu Dhabi Media Network две серии. Интерес к приключениям перед Рамаданом даёт повод проверить, возвращаются ли семьи ко второй серии.</p>
+      </li><li>
+        <div class="route-heading"><a href="armenia.html?lang=ru"><span data-frame-type>Армения</span> <span aria-hidden="true">↗</span></a>
+          <span class="route-basis" data-frame-type>Данные для исследования</span></div>
+        <h4 class="route-kind" data-frame-type>Повторное окно у местного оператора</h4><p data-frame-type>Wink Armenia включала сериал в каталог. Для переговоров о повторном окне стоит запросить у оператора данные о языке просмотра и возврате ко второй серии.</p>
+      </li></ul>
+          </div>
+        </div>
+        <a href="#atlas-project-link-varvara">К проекту <span aria-hidden="true">↑</span></a>
+      </article>
     </main></template>
   <template id="region-en" data-title="Uzbekistan · IRI" data-description="MobiCinema already lists Curious Varvara. A two-episode trial could show whether families are more likely to finish an episode with Uzbek audio or with Uzbek subtitles."><main class="region-profile wrap">
       <nav class="region-nav" aria-label="Navigation">
@@ -139,13 +212,49 @@
       <div class="related-title">
         <img src="../assets/portfolio/varvara-thumb.webp" alt="" width="840" height="1200">
         <h3 id="atlas-project-title-varvara"><a id="atlas-project-link-varvara" class="atlas-project-link"
-          href="../index.html?lang=en#project-varvara" data-frame-type>Curious Varvara</a></h3>
+          href="#project-varvara" data-region-project-open="varvara" aria-haspopup="dialog" data-frame-type>Curious Varvara</a></h3>
       </div>
       <p class="route-basis" data-frame-type>Research proposal</p>
       <h4 class="route-kind" data-frame-type>Localised streaming window</h4>
       <p class="atlas-project-description" data-frame-type>MobiCinema has listed the series in its Wink package. With equal promotion for two episodes, compare completion with Uzbek audio and Uzbek subtitles.</p>
     </article></div>
       </section>
+      <dialog id="region-project-dialog" class="region-project-dialog" aria-labelledby="region-project-dialog-title">
+        <div class="dialog-header">
+          <h2 id="region-project-dialog-title" data-frame-type></h2>
+          <button type="button" class="button" data-region-project-close autofocus>Close <span aria-hidden="true">×</span></button>
+        </div>
+        <div data-region-project-body></div>
+      </dialog>
+      <article id="project-varvara" class="project-fallback" data-region-project-detail>
+        <h2>Curious Varvara</h2>
+        <div class="project-layout">
+          <a href="../assets/portfolio/varvara.webp" class="project-art" target="_blank" rel="noopener" aria-label="Open full-size poster">
+            <img src="../assets/portfolio/varvara.webp" width="840" height="1200" alt="Curious Varvara" loading="lazy">
+          </a>
+          <div class="project-distribution">
+            <h3 data-frame-type>Distribution opportunities</h3>
+            <ul class="project-routes" role="list"><li>
+        <div class="route-heading"><a href="kazakhstan.html?lang=en"><span data-frame-type>Kazakhstan</span> <span aria-hidden="true">↗</span></a>
+          <span class="route-basis" data-frame-type>Research proposal</span></div>
+        <h4 class="route-kind" data-frame-type>Two-episode Kazakh audio trial</h4><p data-frame-type>Offer Freedom Media two episodes of the family mystery in Kazakh and Russian. Language choice and returns for episode two would guide a season dub.</p>
+      </li><li>
+        <div class="route-heading"><span data-frame-type>Uzbekistan</span>
+          <span class="route-basis" data-frame-type>Research proposal</span></div>
+        <h4 class="route-kind" data-frame-type>Localised streaming window</h4><p data-frame-type>MobiCinema has listed the series in its Wink package. With equal promotion for two episodes, compare completion with Uzbek audio and Uzbek subtitles.</p>
+      </li><li>
+        <div class="route-heading"><a href="uae.html?lang=en"><span data-frame-type>United Arab Emirates</span> <span aria-hidden="true">↗</span></a>
+          <span class="route-basis" data-frame-type>Research proposal</span></div>
+        <h4 class="route-kind" data-frame-type>Arabic-dubbed family streaming window</h4><p data-frame-type>Offer Abu Dhabi Media Network two episodes. Interest in adventure ahead of Ramadan gives the family team a reason to test whether viewers return for episode two.</p>
+      </li><li>
+        <div class="route-heading"><a href="armenia.html?lang=en"><span data-frame-type>Armenia</span> <span aria-hidden="true">↗</span></a>
+          <span class="route-basis" data-frame-type>Research evidence</span></div>
+        <h4 class="route-kind" data-frame-type>Repeat operator streaming window</h4><p data-frame-type>Wink Armenia listed the series. Playback language and returns for episode two would inform talks about another window.</p>
+      </li></ul>
+          </div>
+        </div>
+        <a href="#atlas-project-link-varvara">Back to project <span aria-hidden="true">↑</span></a>
+      </article>
     </main></template>
 </body>
 </html>

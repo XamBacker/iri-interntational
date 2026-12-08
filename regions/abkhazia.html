@@ -12,7 +12,7 @@
   <meta property="og:description" content="В Сухуме ИРИ открыл представительство и начал работу с местными медиа. Вместе с партнёрами здесь планируют показы, мастер-классы и встречи с авторами. Пилот поможет понять, как запускать такие программы на других рынках.">
   
   <script>document.documentElement.classList.add('consent-pending');</script>
-  <link rel="stylesheet" href="../assets/site.css?v=638b9b457f">
+  <link rel="stylesheet" href="../assets/site.css?v=ee26df1344">
   <noscript><link rel="stylesheet" href="../assets/reveal.css?v=5c1ae0ec6d">
     <link rel="stylesheet" href="../assets/region-map.css?v=f3ae21760a"></noscript>
   <script defer src="../assets/consent.js?v=41edfeb499"></script>
@@ -25,7 +25,7 @@
       <p data-cookie-error role="alert" hidden>Не удалось загрузить сайт. Нажмите «Все» или «Необходимые», чтобы повторить.</p>
       <div class="cookie-choices">
         <button type="button" data-cookie-choice="all">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M11 5v14L1 12z M23 5v14l-10-7z"/></svg>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M1 5v14l10-7z M13 5v14l10-7z"/></svg>
           <span>Все</span>
         </button><button type="button" data-cookie-choice="necessary">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M6 4v16l14-8z"/></svg>
@@ -42,7 +42,7 @@
       <p data-cookie-error role="alert" hidden>The site could not load. Select All or Necessary to retry.</p>
       <div class="cookie-choices">
         <button type="button" data-cookie-choice="all">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M11 5v14L1 12z M23 5v14l-10-7z"/></svg>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M1 5v14l10-7z M13 5v14l10-7z"/></svg>
           <span>All</span>
         </button><button type="button" data-cookie-choice="necessary">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M6 4v16l14-8z"/></svg>
@@ -55,7 +55,8 @@
   <template id="site-resources"><link rel="stylesheet" href="../assets/reveal.css?v=5c1ae0ec6d">
     <link rel="stylesheet" href="../assets/region-map.css?v=f3ae21760a">
     <script src="../assets/interface-reveal.js?v=1125ee76cf"></script>
-    <script src="../assets/region.js?v=5dbd452696"></script>
+    <script src="../assets/region-project.js?v=3c33138a43"></script>
+    <script src="../assets/region.js?v=f0c66f9ab9"></script>
   </template>
   <div id="app"><noscript><main class="region-profile wrap">
       <nav class="region-nav" aria-label="Навигация">
@@ -79,7 +80,7 @@
       <div class="related-title">
         <img src="../assets/portfolio/promysly-thumb.webp" alt="" width="1000" height="615">
         <h3 id="atlas-project-title-promysly"><a id="atlas-project-link-promysly" class="atlas-project-link"
-          href="../index.html?lang=ru#project-promysly" data-frame-type>Народные художественные промыслы</a></h3>
+          href="#project-promysly" data-region-project-open="promysly" aria-haspopup="dialog" data-frame-type>Народные художественные промыслы</a></h3>
       </div>
       <p class="route-basis" data-frame-type>Предложение из исследования</p>
       <h4 class="route-kind" data-frame-type>Онлайн-показ с абхазскими субтитрами</h4>
@@ -88,13 +89,54 @@
       <div class="related-title">
         <img src="../assets/portfolio/abkhazskie-kanikuly-thumb.webp" alt="" width="1000" height="667">
         <h3 id="atlas-project-title-abkhazskie-kanikuly"><a id="atlas-project-link-abkhazskie-kanikuly" class="atlas-project-link"
-          href="../index.html?lang=ru#project-abkhazskie-kanikuly" data-frame-type>Абхазские каникулы</a></h3>
+          href="#project-abkhazskie-kanikuly" data-region-project-open="abkhazskie-kanikuly" aria-haspopup="dialog" data-frame-type>Абхазские каникулы</a></h3>
       </div>
       <p class="route-basis" data-frame-type>Данные для исследования</p>
       <h4 class="route-kind" data-frame-type>Предпремьерный просмотр для местной редакции</h4>
       <p class="atlas-project-description" data-frame-type>В исследовании зафиксировано начало съёмок. Когда появится готовый фрагмент, представительство в Сухуме сможет обсудить с продюсером и местной редакцией язык и условия первого показа.</p>
     </article></div>
       </section>
+      <dialog id="region-project-dialog" class="region-project-dialog" aria-labelledby="region-project-dialog-title">
+        <div class="dialog-header">
+          <h2 id="region-project-dialog-title" data-frame-type></h2>
+          <button type="button" class="button" data-region-project-close autofocus>Закрыть <span aria-hidden="true">×</span></button>
+        </div>
+        <div data-region-project-body></div>
+      </dialog>
+      <article id="project-promysly" class="project-fallback" data-region-project-detail>
+        <h2>Народные художественные промыслы</h2>
+        <div class="project-layout">
+          <a href="../assets/portfolio/promysly.webp" class="project-art" target="_blank" rel="noopener" aria-label="Открыть постер в полном размере">
+            <img src="../assets/portfolio/promysly.webp" width="1000" height="615" alt="Народные художественные промыслы" loading="lazy">
+          </a>
+          <div class="project-distribution">
+            <h3 data-frame-type>Возможности дистрибуции</h3>
+            <ul class="project-routes" role="list"><li>
+        <div class="route-heading"><span data-frame-type>Абхазия</span>
+          <span class="route-basis" data-frame-type>Предложение из исследования</span></div>
+        <h4 class="route-kind" data-frame-type>Онлайн-показ с абхазскими субтитрами</h4><p data-frame-type>Предложить цифровой редакции «Абаза-ТВ» один выпуск о ремёслах. Местные истории о мастерах дают ориентир для сравнения досмотров и выбора языка в Сухуме.</p>
+      </li></ul>
+          </div>
+        </div>
+        <a href="#atlas-project-link-promysly">К проекту <span aria-hidden="true">↑</span></a>
+      </article>
+      <article id="project-abkhazskie-kanikuly" class="project-fallback" data-region-project-detail>
+        <h2>Абхазские каникулы</h2>
+        <div class="project-layout">
+          <a href="../assets/portfolio/abkhazskie-kanikuly.webp" class="project-art" target="_blank" rel="noopener" aria-label="Открыть постер в полном размере">
+            <img src="../assets/portfolio/abkhazskie-kanikuly.webp" width="1000" height="667" alt="Абхазские каникулы" loading="lazy">
+          </a>
+          <div class="project-distribution">
+            <h3 data-frame-type>Возможности дистрибуции</h3>
+            <ul class="project-routes" role="list"><li>
+        <div class="route-heading"><span data-frame-type>Абхазия</span>
+          <span class="route-basis" data-frame-type>Данные для исследования</span></div>
+        <h4 class="route-kind" data-frame-type>Предпремьерный просмотр для местной редакции</h4><p data-frame-type>В исследовании зафиксировано начало съёмок. Когда появится готовый фрагмент, представительство в Сухуме сможет обсудить с продюсером и местной редакцией язык и условия первого показа.</p>
+      </li></ul>
+          </div>
+        </div>
+        <a href="#atlas-project-link-abkhazskie-kanikuly">К проекту <span aria-hidden="true">↑</span></a>
+      </article>
     </main></noscript></div>
   <template id="region-ru" data-title="Абхазия · Сухум · ИРИ" data-description="В Сухуме ИРИ открыл представительство и начал работу с местными медиа. Вместе с партнёрами здесь планируют показы, мастер-классы и встречи с авторами. Пилот поможет понять, как запускать такие программы на других рынках."><main class="region-profile wrap">
       <nav class="region-nav" aria-label="Навигация">
@@ -118,7 +160,7 @@
       <div class="related-title">
         <img src="../assets/portfolio/promysly-thumb.webp" alt="" width="1000" height="615">
         <h3 id="atlas-project-title-promysly"><a id="atlas-project-link-promysly" class="atlas-project-link"
-          href="../index.html?lang=ru#project-promysly" data-frame-type>Народные художественные промыслы</a></h3>
+          href="#project-promysly" data-region-project-open="promysly" aria-haspopup="dialog" data-frame-type>Народные художественные промыслы</a></h3>
       </div>
       <p class="route-basis" data-frame-type>Предложение из исследования</p>
       <h4 class="route-kind" data-frame-type>Онлайн-показ с абхазскими субтитрами</h4>
@@ -127,13 +169,54 @@
       <div class="related-title">
         <img src="../assets/portfolio/abkhazskie-kanikuly-thumb.webp" alt="" width="1000" height="667">
         <h3 id="atlas-project-title-abkhazskie-kanikuly"><a id="atlas-project-link-abkhazskie-kanikuly" class="atlas-project-link"
-          href="../index.html?lang=ru#project-abkhazskie-kanikuly" data-frame-type>Абхазские каникулы</a></h3>
+          href="#project-abkhazskie-kanikuly" data-region-project-open="abkhazskie-kanikuly" aria-haspopup="dialog" data-frame-type>Абхазские каникулы</a></h3>
       </div>
       <p class="route-basis" data-frame-type>Данные для исследования</p>
       <h4 class="route-kind" data-frame-type>Предпремьерный просмотр для местной редакции</h4>
       <p class="atlas-project-description" data-frame-type>В исследовании зафиксировано начало съёмок. Когда появится готовый фрагмент, представительство в Сухуме сможет обсудить с продюсером и местной редакцией язык и условия первого показа.</p>
     </article></div>
       </section>
+      <dialog id="region-project-dialog" class="region-project-dialog" aria-labelledby="region-project-dialog-title">
+        <div class="dialog-header">
+          <h2 id="region-project-dialog-title" data-frame-type></h2>
+          <button type="button" class="button" data-region-project-close autofocus>Закрыть <span aria-hidden="true">×</span></button>
+        </div>
+        <div data-region-project-body></div>
+      </dialog>
+      <article id="project-promysly" class="project-fallback" data-region-project-detail>
+        <h2>Народные художественные промыслы</h2>
+        <div class="project-layout">
+          <a href="../assets/portfolio/promysly.webp" class="project-art" target="_blank" rel="noopener" aria-label="Открыть постер в полном размере">
+            <img src="../assets/portfolio/promysly.webp" width="1000" height="615" alt="Народные художественные промыслы" loading="lazy">
+          </a>
+          <div class="project-distribution">
+            <h3 data-frame-type>Возможности дистрибуции</h3>
+            <ul class="project-routes" role="list"><li>
+        <div class="route-heading"><span data-frame-type>Абхазия</span>
+          <span class="route-basis" data-frame-type>Предложение из исследования</span></div>
+        <h4 class="route-kind" data-frame-type>Онлайн-показ с абхазскими субтитрами</h4><p data-frame-type>Предложить цифровой редакции «Абаза-ТВ» один выпуск о ремёслах. Местные истории о мастерах дают ориентир для сравнения досмотров и выбора языка в Сухуме.</p>
+      </li></ul>
+          </div>
+        </div>
+        <a href="#atlas-project-link-promysly">К проекту <span aria-hidden="true">↑</span></a>
+      </article>
+      <article id="project-abkhazskie-kanikuly" class="project-fallback" data-region-project-detail>
+        <h2>Абхазские каникулы</h2>
+        <div class="project-layout">
+          <a href="../assets/portfolio/abkhazskie-kanikuly.webp" class="project-art" target="_blank" rel="noopener" aria-label="Открыть постер в полном размере">
+            <img src="../assets/portfolio/abkhazskie-kanikuly.webp" width="1000" height="667" alt="Абхазские каникулы" loading="lazy">
+          </a>
+          <div class="project-distribution">
+            <h3 data-frame-type>Возможности дистрибуции</h3>
+            <ul class="project-routes" role="list"><li>
+        <div class="route-heading"><span data-frame-type>Абхазия</span>
+          <span class="route-basis" data-frame-type>Данные для исследования</span></div>
+        <h4 class="route-kind" data-frame-type>Предпремьерный просмотр для местной редакции</h4><p data-frame-type>В исследовании зафиксировано начало съёмок. Когда появится готовый фрагмент, представительство в Сухуме сможет обсудить с продюсером и местной редакцией язык и условия первого показа.</p>
+      </li></ul>
+          </div>
+        </div>
+        <a href="#atlas-project-link-abkhazskie-kanikuly">К проекту <span aria-hidden="true">↑</span></a>
+      </article>
     </main></template>
   <template id="region-en" data-title="Abkhazia · Sukhum · IRI" data-description="IRI opened a representative office in Sukhum and began working with local media. Together with local partners, IRI plans to organise screenings, workshops and meetings with creators. The pilot will help IRI understand how to run similar programmes in other markets."><main class="region-profile wrap">
       <nav class="region-nav" aria-label="Navigation">
@@ -157,7 +240,7 @@
       <div class="related-title">
         <img src="../assets/portfolio/promysly-thumb.webp" alt="" width="1000" height="615">
         <h3 id="atlas-project-title-promysly"><a id="atlas-project-link-promysly" class="atlas-project-link"
-          href="../index.html?lang=en#project-promysly" data-frame-type>Traditional Folk Crafts</a></h3>
+          href="#project-promysly" data-region-project-open="promysly" aria-haspopup="dialog" data-frame-type>Traditional Folk Crafts</a></h3>
       </div>
       <p class="route-basis" data-frame-type>Research proposal</p>
       <h4 class="route-kind" data-frame-type>Digital screening with Abkhaz subtitles</h4>
@@ -166,13 +249,54 @@
       <div class="related-title">
         <img src="../assets/portfolio/abkhazskie-kanikuly-thumb.webp" alt="" width="1000" height="667">
         <h3 id="atlas-project-title-abkhazskie-kanikuly"><a id="atlas-project-link-abkhazskie-kanikuly" class="atlas-project-link"
-          href="../index.html?lang=en#project-abkhazskie-kanikuly" data-frame-type>Abkhaz Holidays</a></h3>
+          href="#project-abkhazskie-kanikuly" data-region-project-open="abkhazskie-kanikuly" aria-haspopup="dialog" data-frame-type>Abkhaz Holidays</a></h3>
       </div>
       <p class="route-basis" data-frame-type>Research evidence</p>
       <h4 class="route-kind" data-frame-type>Local editorial preview</h4>
       <p class="atlas-project-description" data-frame-type>The study records the start of filming. Once footage is ready, the Sukhum office could discuss language and first screening rights with the producer and a local editor.</p>
     </article></div>
       </section>
+      <dialog id="region-project-dialog" class="region-project-dialog" aria-labelledby="region-project-dialog-title">
+        <div class="dialog-header">
+          <h2 id="region-project-dialog-title" data-frame-type></h2>
+          <button type="button" class="button" data-region-project-close autofocus>Close <span aria-hidden="true">×</span></button>
+        </div>
+        <div data-region-project-body></div>
+      </dialog>
+      <article id="project-promysly" class="project-fallback" data-region-project-detail>
+        <h2>Traditional Folk Crafts</h2>
+        <div class="project-layout">
+          <a href="../assets/portfolio/promysly.webp" class="project-art" target="_blank" rel="noopener" aria-label="Open full-size poster">
+            <img src="../assets/portfolio/promysly.webp" width="1000" height="615" alt="Traditional Folk Crafts" loading="lazy">
+          </a>
+          <div class="project-distribution">
+            <h3 data-frame-type>Distribution opportunities</h3>
+            <ul class="project-routes" role="list"><li>
+        <div class="route-heading"><span data-frame-type>Abkhazia</span>
+          <span class="route-basis" data-frame-type>Research proposal</span></div>
+        <h4 class="route-kind" data-frame-type>Digital screening with Abkhaz subtitles</h4><p data-frame-type>Offer Abaza-TV’s digital editors one episode on traditional crafts. Their local portraits of artisans provide a benchmark for completion and language choice in Sukhum.</p>
+      </li></ul>
+          </div>
+        </div>
+        <a href="#atlas-project-link-promysly">Back to project <span aria-hidden="true">↑</span></a>
+      </article>
+      <article id="project-abkhazskie-kanikuly" class="project-fallback" data-region-project-detail>
+        <h2>Abkhaz Holidays</h2>
+        <div class="project-layout">
+          <a href="../assets/portfolio/abkhazskie-kanikuly.webp" class="project-art" target="_blank" rel="noopener" aria-label="Open full-size poster">
+            <img src="../assets/portfolio/abkhazskie-kanikuly.webp" width="1000" height="667" alt="Abkhaz Holidays" loading="lazy">
+          </a>
+          <div class="project-distribution">
+            <h3 data-frame-type>Distribution opportunities</h3>
+            <ul class="project-routes" role="list"><li>
+        <div class="route-heading"><span data-frame-type>Abkhazia</span>
+          <span class="route-basis" data-frame-type>Research evidence</span></div>
+        <h4 class="route-kind" data-frame-type>Local editorial preview</h4><p data-frame-type>The study records the start of filming. Once footage is ready, the Sukhum office could discuss language and first screening rights with the producer and a local editor.</p>
+      </li></ul>
+          </div>
+        </div>
+        <a href="#atlas-project-link-abkhazskie-kanikuly">Back to project <span aria-hidden="true">↑</span></a>
+      </article>
     </main></template>
 </body>
 </html>

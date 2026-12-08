@@ -33,41 +33,49 @@
   window.addEventListener('hashchange', () => {
     if (/^#source-/.test(location.hash)) showFragment(location.hash)?.scrollIntoView();
   });
-  if (location.hash) requestAnimationFrame(() => showFragment(location.hash)?.scrollIntoView());
 
-  const motion = window.IRI_REVEALS;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  if (!motion || reduce.matches || !('IntersectionObserver' in window)) return;
-  const cards = [...app.querySelectorAll('.region-project-grid .atlas-project-frame')];
-  if (!cards.length) return;
-  const playing = new Map();
-  const observer = new IntersectionObserver(entries => {
-    for (const {target, isIntersecting} of entries) {
-      if (!isIntersecting) continue;
-      observer.unobserve(target);
-      target.removeAttribute('data-project-waiting');
-      const animation = motion.openFrame(target);
-      const finish = motion.typeFrames([target]);
-      playing.set(target, () => { animation.cancel(); finish(); });
+  function revealCards(reduce) {
+    const motion = window.IRI_REVEALS;
+    if (!motion || reduce.matches || !('IntersectionObserver' in window)) return;
+    const cards = [...app.querySelectorAll('.region-project-grid .atlas-project-frame')];
+    if (!cards.length) return;
+    const playing = new Map();
+    const observer = new IntersectionObserver(entries => {
+      for (const {target, isIntersecting} of entries) {
+        if (!isIntersecting) continue;
+        observer.unobserve(target);
+        target.removeAttribute('data-project-waiting');
+        const animation = motion.openFrame(target);
+        const finish = motion.typeFrames([target]);
+        playing.set(target, () => { animation.cancel(); finish(); });
+      }
+    });
+    for (const card of cards) {
+      card.setAttribute('data-project-waiting', '');
+      observer.observe(card);
     }
-  });
-  for (const card of cards) {
-    card.setAttribute('data-project-waiting', '');
-    observer.observe(card);
+
+    function finishCard(card) {
+      observer.unobserve(card);
+      card.removeAttribute('data-project-waiting');
+      playing.get(card)?.();
+      playing.delete(card);
+    }
+    app.addEventListener('focusin', event => {
+      const card = event.target.closest('.region-project-grid .atlas-project-frame');
+      if (card) finishCard(card);
+    });
+    reduce.addEventListener('change', () => {
+      if (reduce.matches) cards.forEach(finishCard);
+    });
+    window.addEventListener('beforeprint', () => cards.forEach(finishCard));
+    return finishCard;
   }
 
-  function finishCard(card) {
-    observer.unobserve(card);
-    card.removeAttribute('data-project-waiting');
-    playing.get(card)?.();
-    playing.delete(card);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const finishCard = revealCards(reduce);
+  window.IRI_REGION_PROJECTS?.mount(app, reduce, finishCard);
+  if (location.hash && !(location.hash.startsWith('#project-') && app.classList.contains('region-project-enhanced'))) {
+    requestAnimationFrame(() => showFragment(location.hash)?.scrollIntoView());
   }
-  app.addEventListener('focusin', event => {
-    const card = event.target.closest('.region-project-grid .atlas-project-frame');
-    if (card) finishCard(card);
-  });
-  reduce.addEventListener('change', () => {
-    if (reduce.matches) cards.forEach(finishCard);
-  });
-  window.addEventListener('beforeprint', () => cards.forEach(finishCard));
 })();
