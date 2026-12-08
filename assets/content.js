@@ -526,7 +526,6 @@ window.IRI_CONTENT = {
       ]
     },
     "roadmap": {
-      "title": "География международной работы ИРИ",
       "intro": "При подготовке международной стратегии ИРИ изучил условия работы на этих рынках и опыт зарубежных институтов развития. Вместе с пилотом в Сухуме это помогает ИРИ выстроить собственный подход к работе за рубежом.",
       "globe": {
         "label": "Пилот, потенциальные рынки и изученные зарубежные практики",
@@ -1154,7 +1153,6 @@ window.IRI_CONTENT = {
       ]
     },
     "roadmap": {
-      "title": "IRI’s international work",
       "intro": "As part of its international strategy, IRI studied these markets and how development agencies abroad work. That research and the Sukhum pilot help IRI develop its own approach to international distribution.",
       "globe": {
         "label": "Pilot, potential markets and international practices",

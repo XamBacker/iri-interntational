@@ -13,7 +13,7 @@ const context=vm.createContext({window:{}});
 for(const file of ['content.js','geometry.js','intro-geometry.js','world.js','globe.js','render.js']) {
   vm.runInContext(read('assets/'+file),context,{filename:file});
 }
-for (const script of ['app.js','intro.js','interface-reveal.js']) {
+for (const script of ['app.js','consent.js','intro.js','interface-reveal.js']) {
   new vm.Script(read('assets/'+script),{filename:script});
 }
 const {IRI_CONTENT:content,IRI_INTRO_GEOMETRY:cinema,IRI_RENDER:render}=context.window;
@@ -179,6 +179,10 @@ for(const lang of ['ru','en']) {
   assert.match(html,/<details class="market-practices">/,`${lang}: study details are optional`);
   const atlas=html.slice(sections[1],sections[2]);
   assert.ok(atlas.includes('id="pilot"'),`${lang}: previous pilot links target the globe`);
+  assert.doesNotMatch(atlas, /id="roadmap-title"|География международной работы ИРИ|IRI’s international work/);
+  assert.deepEqual(Array.from(atlas.matchAll(/<g class="track-(region|projects)"/g), match => match[1]),
+    ['region', 'projects'], `${lang}: independent region and project trackers`);
+  assert.match(atlas, /<button[^>]+data-atlas-tour aria-pressed="true"/, `${lang}: automatic rotation can be paused`);
   assert.equal(c.roadmap.pilot.length,1,`${lang}: one existing pilot`);
   const pilot=c.roadmap.pilot[0];
   assert.equal(pilot.id,'abkhazia',`${lang}: the initial pilot is Abkhazia`);
@@ -237,6 +241,8 @@ for(const lang of ['ru','en']) {
     assert.deepEqual(Array.from(slides,p=>p.id).sort(),expected,`${lang}/${market}: carousel uses the same market-specific selection`);
     const group=market===pilot.id?'pilot':'markets';
     const drawer=render.interactiveDetail(c.roadmap,group,place,slides,lang);
+    assert.match(drawer, /class="atlas-region atlas-track-card[^"]*"[^]*class="atlas-projects-tracker atlas-track-card"/,
+      `${lang}/${market}: the region and its projects have separate panels`);
     assert.match(drawer,/<button\b(?=[^>]*\bdata-related-open\b)(?=[^>]*aria-expanded="false")(?=[^>]*aria-controls="related-drawer")[^>]*>/);
     assert.match(drawer,/<div\b(?=[^>]*id="related-drawer")(?=[^>]*\binert\b)[^>]*>/,`${lang}/${market}: a closed drawer stays out of the focus order`);
     assert.match(drawer,/<button\b[^>]*\bdata-related-close\b[^>]*>/);
@@ -552,32 +558,50 @@ assert.equal(drawCity({lon:moscow.lon - 180, lat:-moscow.lat}).visible, false,
   'The city mark is hidden on the far hemisphere');
 
 const index=read('index.html');
-const scriptOrder=Array.from(index.matchAll(/<script\b[^>]*src="assets\/([^"?]+)/g),m=>m[1]);
+const siteManifest=index.match(/<template id="site-resources">([\s\S]*?)<\/template>/)?.[1];
+assert.ok(siteManifest,'Site resources are inert until a playback choice');
+const scriptOrder=Array.from(siteManifest.matchAll(/<script\b[^>]*src="assets\/([^"?]+)/g),m=>m[1]);
 for(const source of ['geometry.js','world.js','globe.js','intro-geometry.js','intro.js','interface-reveal.js']) {
   assert.ok(scriptOrder.includes(source) && scriptOrder.indexOf(source)<scriptOrder.indexOf('app.js'),`The built page loads ${source} before initialising the page`);
 }
-assert.ok(index.includes(`<div id="app">${render.page('ru')}</div>`),'Rebuild index.html after changing content/render');
+assert.ok(index.includes(`<div id="app"><noscript>${render.page('ru').replace(/<\/?noscript>/g, '')}</noscript></div>`),'Rebuild index.html after changing content/render');
 assert.ok(index.includes(`<dialog id="cookie-dialog" aria-labelledby="cookie-title" aria-describedby="cookie-description">${render.cookieChoices('ru')}</dialog>`),
   'The consent dialog is rendered separately from the page it blocks');
 assert.match(index,/<html lang="ru">/);
 const noScript=index.match(/<noscript>\s*<style>([\s\S]*?)<\/style>\s*<\/noscript>/)?.[1]||'';
 assert.match(noScript,/\.controls\s*\{\s*display\s*:\s*none\b/,'No-JS hides the unavailable language and VHS controls');
 assert.ok(!/[^{}]*\.(?:intro-posters|scene-poster|intro-copy)\b[^{}]*\{[^}]*display\s*:\s*none/.test(noScript),'No-JS hero copy and image links remain visible');
-const firstPaintScript=index.match(/<head>[\s\S]*?<script>([\s\S]*?)<\/script>/)?.[1];
-assert.ok(firstPaintScript,'The intro first-paint bootstrap is in the head');
-for(const [matches,observers,gateOpen,expectCinematic] of [[false,true,true,true],[true,true,false,false],[false,false,false,false]]) {
-  const classNames=new Set(), onLoad=[];
-  const window={matchMedia:()=>({matches}),IntersectionObserver:observers,ResizeObserver:observers,
-    HTMLDialogElement: {prototype:{showModal(){}}},
-    addEventListener:(name,callback)=>onLoad.push(callback)};
-  const classList={add:name=>classNames.add(name),remove:name=>classNames.delete(name)};
-  const document={documentElement:{classList},querySelector:()=>gateOpen};
-  vm.runInNewContext(firstPaintScript,{window,document,matchMedia:window.matchMedia});
-  assert.equal(classNames.has('intro-pending'),expectCinematic,'The cinematic first paint requires motion and observer support');
-  assert.ok(classNames.has('consent-pending'),'First paint hides the site before consent is ready');
-  onLoad.forEach(callback=>callback());
-  assert.ok(!classNames.has('intro-pending'),'Loading or failed enhancement releases the temporary first-paint state');
-  assert.equal(classNames.has('consent-pending'),gateOpen,'Loading keeps the page blocked only while the consent dialog is open');
+const initial=index.replace(/<(template|noscript)\b[^>]*>[\s\S]*?<\/\1>/g,'');
+assert.deepEqual(Array.from(initial.matchAll(/<script\b[^>]*src="assets\/([^"?]+)/g),m=>m[1]),['consent.js'],
+  'Only the consent controller loads before playback');
+assert.deepEqual(Array.from(initial.matchAll(/<link rel="stylesheet" href="assets\/([^"?]+)/g), m=>m[1]),['site.css'],
+  'Only styles needed for the gate load before playback');
+assert.doesNotMatch(initial,/<img\b|<canvas\b|<video\b/,'No poster or map can load before a playback choice');
+for (const savedChoice of [null,'none']) {
+  const events={}, storage=new Map(), requested=[];
+  if(savedChoice) storage.set('iri-cookie-choice',savedChoice);
+  const paused={hidden:true}, error={hidden:true};
+  const dialog={
+    innerHTML:'', open:false,
+    querySelector:key=>key==='[data-cookie-paused]'?paused:error,
+    querySelectorAll:()=>[], setAttribute(){},
+    showModal(){this.open=true;}, close(){this.open=false;},
+    addEventListener:(name,cb)=>{events[name]=cb;}
+  };
+  const manifest={querySelectorAll:()=>[{localName:'script',getAttribute:()=> 'site-module'}]};
+  const classes={add(){},remove(){}};
+  const nodes={'cookie-dialog':dialog, app:{}, 'cookie-en':{innerHTML:''}, 'site-resources':{content:manifest}};
+  const document={getElementById:id=>nodes[id],documentElement:{classList:classes},createElement:()=>({}),
+    head:{append:el=>requested.push(el)}};
+  vm.runInNewContext(read('assets/consent.js'),{window:{},document,URL,location:{href:'https://example.test/'},
+    localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}});
+  const choose=value=>events.click({target:{closest:()=>({dataset:{cookieChoice:value}})}});
+  assert.ok(dialog.open && nodes.app.inert && !requested.length,'Fresh visits and a saved pause stay at the gate');
+  assert.equal(paused.hidden,savedChoice!=='none','The saved pause is visible on return');
+  choose('none');
+  assert.ok(dialog.open && !paused.hidden && !requested.length && storage.get('iri-cookie-choice')==='none','Pause leaves resources unloaded');
+  choose(savedChoice?'all':'necessary');
+  assert.equal(requested.length,1,'Playback can resume after pause');
 }
 for (const [,tag,asset] of index.matchAll(/<((?:script|link)\b[^>]*?)(?:src|href)="([^"]+)"/g)) {
   if (tag.includes('rel="canonical"')) continue;

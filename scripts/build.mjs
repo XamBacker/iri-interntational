@@ -31,6 +31,12 @@ const asset = file => {
   return file + '?v=' + hash.slice(0, 10);
 };
 
+const styles = ['intro.css', 'reveal.css', 'crt.css', 'logo-crt.css']
+  .map(file => `<link rel="stylesheet" href="${asset('assets/' + file)}">`).join('\n    ');
+const scripts = ['content.js', 'geometry.js', 'intro-geometry.js', 'intro.js', 'interface-reveal.js',
+  'world.js', 'globe.js', 'render.js', 'app.js']
+  .map(file => `<script src="${asset('assets/' + file)}"></script>`).join('\n    ');
+
 fs.writeFileSync(path.join(root, 'index.html'), `<!doctype html>
 <html lang="ru">
 <head>
@@ -50,37 +56,18 @@ fs.writeFileSync(path.join(root, 'index.html'), `<!doctype html>
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="${esc(imageAlt)}">
   ${canonical}
-  <script>
-    if (window.HTMLDialogElement?.prototype.showModal) {
-      document.documentElement.classList.add('consent-pending');
-      window.addEventListener('load', () => {
-        if (!document.querySelector('#cookie-dialog[open]')) document.documentElement.classList.remove('consent-pending');
-      }, {once:true});
-    }
-    if (window.matchMedia && window.IntersectionObserver && window.ResizeObserver &&
-        !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      document.documentElement.classList.add('intro-pending');
-      window.addEventListener('load', () => document.documentElement.classList.remove('intro-pending'), {once:true});
-    }
-  </script>
+  <script>document.documentElement.classList.add('consent-pending');</script>
   <link rel="stylesheet" href="${asset('assets/site.css')}">
-  <link rel="stylesheet" href="${asset('assets/intro.css')}">
-  <link rel="stylesheet" href="${asset('assets/reveal.css')}">
-  <link rel="stylesheet" href="${asset('assets/crt.css')}">
-  <link rel="stylesheet" href="${asset('assets/logo-crt.css')}">
-  <script defer src="${asset('assets/content.js')}"></script>
-  <script defer src="${asset('assets/geometry.js')}"></script>
-  <script defer src="${asset('assets/intro-geometry.js')}"></script>
-  <script defer src="${asset('assets/intro.js')}"></script>
-  <script defer src="${asset('assets/interface-reveal.js')}"></script>
-  <script defer src="${asset('assets/world.js')}"></script>
-  <script defer src="${asset('assets/globe.js')}"></script>
-  <script defer src="${asset('assets/render.js')}"></script>
-  <script defer src="${asset('assets/app.js')}"></script>
+  <noscript>${styles}</noscript>
+  <script defer src="${asset('assets/consent.js')}"></script>
 </head>
 <body class="quiet">
   <dialog id="cookie-dialog" aria-labelledby="cookie-title" aria-describedby="cookie-description">${cookieChoices('ru')}</dialog>
-  <div id="app">${page('ru')}</div>
+  <template id="cookie-en">${cookieChoices('en')}</template>
+  <template id="site-resources">${styles}
+    ${scripts}
+  </template>
+  <div id="app"><noscript>${page('ru').replace(/<\/?noscript>/g, '')}</noscript></div>
   <noscript><style>
     .controls{display:none}
     .site-header{position:relative}

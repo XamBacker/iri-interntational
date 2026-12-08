@@ -17,37 +17,19 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="ИРИ. Международная дистрибуция">
   
-  <script>
-    if (window.HTMLDialogElement?.prototype.showModal) {
-      document.documentElement.classList.add('consent-pending');
-      window.addEventListener('load', () => {
-        if (!document.querySelector('#cookie-dialog[open]')) document.documentElement.classList.remove('consent-pending');
-      }, {once:true});
-    }
-    if (window.matchMedia && window.IntersectionObserver && window.ResizeObserver &&
-        !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      document.documentElement.classList.add('intro-pending');
-      window.addEventListener('load', () => document.documentElement.classList.remove('intro-pending'), {once:true});
-    }
-  </script>
-  <link rel="stylesheet" href="assets/site.css?v=d56f3955dd">
-  <link rel="stylesheet" href="assets/intro.css?v=b5d24251dc">
-  <link rel="stylesheet" href="assets/reveal.css?v=c9f839edcb">
-  <link rel="stylesheet" href="assets/crt.css?v=3e3274d2ac">
-  <link rel="stylesheet" href="assets/logo-crt.css?v=b09fd5f1fa">
-  <script defer src="assets/content.js?v=dd7abc1731"></script>
-  <script defer src="assets/geometry.js?v=d056590692"></script>
-  <script defer src="assets/intro-geometry.js?v=25e370af76"></script>
-  <script defer src="assets/intro.js?v=f8aeada1a0"></script>
-  <script defer src="assets/interface-reveal.js?v=b405119b5f"></script>
-  <script defer src="assets/world.js?v=d500a6531b"></script>
-  <script defer src="assets/globe.js?v=984ddce880"></script>
-  <script defer src="assets/render.js?v=970ddeb554"></script>
-  <script defer src="assets/app.js?v=5639e8ade6"></script>
+  <script>document.documentElement.classList.add('consent-pending');</script>
+  <link rel="stylesheet" href="assets/site.css?v=407b53a5cf">
+  <noscript><link rel="stylesheet" href="assets/intro.css?v=b5d24251dc">
+    <link rel="stylesheet" href="assets/reveal.css?v=c9f839edcb">
+    <link rel="stylesheet" href="assets/crt.css?v=3e3274d2ac">
+    <link rel="stylesheet" href="assets/logo-crt.css?v=b09fd5f1fa"></noscript>
+  <script defer src="assets/consent.js?v=13ae917e85"></script>
 </head>
 <body class="quiet">
   <dialog id="cookie-dialog" aria-labelledby="cookie-title" aria-describedby="cookie-description"><h2 id="cookie-title" tabindex="-1" autofocus>Настройки cookies</h2>
-      <p id="cookie-description">Выберите, какие cookies разрешить. Сайт запомнит ваш выбор в этом браузере.</p>
+      <p id="cookie-description">Для запуска выберите «Все» или «Необходимые». «Никакие» ставит загрузку на паузу.</p>
+      <p data-cookie-paused role="status" hidden>Загрузка на паузе.</p>
+      <p data-cookie-error role="alert" hidden>Не удалось загрузить сайт. Нажмите «Все» или «Необходимые», чтобы повторить.</p>
       <div class="cookie-choices">
         <button type="button" data-cookie-choice="all">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M11 5v14L1 12z M23 5v14l-10-7z"/></svg>
@@ -60,7 +42,37 @@
           <span>Никакие</span>
         </button>
       </div></dialog>
-  <div id="app"><a href="#roadmap" class="skip">Пропустить заставку</a>
+  <template id="cookie-en"><h2 id="cookie-title" tabindex="-1" autofocus>Cookie preferences</h2>
+      <p id="cookie-description">Choose All or Necessary to start. None pauses loading.</p>
+      <p data-cookie-paused role="status" hidden>Loading paused.</p>
+      <p data-cookie-error role="alert" hidden>The site could not load. Select All or Necessary to retry.</p>
+      <div class="cookie-choices">
+        <button type="button" data-cookie-choice="all">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M11 5v14L1 12z M23 5v14l-10-7z"/></svg>
+          <span>All</span>
+        </button><button type="button" data-cookie-choice="necessary">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M6 4v16l14-8z"/></svg>
+          <span>Necessary</span>
+        </button><button type="button" data-cookie-choice="none">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M5 4h5v16H5z M14 4h5v16h-5z"/></svg>
+          <span>None</span>
+        </button>
+      </div></template>
+  <template id="site-resources"><link rel="stylesheet" href="assets/intro.css?v=b5d24251dc">
+    <link rel="stylesheet" href="assets/reveal.css?v=c9f839edcb">
+    <link rel="stylesheet" href="assets/crt.css?v=3e3274d2ac">
+    <link rel="stylesheet" href="assets/logo-crt.css?v=b09fd5f1fa">
+    <script src="assets/content.js?v=19e5443db8"></script>
+    <script src="assets/geometry.js?v=d056590692"></script>
+    <script src="assets/intro-geometry.js?v=25e370af76"></script>
+    <script src="assets/intro.js?v=f8aeada1a0"></script>
+    <script src="assets/interface-reveal.js?v=b405119b5f"></script>
+    <script src="assets/world.js?v=d500a6531b"></script>
+    <script src="assets/globe.js?v=3c615c4924"></script>
+    <script src="assets/render.js?v=b59e1427a5"></script>
+    <script src="assets/app.js?v=c054f7200f"></script>
+  </template>
+  <div id="app"><noscript><a href="#roadmap" class="skip">Пропустить заставку</a>
     <header class="site-header">
       <div class="cities wrap mono"><a href="#top" title="Координация">
       <span aria-hidden="true">✳</span> Москва<span class="sr-only"> · Координация</span>
@@ -192,12 +204,8 @@
           </div>
         </div>
       </section>
-      <section id="roadmap" class="section wrap" data-interface-reveal aria-labelledby="roadmap-title">
+      <section id="roadmap" class="section wrap" data-interface-reveal aria-label="Пилот, потенциальные рынки и изученные зарубежные практики">
       <div class="atlas-layout" id="pilot" tabindex="-1">
-        <header class="market-heading">
-          <h2 id="roadmap-title" data-type-reveal>География международной работы ИРИ</h2>
-          <p id="atlas-intro" data-type-reveal>При подготовке международной стратегии ИРИ изучил условия работы на этих рынках и опыт зарубежных институтов развития. Вместе с пилотом в Сухуме это помогает ИРИ выстроить собственный подход к работе за рубежом.</p>
-        </header>
         <div class="atlas" id="atlas-view">
       <div class="atlas-stage" hidden>
         <div class="atlas-modes" role="group" aria-label="Пилот, потенциальные рынки и изученные зарубежные практики">
@@ -207,10 +215,15 @@
             <i class="atlas-hatch hatch-practices" aria-hidden="true"></i>Институты</button>
         </div>
         <canvas id="market-globe" role="img" aria-label="Пилот, потенциальные рынки и изученные зарубежные практики"></canvas>
+        <svg class="atlas-tracking" aria-hidden="true" focusable="false">
+          <g class="track-region" visibility="hidden"><polyline/><path/><circle r="2"/></g>
+          <g class="track-projects" visibility="hidden"><polyline/><path/><circle r="2"/></g>
+        </svg>
         <div class="atlas-navigate">
           <button type="button" data-atlas-step="-1" aria-label="Предыдущее направление" title="Предыдущее направление" disabled>←</button>
           <button type="button" data-atlas-reset aria-label="Вернуться к выбранному направлению" title="Вернуться к выбранному направлению">◎</button>
           <button type="button" data-atlas-step="1" aria-label="Следующее направление" title="Следующее направление" disabled>→</button>
+          <button type="button" data-atlas-tour aria-pressed="true" aria-label="Автоматическое вращение"><span aria-hidden="true">Ⅱ</span></button>
         </div>
       </div>
       <div class="atlas-panel">
@@ -225,6 +238,7 @@
         <p id="atlas-announcement" class="sr-only" role="status" aria-atomic="true"></p>
       </div>
     </div>
+        <p id="atlas-intro" class="atlas-note" data-type-reveal>При подготовке международной стратегии ИРИ изучил условия работы на этих рынках и опыт зарубежных институтов развития. Вместе с пилотом в Сухуме это помогает ИРИ выстроить собственный подход к работе за рубежом.</p>
       </div>
         <details class="market-directory" id="markets" open>
         <summary>Все карточки рынков</summary>
@@ -381,7 +395,7 @@
         <button class="button" data-action="next">Далее →</button>
       </div>
     </dialog>
-    <noscript><article id="project-slovo-patsana" class="project-fallback wrap">
+    <article id="project-slovo-patsana" class="project-fallback wrap">
       <h2>Слово пацана. Кровь на асфальте</h2>
       <div class="project-layout"><a href="assets/portfolio/slovo-patsana.webp" class="project-art" aria-label="Открыть постер в полном размере">
         <img src="assets/portfolio/slovo-patsana-thumb.webp" width="800" height="1200" alt="Слово пацана. Кровь на асфальте" loading="lazy"></a>

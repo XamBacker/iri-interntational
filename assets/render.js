@@ -70,11 +70,14 @@
 
   function interactiveDetail(roadmap, group, place, linked, lang) {
     const labels = projectLabels[lang];
-    const front = atlasDetail(roadmap, group, place);
-    if (!linked.length) return `<div class="atlas-front">${front}</div>`;
-    return `<div class="atlas-front">${front}
+    const front = `<div class="atlas-region atlas-track-card atlas-front">${atlasDetail(roadmap, group, place)}</div>`;
+    if (!linked.length) return front;
+    return `${front}<div class="atlas-projects-tracker atlas-track-card">
+      <div class="related-overview">
         <button type="button" class="related-open" data-related-open aria-expanded="false" aria-controls="related-drawer">
           ${labels.related} (${linked.length}) ${arrow('→')}</button>
+        <div class="related-preview" aria-hidden="true">${linked.slice(0, 3).map(project =>
+          `<img src="${esc(project.thumb)}" alt="" width="${project.width}" height="${project.height}">`).join('')}</div>
       </div>
       <div id="related-drawer" class="related-drawer" data-projects-market="${esc(place.id)}" inert>
         <div class="related-clip"><div class="related-sheet">
@@ -89,7 +92,8 @@
             ${linked.length > 1 ? `<button type="button" data-related-step="1" aria-label="${labels.next}" title="${labels.next}">→</button>` : ''}
           </div>
         </div></div>
-      </div>`;
+      </div>
+    </div>`;
   }
 
   function atlas(roadmap, items, lang) {
@@ -101,10 +105,15 @@
             <i class="atlas-hatch hatch-${group}" aria-hidden="true"></i>${esc(ui[group])}</button>`).join('')}
         </div>
         <canvas id="market-globe" role="img" aria-label="${esc(ui.label)}"></canvas>
+        <svg class="atlas-tracking" aria-hidden="true" focusable="false">
+          <g class="track-region" visibility="hidden"><polyline/><path/><circle r="2"/></g>
+          <g class="track-projects" visibility="hidden"><polyline/><path/><circle r="2"/></g>
+        </svg>
         <div class="atlas-navigate">
           <button type="button" data-atlas-step="-1" aria-label="${esc(ui.previous)}" title="${esc(ui.previous)}" disabled>←</button>
           <button type="button" data-atlas-reset aria-label="${esc(ui.reset)}" title="${esc(ui.reset)}">◎</button>
           <button type="button" data-atlas-step="1" aria-label="${esc(ui.next)}" title="${esc(ui.next)}" disabled>→</button>
+          <button type="button" data-atlas-tour aria-pressed="true" aria-label="${lang === 'ru' ? 'Автоматическое вращение' : 'Automatic rotation'}"><span aria-hidden="true">Ⅱ</span></button>
         </div>
       </div>
       <div class="atlas-panel">
@@ -123,13 +132,10 @@
 
   function marketSection(roadmap, ru, items) {
     const filters = [['all', roadmap.allLabel], ...Object.entries(roadmap.regions)];
-    return `<section id="roadmap" class="section wrap" data-interface-reveal aria-labelledby="roadmap-title">
+    return `<section id="roadmap" class="section wrap" data-interface-reveal aria-label="${esc(roadmap.globe.label)}">
       <div class="atlas-layout" id="pilot" tabindex="-1">
-        <header class="market-heading">
-          <h2 id="roadmap-title" data-type-reveal>${esc(roadmap.title)}</h2>
-          <p id="atlas-intro" data-type-reveal>${esc(roadmap.intro)}</p>
-        </header>
         ${atlas(roadmap, items, ru ? 'ru' : 'en')}
+        <p id="atlas-intro" class="atlas-note" data-type-reveal>${esc(roadmap.intro)}</p>
       </div>
         <details class="market-directory" id="markets" open>
         <summary>${esc(roadmap.globe.marketsTitle)}</summary>
@@ -167,7 +173,9 @@
       ['none', ru ? 'Никакие' : 'None', 'M5 4h5v16H5z M14 4h5v16h-5z']
     ];
     return `<h2 id="cookie-title" tabindex="-1" autofocus>${ru ? 'Настройки cookies' : 'Cookie preferences'}</h2>
-      <p id="cookie-description">${ru ? 'Выберите, какие cookies разрешить. Сайт запомнит ваш выбор в этом браузере.' : 'Choose which cookies to allow. The site remembers your choice in this browser.'}</p>
+      <p id="cookie-description">${ru ? 'Для запуска выберите «Все» или «Необходимые». «Никакие» ставит загрузку на паузу.' : 'Choose All or Necessary to start. None pauses loading.'}</p>
+      <p data-cookie-paused role="status" hidden>${ru ? 'Загрузка на паузе.' : 'Loading paused.'}</p>
+      <p data-cookie-error role="alert" hidden>${ru ? 'Не удалось загрузить сайт. Нажмите «Все» или «Необходимые», чтобы повторить.' : 'The site could not load. Select All or Necessary to retry.'}</p>
       <div class="cookie-choices">
         ${options.map(([value, label, icon]) => `<button type="button" data-cookie-choice="${value}">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="${icon}"/></svg>

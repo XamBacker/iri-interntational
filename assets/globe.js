@@ -349,7 +349,51 @@
     return point;
   }
 
-  function mount(canvas, {getPlaces, onPick, reducedMotion}) {
+  // Keep the tracking rectangles on the rotating surface. Their four spherical
+  // corners are projected independently, so each frame narrows at the limb.
+  function trackingBox(lon, lat, halfWidth, halfHeight, maxWidth, maxHeight) {
+    const dLon = halfWidth / Math.cos(lat * rad);
+    return {
+      center:vector([lon, lat]),
+      corners:[[lon - dLon, lat - halfHeight], [lon + dLon, lat - halfHeight],
+        [lon + dLon, lat + halfHeight], [lon - dLon, lat + halfHeight]].map(vector),
+      maxWidth, maxHeight
+    };
+  }
+
+  function trackingTargets(place) {
+    const [lon, lat] = place.center, correction = Math.cos(lat * rad);
+    let halfWidth = 3.5, halfHeight = 2.8;
+    for (const code of place.countries) {
+      for (const polygon of window.IRI_WORLD[code]) {
+        for (const [px, py] of polygon[0]) {
+          const east = Math.abs(wrap(px - lon)) * correction, north = Math.abs(py - lat);
+          if (Math.hypot(east, north) > 24) continue; // Exclude remote islands and territories.
+          halfWidth = Math.max(halfWidth, east + 1);
+          halfHeight = Math.max(halfHeight, north + 1);
+        }
+      }
+    }
+    halfWidth = Math.min(halfWidth, 12);
+    halfHeight = Math.min(halfHeight, 9);
+    return {
+      region:trackingBox(lon, lat, halfWidth, halfHeight, 96, 72),
+      projects:trackingBox(lon + (halfWidth + 4) / correction, lat + halfHeight * .55, 2.8, 2.2, 32, 24)
+    };
+  }
+
+  function projectTrackingBox(box, axes, radius, cx, cy) {
+    const [x, y, depth] = project(box.center, axes, radius, cx, cy);
+    let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+    for (const corner of box.corners) {
+      const [px, py] = project(corner, axes, radius, cx, cy);
+      left = Math.min(left, px); right = Math.max(right, px);
+      top = Math.min(top, py); bottom = Math.max(bottom, py);
+    }
+    return {x, y, depth, width:clamp(right - left, 5, box.maxWidth), height:clamp(bottom - top, 5, box.maxHeight)};
+  }
+
+  function mount(canvas, {getPlaces, onPick, onTrack, reducedMotion}) {
     const ctx = canvas.getContext('2d');
     if (!ctx || !window.IRI_WORLD) return null;
     const places = getPlaces();
@@ -359,6 +403,7 @@
     const mask = document.createElement('canvas');
     const ink = mask.getContext('2d');
     const insets = new Map();
+    const targets = new Map();
     const pilot = places.find(place => place.group === 'pilot');
     let world = [-34, 18], scale = .95, selected, flight, pending, pointer, frame = 0;
     let inView = false, disposed = false, width = 0, height = 0, density = 1;
@@ -452,13 +497,19 @@
         }
       }
       const [x, y, z] = project(vector(selected.center), axes, radius, cx, cy);
+      if (onTrack) {
+        const target = targets.get(selected.id);
+        onTrack({id:selected.id, center:{x:cx, y:cy}, radius,
+          region:projectTrackingBox(target.region, axes, radius, cx, cy),
+          projects:projectTrackingBox(target.projects, axes, radius, cx, cy)});
+      }
       if (z < .03) return;
       if (selected !== pilot) {
         ctx.beginPath(); ctx.arc(x, y, 7, 0, tau); ctx.strokeStyle = '#141811'; ctx.lineWidth = 3; ctx.stroke();
         ctx.lineWidth = 1.1; ctx.strokeStyle = accent; ctx.stroke();
         ctx.beginPath(); ctx.arc(x, y, 2, 0, tau); ctx.fillStyle = accent; ctx.fill();
       }
-      if (!selected.label) return;
+      if (onTrack || !selected.label) return;
       ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
       const inset = insets.get(selected.id);
       const box = Math.min(width - 20, Math.max(inset ? 78 : 0, Math.ceil(ctx.measureText(selected.label).width) + 16));
@@ -507,12 +558,19 @@
     function tick(time) {
       frame = 0;
       if (flight) {
-        const t = clamp((time - flight.started) / flight.duration, 0, 1);
+        flight.elapsed += Math.max(0, time - (flight.lastTick ?? time));
+        flight.lastTick = time;
+        const t = clamp(flight.elapsed / flight.duration, 0, 1);
         const eased = t * t * (3 - 2 * t);
         world = flight.point(eased);
-        scale = flight.fromScale + (1 - flight.fromScale) * eased - .07 * Math.sin(Math.PI * eased);
-        if (t === 1) flight = null;
+        if (!flight.tour) scale = flight.fromScale + (1 - flight.fromScale) * eased - .07 * Math.sin(Math.PI * eased);
+        if (t === 1) {
+          const arrived = flight;
+          flight = null;
+          arrived.onArrival?.(arrived.id);
+        }
       }
+      if (disposed) return;
       draw();
       if (flight) requestDraw();
     }
@@ -535,16 +593,37 @@
         const point = journey(world, to);
         const a = vector(world), b = vector(to);
         const distance = Math.acos(clamp(a.reduce((sum, n, i) => sum + n * b[i], 0), -1, 1));
-        flight = {point, started: performance.now(), duration: 700 + distance * 220, fromScale: scale};
+        flight = {point, elapsed:0, lastTick:performance.now(), duration:700 + distance * 220, fromScale:scale};
       }
       requestDraw();
     }
     function select(id, {animate = true} = {}) {
       if (!byId.has(id)) return;
       selected = byId.get(id);
-      if (!insets.has(id)) insets.set(id, outlineInset(selected));
+      if (onTrack) {
+        if (!targets.has(id)) targets.set(id, trackingTargets(selected));
+      } else if (!insets.has(id)) insets.set(id, outlineInset(selected));
       if (inView) { pending = null; fly(animate); }
       else { flight = null; pending = animate; }
+    }
+    function glide(id, {duration = 15000, onArrival} = {}) {
+      const destination = byId.get(id);
+      if (disposed || !destination || !selected || reducedMotion.matches || !(duration > 0) || !Number.isFinite(duration)) return false;
+      if (!atlas) fly(false);
+      pending = null;
+      flight = {tour:true, id, point:journey(world, destination.center), elapsed:0,
+        lastTick:inView && !document.hidden ? performance.now() : undefined, duration, onArrival};
+      requestDraw();
+      return true;
+    }
+    function stop() {
+      if (!flight?.tour) return;
+      flight = null;
+      requestDraw();
+    }
+    function suspend() {
+      cancelAnimationFrame(frame); frame = 0;
+      if (flight) flight.lastTick = undefined;
     }
     function resize() {
       const rect = canvas.getBoundingClientRect();
@@ -559,14 +638,14 @@
       if (inView && selected && pending !== null && pending !== undefined) {
         const animate = pending; pending = null; fly(animate);
       } else if (inView) requestDraw();
-      else { cancelAnimationFrame(frame); frame = 0; }
+      else suspend();
     }, {threshold: 0});
     io.observe(canvas);
     function motionChange() {
       if (selected && reducedMotion.matches) select(selected.id, {animate: false});
     }
     function visibilityChange() {
-      if (document.hidden) { cancelAnimationFrame(frame); frame = 0; } else requestDraw();
+      if (document.hidden) suspend(); else requestDraw();
     }
     function local(event) {
       const rect = canvas.getBoundingClientRect();
@@ -600,6 +679,7 @@
       if (!event.isPrimary || event.button !== 0 || pointer) return;
       const [x, y] = local(event);
       if (Math.hypot(x - width / 2, y - height / 2) > globeSize() * scale) return;
+      stop();
       pointer = {id: event.pointerId, x, y, world: world.slice(), dragged: false};
       canvas.setPointerCapture(event.pointerId);
     }
@@ -629,8 +709,8 @@
     document.addEventListener('visibilitychange', visibilityChange);
     reducedMotion.addEventListener('change', motionChange);
     resize();
-    return {select, destroy() {
-      disposed = true; cancelAnimationFrame(frame); ro.disconnect(); io.disconnect();
+    return {select, glide, stop, destroy() {
+      flight = null; disposed = true; cancelAnimationFrame(frame); ro.disconnect(); io.disconnect();
       canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move);
       canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up);
       canvas.removeEventListener('lostpointercapture', up);
