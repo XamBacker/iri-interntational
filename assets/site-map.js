@@ -23,8 +23,8 @@
     const privacy = `${prefix}privacy.html?lang=${lang}`;
     const section = fragment => index + '#' + fragment;
     const anchor = id => id && landing ? ` id="${esc(id)}"` : '';
-    const link = (label, href, attributes = '', title = false) =>
-      `<a class="site-map-link${title ? ' eyebrow' : ''}" href="${esc(href)}"${attributes}>${esc(label)}</a>`;
+    const link = (label, href, attributes = '') =>
+      `<a class="site-map-link" href="${esc(href)}"${attributes}>${esc(label)}</a>`;
     const leaf = (label, href, id) => `<li${anchor(id)}>${link(label, href)}</li>`;
     const column = (label, children, listClass) => `<div class="site-map-column">
       <h2 class="site-map-label eyebrow">${esc(label)}</h2>
@@ -34,13 +34,13 @@
       const directory = nested ? '' : 'regions/';
       const href = `${directory}${encodeURIComponent(place.id)}.html?lang=${lang}`;
       const active = place.id === current ? ' aria-current="page"' : '';
-      return `<li${anchor(fragment)}>${link(label, href, anchor(alias) + active, true)}</li>`;
+      return `<li${anchor(fragment)}>${link(label, href, anchor(alias) + active)}</li>`;
     };
     const gallery = [
       leaf(ui.gallery, section('projects')),
       ...projectList(projects).map(project => {
         const attrs = landing ? ` data-project="${esc(project.id)}" aria-haspopup="dialog"` : '';
-        return `<li>${link(project.title, section('project-' + project.id), attrs, true)}</li>`;
+        return `<li>${link(project.title, section('project-' + project.id), attrs)}</li>`;
       })
     ];
     const regions = [

@@ -214,6 +214,11 @@ for(const lang of ['ru','en']) {
   assert.match(siteMap,/<nav id="site-map"[^>]+aria-label="[^"]+"[\s\S]*?<ul class="site-map-projects"[\s\S]*?<ul class="site-map-regions"[\s\S]*?<ul class="site-map-structure"/,
     `${lang}: navigation has three visible lists`);
   assert.equal((siteMap.match(/<h2 class="site-map-label eyebrow">/g) || []).length, 3, `${lang}: all three columns use the shared heading style`);
+  for (const [tag] of siteMap.matchAll(/<(?:a|button)\b[^>]*>/g)) {
+    const classes = tag.match(/\sclass="([^"]*)"/)?.[1].split(/\s+/) ?? [];
+    assert.ok(classes.includes('site-map-link') && !classes.includes('eyebrow'),
+      `${lang}: site-map entries use ordinary link typography`);
+  }
   assert.doesNotMatch(siteMap, /<(?:details|summary)\b/, `${lang}: site-map columns stay open`);
   assert.ok(siteMap.slice(siteMap.indexOf('class="site-map-structure"')).includes(`href="privacy.html?lang=${lang}"`),
     `${lang}: the policy appears under Structure`);
