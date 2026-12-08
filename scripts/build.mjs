@@ -32,16 +32,16 @@ const asset = file => {
 };
 
 const stylesFor = files => files.map(file => `<link rel="stylesheet" href="${asset('assets/' + file)}">`).join('\n    ');
-const scriptsFor = files => files.map(file => `<script src="${asset('assets/' + file)}"></script>`).join('\n    ');
+const scriptsFor = (files, prefix = '') => files.map(file => `<script src="${prefix}${asset('assets/' + file)}"></script>`).join('\n    ');
 const styles = stylesFor(['intro.css', 'reveal.css', 'crt.css', 'logo-crt.css']);
 const scripts = scriptsFor(['content.js', 'geometry.js', 'intro-geometry.js', 'intro.js', 'interface-reveal.js',
   'world.js', 'globe.js', 'render.js', 'app.js']);
 
-function gateHead(pageStyles) {
+function gateHead(pageStyles, prefix = '') {
   return `<script>document.documentElement.classList.add('consent-pending');</script>
-  <link rel="stylesheet" href="${asset('assets/site.css')}">
+  <link rel="stylesheet" href="${prefix}${asset('assets/site.css')}">
   <noscript>${pageStyles}</noscript>
-  <script defer src="${asset('assets/consent.js')}"></script>`;
+  <script defer src="${prefix}${asset('assets/consent.js')}"></script>`;
 }
 
 function gateBody(pageStyles, pageScripts, pageMarkup) {
@@ -103,4 +103,44 @@ fs.writeFileSync(path.join(root, 'partnership.html'), `<!doctype html>
 </body>
 </html>
 `);
-console.log(publicUrl ? 'Built index.html with absolute social preview URLs, and partnership.html.' : 'Built index.html and partnership.html for local preview.');
+const regionScripts = scriptsFor(['region.js'], '../');
+const regionDir = path.join(root, 'regions');
+fs.mkdirSync(regionDir, {recursive: true});
+for (const group of IRI_RENDER.atlasGroups) {
+  for (const place of IRI_CONTENT.ru.roadmap[group]) {
+    const filename = place.id + '.html';
+    const profiles = ['ru', 'en'].map(lang => {
+      const {roadmap, projects} = IRI_CONTENT[lang];
+      const profile = roadmap[group].find(item => item.id === place.id);
+      if (!profile) throw new Error(`Missing ${lang} profile for ${place.id}`);
+      return {
+        lang, title: IRI_RENDER.regionName(group, profile) + (lang === 'ru' ? ' · ИРИ' : ' · IRI'),
+        description: profile.text, markup: IRI_RENDER.regionPage(roadmap, group, profile, projects.items, lang)
+      };
+    });
+    const [ru] = profiles;
+    const url = publicUrl ? esc(new URL('regions/' + filename, publicUrl).href) : '';
+    fs.writeFileSync(path.join(regionDir, filename), `<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#121311">
+  <title>${esc(ru.title)}</title>
+  <meta name="description" content="${esc(ru.description)}">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:title" content="${esc(ru.title)}">
+  <meta property="og:description" content="${esc(ru.description)}">
+  ${url ? `<link rel="canonical" href="${url}"><meta property="og:url" content="${url}">` : ''}
+  ${gateHead('', '../')}
+</head>
+<body class="region-page">
+  ${gateBody('', regionScripts, ru.markup)}
+  ${profiles.map(profile => `<template id="region-${profile.lang}" data-title="${esc(profile.title)}" data-description="${esc(profile.description)}">${profile.markup}</template>`).join('\n  ')}
+</body>
+</html>
+`);
+  }
+}
+console.log('Built index.html, partnership.html and the region pages.');

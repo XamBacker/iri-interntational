@@ -46,23 +46,38 @@
     </details>`;
   }
 
-  function atlasDetail(roadmap, group, place) {
-    const market = group === 'markets';
-    const context = market ? [place.name, ...place.regions.map(id => roadmap.regions[id])].join(' · ') : place.city || place.market;
-    return `<p class="atlas-context mono">${esc(context)}</p>
-      <h3 data-frame-type>${esc(market ? roadmap.globe.marketDetail : place.title || place.name)}</h3>
+  function regionName(group, place) {
+    if (group === 'practices') return place.market;
+    return group === 'pilot' ? [place.name, place.city].join(' · ') : place.name;
+  }
+
+  function regionContext(roadmap, group, place) {
+    if (group === 'practices') return place.name;
+    if (group === 'pilot') return roadmap.globe.pilot;
+    return [...place.regions.map(id => roadmap.regions[id]), roadmap.globe.marketDetail].join(' · ');
+  }
+
+  function regionHref(place, lang) {
+    return `regions/${encodeURIComponent(place.id)}.html?lang=${lang}`;
+  }
+
+  function atlasDetail(roadmap, group, place, lang) {
+    return `<p class="atlas-context mono">${esc(regionContext(roadmap, group, place))}</p>
+      <h3><a class="atlas-region-link" href="${regionHref(place, lang)}" data-frame-type>${esc(regionName(group, place))}</a></h3>
       <p class="atlas-description" data-frame-type>${esc(place.text)}</p>`;
   }
 
-  function relatedFrame(project, placeId, lang) {
+  function relatedFrame(project, placeId, lang, standalone = false) {
     const labels = projectLabels[lang];
     const route = project.routes.find(item => item.market === placeId);
     const id = esc(project.id);
+    const projectUrl = (standalone ? `../index.html?lang=${lang}` : '') + '#project-' + id;
+    const dialogAttrs = standalone ? '' : ` data-project="${id}" aria-haspopup="dialog"`;
     return `<article class="atlas-project-frame atlas-track-card" data-projects-market="${esc(placeId)}" aria-labelledby="atlas-project-title-${id}">
       <div class="related-title">
-        <img src="${esc(project.thumb)}" alt="" width="${project.width}" height="${project.height}">
+        <img src="${standalone ? '../' : ''}${esc(project.thumb)}" alt="" width="${project.width}" height="${project.height}">
         <h3 id="atlas-project-title-${id}"><a id="atlas-project-link-${id}" class="atlas-project-link"
-          href="#project-${id}" data-project="${id}" aria-haspopup="dialog" data-frame-type>${esc(project.title)}</a></h3>
+          href="${projectUrl}"${dialogAttrs} data-frame-type>${esc(project.title)}</a></h3>
       </div>
       <p class="route-basis">${esc(labels[route.basis])}</p>
       <h4 class="route-kind" data-frame-type>${esc(route.kind)}</h4>
@@ -71,9 +86,32 @@
   }
 
   function interactiveDetail(roadmap, group, place, linked, lang) {
-    const front = `<div class="atlas-region atlas-track-card atlas-front">${atlasDetail(roadmap, group, place)}</div>`;
+    const front = `<div class="atlas-region atlas-track-card atlas-front">${atlasDetail(roadmap, group, place, lang)}</div>`;
     if (!linked.length) return front;
     return `${front}<div class="atlas-projects-tracker">${linked.map(project => relatedFrame(project, place.id, lang)).join('')}</div>`;
+  }
+
+  function regionPage(roadmap, group, place, items, lang) {
+    const ru = lang === 'ru';
+    const linked = linkedProjects(items, place.id);
+    const fragment = group === 'pilot' ? 'pilot' : (group === 'markets' ? 'market-' : 'practice-') + place.id;
+    return `<main class="region-profile wrap">
+      <nav class="region-nav" aria-label="${ru ? 'Навигация' : 'Navigation'}">
+        <a class="region-back" href="../index.html?lang=${lang}#${esc(fragment)}">${arrow('←')} ${ru ? 'К глобусу' : 'Back to the globe'}</a>
+        <div class="region-languages" role="group" aria-label="${ru ? 'Язык' : 'Language'}">
+          ${['ru', 'en'].map(code => `<a href="?lang=${code}" lang="${code}" hreflang="${code}" aria-label="${code === 'ru' ? 'Русский' : 'English'}"${code === lang ? ' aria-current="page"' : ''}>${code.toUpperCase()}</a>`).join(' ')}
+        </div>
+      </nav>
+      <header class="region-heading">
+        <p class="atlas-context mono">${esc(regionContext(roadmap, group, place))}</p>
+        <h1>${esc(regionName(group, place))}</h1>
+        <p class="region-description">${esc(place.text)}</p>
+      </header>
+      ${linked.length ? `<section class="region-projects" aria-labelledby="region-projects-title">
+        <h2 id="region-projects-title">${projectLabels[lang].related}</h2>
+        <div class="region-project-grid">${linked.map(project => relatedFrame(project, place.id, lang, true)).join('')}</div>
+      </section>` : ''}
+    </main>`;
   }
 
   function atlas(roadmap, items, lang) {
@@ -98,7 +136,7 @@
       </div>
       <div class="atlas-panel">
         <article id="atlas-detail" class="atlas-detail">
-          ${atlasDetail(roadmap, 'pilot', roadmap.pilot[0])}
+          ${atlasDetail(roadmap, 'pilot', roadmap.pilot[0], lang)}
           ${relatedProjects(items, roadmap.pilot[0].id, lang)}
         </article>
         <p id="atlas-announcement" class="sr-only" role="status" aria-atomic="true"></p>
@@ -106,8 +144,8 @@
     </div>`;
   }
 
-  function cardTitle(place) {
-    return `<h3><span class="card-static">${esc(place.name)}</span><button type="button" data-atlas-card="${esc(place.id)}" aria-controls="atlas-view" hidden>${esc(place.name)} ${arrow('↗')}</button></h3>`;
+  function cardTitle(place, lang) {
+    return `<h3><a class="card-static" href="${regionHref(place, lang)}">${esc(place.name)}</a><button type="button" data-atlas-card="${esc(place.id)}" aria-controls="atlas-view" hidden>${esc(place.name)} ${arrow('↗')}</button></h3>`;
   }
 
   function marketSection(roadmap, ru, items) {
@@ -125,7 +163,7 @@
         <ul id="market-list" class="market-grid" role="list">
           ${roadmap.markets.map(market => `<li id="market-${esc(market.id)}" class="market-card" data-market-regions="${esc(market.regions.join(' '))}">
             <p class="market-region mono">${esc(market.regions.map(id => roadmap.regions[id]).join(' · '))}</p>
-            ${cardTitle(market)}
+            ${cardTitle(market, ru ? 'ru' : 'en')}
             <p>${esc(market.text)}</p>
             ${relatedProjects(items, market.id, ru ? 'ru' : 'en')}
           </li>`).join('')}
@@ -136,7 +174,7 @@
           <ul class="market-grid" role="list">
             ${roadmap.practices.map(practice => `<li id="practice-${esc(practice.id)}" class="market-card">
               <p class="market-region mono">${esc(practice.market)}</p>
-              ${cardTitle(practice)}
+              ${cardTitle(practice, ru ? 'ru' : 'en')}
               <p>${esc(practice.text)}</p>
             </li>`).join('')}
           </ul>
@@ -287,5 +325,5 @@
     </article>`).join('')}</noscript>`;
   }
 
-  window.IRI_RENDER = {page, cookieChoices, esc, atlasGroups, atlasDetail, projectList, projectRoutes, linkedProjects, relatedProjects, relatedFrame, interactiveDetail};
+  window.IRI_RENDER = {page, cookieChoices, esc, atlasGroups, atlasDetail, regionName, regionPage, projectList, projectRoutes, linkedProjects, relatedProjects, relatedFrame, interactiveDetail};
 })();

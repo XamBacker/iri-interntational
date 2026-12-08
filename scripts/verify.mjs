@@ -13,7 +13,7 @@ const context=vm.createContext({window:{}});
 for(const file of ['content.js','geometry.js','intro-geometry.js','world.js','globe.js','render.js','terminal-art.js','partnership.js']) {
   vm.runInContext(read('assets/'+file),context,{filename:file});
 }
-for (const script of ['app.js','consent.js','intro.js','interface-reveal.js']) {
+for (const script of ['app.js','consent.js','intro.js','interface-reveal.js','region.js']) {
   new vm.Script(read('assets/'+script),{filename:script});
 }
 const {IRI_CONTENT:content,IRI_INTRO_GEOMETRY:cinema,IRI_RENDER:render,IRI_PARTNERSHIP:terminal}=context.window;
@@ -191,7 +191,7 @@ for(const lang of ['ru','en']) {
   assert.ok(detail && !/\bhidden\b/.test(detail[0].split('>')[0]),`${lang}: default pilot article is available before JS`);
   assert.ok(detail[1].includes(render.esc(pilot.text)) && detail[1].includes(render.esc(pilot.city)),`${lang}: initial card shows the pilot description and Sukhum`);
   assert.equal(html.split(render.esc(pilot.text)).length-1,1,`${lang}: the full pilot description appears exactly once`);
-  assert.doesNotMatch(detail[1],/<a\b[^>]*\bhref="(?!#project-)/,`${lang}: pilot copy only links to associated project cards`);
+  assert.ok(detail[1].includes(`href="regions/${pilot.id}.html?lang=${lang}"`),`${lang}: the default pilot title links to its full page`);
   const buttons=Array.from(atlas.matchAll(/<button\b[^>]*\bdata-atlas-group="([^"]+)"[^>]*>/g));
   assert.deepEqual(buttons.filter(btn=>btn[0].includes('aria-pressed="true"')).map(btn=>btn[1]),['pilot'],`${lang}: pilot is the only initial mode`);
   const globeView=atlas.indexOf('id="market-globe"');
@@ -212,7 +212,7 @@ for(const lang of ['ru','en']) {
   for(const group of ['markets','practices']) {
     assert.ok(atlas.includes(`data-atlas-group="${group}"`),`${lang}: selectable ${group} layer`);
     for(const item of c.roadmap[group]) {
-      const detail=render.atlasDetail(c.roadmap,group,item);
+      const detail=render.atlasDetail(c.roadmap,group,item,lang);
       assert.ok(detail.includes(render.esc(item.text)),`${lang}: selected description for ${item.id}`);
       if(group==='practices') assert.ok(detail.includes(render.esc(item.name)),`${lang}: selected institute name for ${item.id}`);
       const fallbackId=(group==='markets'?'market-':'practice-')+item.id;
@@ -242,7 +242,7 @@ for(const lang of ['ru','en']) {
     assert.deepEqual(Array.from(projects,p=>p.id).sort(),expected,`${lang}/${market}: interactive cards use the same market-specific selection`);
     const group=market===pilot.id?'pilot':'markets';
     const panel=render.interactiveDetail(c.roadmap,group,place,projects,lang);
-    assert.ok(panel.includes(render.atlasDetail(c.roadmap,group,place)),`${lang}/${market}: the region description accompanies its projects`);
+    assert.ok(panel.includes(render.atlasDetail(c.roadmap,group,place,lang)),`${lang}/${market}: the region description accompanies its projects`);
     assert.doesNotMatch(panel,/\s(?:inert|hidden)(?:\s|>)|related-drawer|data-related-(?:open|step)/,`${lang}/${market}: no extra action is needed to read the cards`);
     assert.equal((panel.match(/class="atlas-project-frame atlas-track-card"/g)||[]).length,expected.length,`${lang}/${market}: one independently tracked card per project`);
     for (const project of projects) {
@@ -260,6 +260,32 @@ for(const lang of ['ru','en']) {
   for(const place of c.roadmap.practices) {
     const panel=render.interactiveDetail(c.roadmap,'practices',place,[],lang);
     assert.doesNotMatch(panel,/atlas-projects-tracker/,`${lang}/${place.id}: institutions have no empty project panel`);
+  }
+  for (const group of render.atlasGroups) {
+    for (const place of c.roadmap[group]) {
+      const label = `${lang}/${place.id}`;
+      const file = `regions/${place.id}.html`;
+      const heading = render.atlasDetail(c.roadmap, group, place, lang);
+      assert.match(heading, /<h3><a class="atlas-region-link" href="[^"]+" data-frame-type>/, `${label}: title is a real link`);
+      assert.ok(heading.includes(`href="${file}?lang=${lang}"`), `${label}: link preserves the language`);
+      const profile = render.regionPage(c.roadmap, group, place, c.projects.items, lang);
+      const built = localFile(file).toString('utf8');
+      assert.ok(built.includes(profile), `${label}: generated profile contains region information and all projects`);
+      assert.match(built, /<template id="site-resources">[\s\S]*?src="\.\.\/assets\/region\.js\?v=[a-f\d]{10}"><\/script>[\s\S]*?<\/template>/,
+        `${label}: profile activation uses the shared consent gate`);
+      if (lang === 'ru') assert.ok(built.includes(`<noscript>${profile}</noscript>`), `${label}: Russian fallback`);
+      const fragment = group === 'pilot' ? 'pilot' : (group === 'markets' ? 'market-' : 'practice-') + place.id;
+      assert.ok(profile.includes(`href="../index.html?lang=${lang}#${fragment}"`) && ids.includes(fragment),
+        `${label}: return link selects the same location on the globe`);
+      const expected = render.linkedProjects(c.projects.items, place.id);
+      const links = Array.from(profile.matchAll(/href="\.\.\/index\.html\?lang=(\w+)#project-([^"]+)"/g), match => [match[1], match[2]]);
+      assert.deepEqual(links, Array.from(expected, project => [lang, project.id]), `${label}: every project links to its full portfolio entry`);
+      for (const [, asset] of built.matchAll(/(?:src|href)="\.\.\/([^"]+)"/g)) {
+        const bytes = localFile(asset);
+        const version = new URLSearchParams(asset.split('?')[1]).get('v');
+        if (version) assert.equal(version, createHash('sha256').update(bytes).digest('hex').slice(0,10), `${label}: current resource version`);
+      }
+    }
   }
   for(const [,tag] of html.matchAll(/<(img\b[^>]+)>/g)) assert.match(tag,/\balt="/,`${lang}: image alternative text present`);
   for(const p of c.projects.items) {
@@ -724,4 +750,5 @@ console.log(`PASS: current static build and local runtime assets (${(totalBytes/
 console.log('PASS: exact wall projection from distinct depths, perspective scaling and visible gaps across ten viewports.');
 console.log('PASS: Moscow approach, moving wordmark and wall handoffs, continuous zoom and first scroll frame at ten viewport sizes.');
 console.log(`PASS: default Sukhum pilot, ${mapEntries.length} bilingual globe destinations, ${checkedCountries.size} distinct country boundaries, market stripes and institute dots.`);
+console.log(`PASS: ${mapEntries.length} bilingual region pages with complete project lists and return links to the globe.`);
 console.log('Scope: source/geometry/asset verification; browser rendering and interactive behaviour still require browser inspection.');
