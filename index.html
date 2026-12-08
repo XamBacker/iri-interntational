@@ -24,20 +24,20 @@
       window.addEventListener('load', () => document.documentElement.classList.remove('intro-pending'), {once:true});
     }
   </script>
-  <link rel="stylesheet" href="assets/site.css?v=10326b5666">
+  <link rel="stylesheet" href="assets/site.css?v=10b82eefdd">
   <link rel="stylesheet" href="assets/intro.css?v=b5d24251dc">
   <link rel="stylesheet" href="assets/reveal.css?v=c9f839edcb">
   <link rel="stylesheet" href="assets/crt.css?v=3e3274d2ac">
   <link rel="stylesheet" href="assets/logo-crt.css?v=b09fd5f1fa">
-  <script defer src="assets/content.js?v=274778a31d"></script>
+  <script defer src="assets/content.js?v=dd7abc1731"></script>
   <script defer src="assets/geometry.js?v=d056590692"></script>
   <script defer src="assets/intro-geometry.js?v=25e370af76"></script>
   <script defer src="assets/intro.js?v=f8aeada1a0"></script>
-  <script defer src="assets/interface-reveal.js?v=9b4d539f47"></script>
+  <script defer src="assets/interface-reveal.js?v=b405119b5f"></script>
   <script defer src="assets/world.js?v=d500a6531b"></script>
   <script defer src="assets/globe.js?v=984ddce880"></script>
-  <script defer src="assets/render.js?v=7c10adb176"></script>
-  <script defer src="assets/app.js?v=6ff6ff5bbb"></script>
+  <script defer src="assets/render.js?v=3f02aff223"></script>
+  <script defer src="assets/app.js?v=991a617724"></script>
 </head>
 <body class="quiet">
   <div id="app"><a href="#roadmap" class="skip">Пропустить заставку</a>
@@ -61,21 +61,13 @@
     </a></div>
       <div class="nav-row wrap">
         <a class="small-brand" href="#top" aria-label="ИРИ — главная"><svg viewBox="0 0 228 80" class="iri-logo" aria-hidden="true"><path fill="currentColor" d="M0 0h23v43L48 0h23v80H48V37L23 80H0zM82 0h38q34 0 34 29t-34 29h-15v22H82zm23 20v18h14q12 0 12-9t-12-9zM157 0h23v43l25-43h23v80h-23V37l-25 43h-23z"/></svg></a>
-        <div id="menu-panel" class="menu-panel">
-          <nav id="nav" aria-label="Меню"><a href="#projects">Проекты</a><a href="#pilot">Пилот</a><a href="#markets">Рынки</a><a class="partner-nav" href="#partnership">Партнёрство</a></nav>
-          <div class="controls mono">
-            <div class="languages" role="group" aria-label="Язык">
-              <button data-lang="ru" lang="ru" aria-label="Русский" aria-pressed="true">RU</button>
-              <button data-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
-            </div>
-            <button data-action="effects" class="fx-switch" aria-pressed="true" aria-label="Аналоговые эффекты">VHS <span class="fx-state">ON</span></button>
+        <a class="header-cta" href="#contact">Обсудить партнёрство</a>
+        <div class="controls mono">
+          <div class="languages" role="group" aria-label="Язык">
+            <button data-lang="ru" lang="ru" aria-label="Русский" aria-pressed="true">RU</button>
+            <button data-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
           </div>
-        </div>
-        <div class="header-actions">
-          <a class="header-cta" href="#contact">Обсудить партнёрство</a>
-          <button class="menu-toggle" data-action="menu" aria-label="Меню" aria-controls="menu-panel" aria-expanded="false">
-            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 8h16M4 16h16" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-          </button>
+          <button data-action="effects" class="fx-switch" aria-pressed="true" aria-label="Аналоговые эффекты">VHS <span class="fx-state">ON</span></button>
         </div>
       </div>
     </header>
@@ -182,9 +174,9 @@
         <div class="atlas" id="atlas-view">
       <div class="atlas-stage" hidden>
         <div class="atlas-modes" role="group" aria-label="Пилот, потенциальные рынки и изученные зарубежные практики">
-          <button type="button" data-atlas-group="pilot" aria-pressed="true" aria-controls="atlas-place atlas-detail">
-            <i class="atlas-hatch hatch-pilot" aria-hidden="true"></i>Пилот</button><button type="button" data-atlas-group="markets" aria-pressed="false" aria-controls="atlas-place atlas-detail">
-            <i class="atlas-hatch hatch-markets" aria-hidden="true"></i>Рынки</button><button type="button" data-atlas-group="practices" aria-pressed="false" aria-controls="atlas-place atlas-detail">
+          <button type="button" data-atlas-group="pilot" aria-pressed="true" aria-controls="atlas-detail">
+            <i class="atlas-hatch hatch-pilot" aria-hidden="true"></i>Пилот</button><button type="button" data-atlas-group="markets" aria-pressed="false" aria-controls="atlas-detail">
+            <i class="atlas-hatch hatch-markets" aria-hidden="true"></i>Рынки</button><button type="button" data-atlas-group="practices" aria-pressed="false" aria-controls="atlas-detail">
             <i class="atlas-hatch hatch-practices" aria-hidden="true"></i>Институты</button>
         </div>
         <canvas id="market-globe" role="img" aria-label="Пилот, потенциальные рынки и изученные зарубежные практики"></canvas>
@@ -193,17 +185,17 @@
           <button type="button" data-atlas-reset aria-label="Вернуться к выбранному направлению" title="Вернуться к выбранному направлению">◎</button>
           <button type="button" data-atlas-step="1" aria-label="Следующее направление" title="Следующее направление" disabled>→</button>
         </div>
-        <div class="atlas-picker" hidden>
-          <label class="atlas-choose mono" for="atlas-place">Выбрать на карте</label>
-          <div class="atlas-select"><select id="atlas-place" aria-controls="atlas-detail"><option value="abkhazia">Абхазия</option></select></div>
-        </div>
       </div>
       <div class="atlas-panel">
-        <article id="atlas-detail" class="atlas-detail" aria-live="polite" aria-atomic="true">
+        <article id="atlas-detail" class="atlas-detail">
           <p class="atlas-context mono">Сухум</p>
-      <h3>Пилот в Абхазии</h3>
-      <p class="atlas-description">В Сухуме ИРИ открыл представительство и начал работу с местными медиа. Вместе с партнёрами здесь планируют показы, мастер-классы и встречи с авторами. Пилот поможет понять, как запускать такие программы на других рынках.</p>
+      <h3 data-frame-type>Пилот в Абхазии</h3>
+      <p class="atlas-description" data-frame-type>В Сухуме ИРИ открыл представительство и начал работу с местными медиа. Вместе с партнёрами здесь планируют показы, мастер-классы и встречи с авторами. Пилот поможет понять, как запускать такие программы на других рынках.</p>
+          <details class="atlas-projects" data-projects-market="abkhazia"><summary>Связанные проекты (2)</summary>
+      <ul role="list"><li><a href="#project-promysly" data-project="promysly" aria-haspopup="dialog">Народные художественные промыслы <span aria-hidden="true">↗</span></a></li><li><a href="#project-abkhazskie-kanikuly" data-project="abkhazskie-kanikuly" aria-haspopup="dialog">Абхазские каникулы <span aria-hidden="true">↗</span></a></li></ul>
+    </details>
         </article>
+        <p id="atlas-announcement" class="sr-only" role="status" aria-atomic="true"></p>
       </div>
     </div>
       </div>
@@ -669,8 +661,7 @@
       <a href="#projects">К постерам <span aria-hidden="true">↑</span></a>
     </article></noscript></div>
   <noscript><style>
-    .controls,.menu-toggle{display:none}
-    .menu-panel,nav{display:flex;flex-wrap:wrap}
+    .controls{display:none}
     .site-header{position:relative}
     html{scroll-padding-top:20px}
   </style></noscript>

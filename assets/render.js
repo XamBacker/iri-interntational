@@ -8,10 +8,12 @@
   const projectLabels = {
     ru: {
       routes: 'Возможности дистрибуции', related: 'Связанные проекты', full: 'Открыть постер в полном размере',
+      previous: 'Предыдущий проект', next: 'Следующий проект', close: 'Закрыть связанные проекты', open: 'Карточка проекта',
       back: 'К постерам', proposal: 'Предложение из исследования', evidence: 'Данные для исследования', hypothesis: 'Гипотеза для проверки'
     },
     en: {
       routes: 'Distribution opportunities', related: 'Related projects', full: 'Open full-size poster',
+      previous: 'Previous project', next: 'Next project', close: 'Close related projects', open: 'Project details',
       back: 'Back to posters', proposal: 'Research proposal', evidence: 'Research evidence', hypothesis: 'Working hypothesis'
     }
   };
@@ -34,32 +36,68 @@
     return items.filter(item => !item.projectId || item.projectId === item.id);
   }
 
+  function linkedProjects(items, placeId) {
+    return projectList(items).filter(item => item.routes.some(route => route.market === placeId));
+  }
+
   function relatedProjects(items, placeId, lang) {
-    const linked = projectList(items).filter(item => item.routes.some(route => route.market === placeId));
+    const linked = linkedProjects(items, placeId);
     if (!linked.length) return '';
     return `<details class="atlas-projects" data-projects-market="${esc(placeId)}"><summary>${projectLabels[lang].related} (${linked.length})</summary>
       <ul role="list">${linked.map(p => `<li><a href="#project-${esc(p.id)}" data-project="${esc(p.id)}" aria-haspopup="dialog">${esc(p.title)} ${arrow('↗')}</a></li>`).join('')}</ul>
     </details>`;
   }
 
-  function atlasOptions(items) {
-    return items.map(item => `<option value="${esc(item.id)}">${esc(item.market || item.name)}</option>`).join('');
-  }
-
   function atlasDetail(roadmap, group, place) {
     const market = group === 'markets';
-    const context = market ? place.regions.map(id => roadmap.regions[id]).join(' · ') : place.city || place.market;
+    const context = market ? [place.name, ...place.regions.map(id => roadmap.regions[id])].join(' · ') : place.city || place.market;
     return `<p class="atlas-context mono">${esc(context)}</p>
-      <h3>${esc(market ? roadmap.globe.marketDetail : place.title || place.name)}</h3>
-      <p class="atlas-description">${esc(place.text)}</p>`;
+      <h3 data-frame-type>${esc(market ? roadmap.globe.marketDetail : place.title || place.name)}</h3>
+      <p class="atlas-description" data-frame-type>${esc(place.text)}</p>`;
   }
 
-  function atlas(roadmap) {
+  function relatedFrame(project, placeId, lang) {
+    const labels = projectLabels[lang];
+    const route = project.routes.find(item => item.market === placeId);
+    return `<div class="related-title">
+        <img src="${esc(project.thumb)}" alt="" width="${project.width}" height="${project.height}">
+        <h3 data-frame-type>${esc(project.title)}</h3>
+      </div>
+      <p class="route-basis">${esc(labels[route.basis])}</p>
+      <h4 data-frame-type>${esc(route.kind)}</h4><p data-frame-type>${esc(route.reason)}</p>
+      <a id="related-project-link" href="#project-${esc(project.id)}" data-project="${esc(project.id)}" aria-haspopup="dialog">${labels.open} ${arrow('↗')}</a>`;
+  }
+
+  function interactiveDetail(roadmap, group, place, linked, lang) {
+    const labels = projectLabels[lang];
+    const front = atlasDetail(roadmap, group, place);
+    if (!linked.length) return `<div class="atlas-front">${front}</div>`;
+    return `<div class="atlas-front">${front}
+        <button type="button" class="related-open" data-related-open aria-expanded="false" aria-controls="related-drawer">
+          ${labels.related} (${linked.length}) ${arrow('→')}</button>
+      </div>
+      <div id="related-drawer" class="related-drawer" data-projects-market="${esc(place.id)}" inert>
+        <div class="related-clip"><div class="related-sheet">
+          <div class="related-tools">
+            <span class="atlas-context mono">${esc(place.name)}</span>
+            <button type="button" data-related-close aria-label="${labels.close}" title="${labels.close}">×</button>
+          </div>
+          <div class="related-project-frame"></div>
+          <div class="related-pager">
+            ${linked.length > 1 ? `<button type="button" data-related-step="-1" aria-label="${labels.previous}" title="${labels.previous}">←</button>` : ''}
+            <span data-related-count class="mono"></span>
+            ${linked.length > 1 ? `<button type="button" data-related-step="1" aria-label="${labels.next}" title="${labels.next}">→</button>` : ''}
+          </div>
+        </div></div>
+      </div>`;
+  }
+
+  function atlas(roadmap, items, lang) {
     const ui = roadmap.globe;
     return `<div class="atlas" id="atlas-view">
       <div class="atlas-stage" hidden>
         <div class="atlas-modes" role="group" aria-label="${esc(ui.label)}">
-          ${atlasGroups.map(group => `<button type="button" data-atlas-group="${group}" aria-pressed="${group === 'pilot'}" aria-controls="atlas-place atlas-detail">
+          ${atlasGroups.map(group => `<button type="button" data-atlas-group="${group}" aria-pressed="${group === 'pilot'}" aria-controls="atlas-detail">
             <i class="atlas-hatch hatch-${group}" aria-hidden="true"></i>${esc(ui[group])}</button>`).join('')}
         </div>
         <canvas id="market-globe" role="img" aria-label="${esc(ui.label)}"></canvas>
@@ -68,15 +106,13 @@
           <button type="button" data-atlas-reset aria-label="${esc(ui.reset)}" title="${esc(ui.reset)}">◎</button>
           <button type="button" data-atlas-step="1" aria-label="${esc(ui.next)}" title="${esc(ui.next)}" disabled>→</button>
         </div>
-        <div class="atlas-picker" hidden>
-          <label class="atlas-choose mono" for="atlas-place">${esc(ui.choose)}</label>
-          <div class="atlas-select"><select id="atlas-place" aria-controls="atlas-detail">${atlasOptions(roadmap.pilot)}</select></div>
-        </div>
       </div>
       <div class="atlas-panel">
-        <article id="atlas-detail" class="atlas-detail" aria-live="polite" aria-atomic="true">
+        <article id="atlas-detail" class="atlas-detail">
           ${atlasDetail(roadmap, 'pilot', roadmap.pilot[0])}
+          ${relatedProjects(items, roadmap.pilot[0].id, lang)}
         </article>
+        <p id="atlas-announcement" class="sr-only" role="status" aria-atomic="true"></p>
       </div>
     </div>`;
   }
@@ -93,7 +129,7 @@
           <h2 id="roadmap-title" data-type-reveal>${esc(roadmap.title)}</h2>
           <p id="atlas-intro" data-type-reveal>${esc(roadmap.intro)}</p>
         </header>
-        ${atlas(roadmap)}
+        ${atlas(roadmap, items, ru ? 'ru' : 'en')}
       </div>
         <details class="market-directory" id="markets" open>
         <summary>${esc(roadmap.globe.marketsTitle)}</summary>
@@ -129,11 +165,11 @@
     const {contact, hero, roadmap, nextStage, footer} = c;
     const ru = lang === 'ru';
     const ui = ru ? {
-      skip: 'Пропустить заставку', menu: 'Меню', close: 'Закрыть', prev: 'Назад', next: 'Далее',
+      skip: 'Пропустить заставку', close: 'Закрыть', prev: 'Назад', next: 'Далее',
       home: 'ИРИ — главная', brand: 'Институт развития интернета', languages: 'Язык',
       effects: 'Аналоговые эффекты', posters: 'Проекты при поддержке ИРИ'
     } : {
-      skip: 'Skip intro', menu: 'Menu', close: 'Close', prev: 'Previous', next: 'Next',
+      skip: 'Skip intro', close: 'Close', prev: 'Previous', next: 'Next',
       home: 'IRI — home', brand: 'Institute for Internet Development', languages: 'Language',
       effects: 'Analogue effects', posters: 'Projects supported by IRI'
     };
@@ -152,21 +188,13 @@
       <div class="cities wrap mono">${cities}</div>
       <div class="nav-row wrap">
         <a class="small-brand" href="#top" aria-label="${ui.home}">${logo()}</a>
-        <div id="menu-panel" class="menu-panel">
-          <nav id="nav" aria-label="${ui.menu}">${c.nav.map(item => `<a href="#${esc(item.id)}">${esc(item.label)}</a>`).join('')}<a class="partner-nav" href="#partnership">${ru ? 'Партнёрство' : 'Partnership'}</a></nav>
-          <div class="controls mono">
-            <div class="languages" role="group" aria-label="${ui.languages}">
-              <button data-lang="ru" lang="ru" aria-label="Русский" aria-pressed="${ru}">RU</button>
-              <button data-lang="en" lang="en" aria-label="English" aria-pressed="${!ru}">EN</button>
-            </div>
-            <button data-action="effects" class="fx-switch" aria-pressed="true" aria-label="${ui.effects}">VHS <span class="fx-state">ON</span></button>
+        <a class="header-cta" href="#contact">${cta}</a>
+        <div class="controls mono">
+          <div class="languages" role="group" aria-label="${ui.languages}">
+            <button data-lang="ru" lang="ru" aria-label="Русский" aria-pressed="${ru}">RU</button>
+            <button data-lang="en" lang="en" aria-label="English" aria-pressed="${!ru}">EN</button>
           </div>
-        </div>
-        <div class="header-actions">
-          <a class="header-cta" href="#contact">${cta}</a>
-          <button class="menu-toggle" data-action="menu" aria-label="${ui.menu}" aria-controls="menu-panel" aria-expanded="false">
-            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 8h16M4 16h16" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-          </button>
+          <button data-action="effects" class="fx-switch" aria-pressed="true" aria-label="${ui.effects}">VHS <span class="fx-state">ON</span></button>
         </div>
       </div>
     </header>
@@ -246,5 +274,5 @@
     </article>`).join('')}</noscript>`;
   }
 
-  window.IRI_RENDER = {page, esc, atlasGroups, atlasOptions, atlasDetail, projectList, projectRoutes, relatedProjects};
+  window.IRI_RENDER = {page, esc, atlasGroups, atlasDetail, projectList, projectRoutes, linkedProjects, relatedProjects, relatedFrame, interactiveDetail};
 })();

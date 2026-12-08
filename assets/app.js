@@ -9,6 +9,42 @@
   let globe = null, atlasGroup = 'pilot';
   const atlasGroups = window.IRI_RENDER.atlasGroups;
   const atlasSelection = {};
+  let linked = [], frameIndex = 0, finishTyping;
+
+  function typeAtlasFrame(container) {
+    finishTyping?.();
+    finishTyping = effects && !reduce.matches ? window.IRI_REVEALS.typeFrame(container) : null;
+  }
+
+  function showRelatedFrame(index) {
+    frameIndex = (index + linked.length) % linked.length;
+    const project = linked[frameIndex];
+    const frame = $('.related-project-frame');
+    const restoreFocus = frame.contains(document.activeElement);
+    frame.innerHTML = window.IRI_RENDER.relatedFrame(project, atlasSelection[atlasGroup], lang);
+    if (restoreFocus) $('#related-project-link').focus({preventScroll:true});
+    const count = (frameIndex + 1) + ' / ' + linked.length;
+    $('[data-related-count]').textContent = count;
+    $('#atlas-announcement').textContent = project.title + ' · ' + count;
+    typeAtlasFrame(frame);
+  }
+
+  function setRelated(open, focus = true, index = frameIndex) {
+    const drawer = $('#related-drawer');
+    if (!drawer) return;
+    const trigger = $('[data-related-open]');
+    const front = $('.atlas-front');
+    $('#atlas-detail').classList.toggle('drawer-open', open);
+    trigger.setAttribute('aria-expanded', String(open));
+    drawer.inert = !open;
+    front.inert = open;
+    if (open) showRelatedFrame(index);
+    else {
+      typeAtlasFrame(front);
+      $('#atlas-announcement').textContent = front.querySelector('.atlas-context').textContent;
+    }
+    if (focus) (open ? $('[data-related-close]') : trigger).focus({preventScroll:true});
+  }
 
   function syncEffects() {
     const enabled = effects;
@@ -19,6 +55,7 @@
     button.querySelector('.fx-state').textContent = enabled ? 'ON' : 'OFF';
     intro?.refresh();
     reveals?.refresh();
+    if (!enabled || reduce.matches) finishTyping?.();
   }
   function filterMarkets(filter) {
     for (const button of document.querySelectorAll('[data-market-filter]')) {
@@ -35,15 +72,8 @@
     if (!group || !globe) return;
     const places = roadmap[group];
     const place = places.find(item => item.id === id);
-    const chooser = $('#atlas-place');
-    if (chooser.dataset.group !== group) {
-      chooser.innerHTML = window.IRI_RENDER.atlasOptions(places);
-      chooser.dataset.group = group;
-    }
     atlasGroup = group;
     atlasSelection[group] = id;
-    chooser.value = id;
-    $('.atlas-picker').hidden = places.length < 2;
     for (const step of document.querySelectorAll('[data-atlas-step]')) {
       step.disabled = places.length < 2;
     }
@@ -51,8 +81,13 @@
     for (const button of document.querySelectorAll('[data-atlas-group]')) {
       button.setAttribute('aria-pressed', String(button.dataset.atlasGroup === group));
     }
-    const related = group === 'practices' ? '' : window.IRI_RENDER.relatedProjects(data[lang].projects.items, id, lang);
-    $('#atlas-detail').innerHTML = window.IRI_RENDER.atlasDetail(roadmap, group, place) + related;
+    linked = group === 'practices' ? [] : window.IRI_RENDER.linkedProjects(data[lang].projects.items, id);
+    frameIndex = 0;
+    const detail = $('#atlas-detail');
+    detail.classList.remove('drawer-open');
+    detail.innerHTML = window.IRI_RENDER.interactiveDetail(roadmap, group, place, linked, lang);
+    $('#atlas-announcement').textContent = place.market || place.name;
+    typeAtlasFrame(detail.querySelector('.atlas-front'));
     $('#market-globe').setAttribute('aria-label', roadmap.globe.label + ' · ' + (place.city ? place.name + ' · ' + place.city : place.market || place.name));
     globe.select(id, {animate});
   }
@@ -74,7 +109,6 @@
       button.hidden = false;
       button.previousElementSibling.hidden = true;
     }
-    $('#atlas-place').addEventListener('change', event => selectPlace(event.target.value));
     selectPlace(atlasSelection[atlasGroup] || roadmap[atlasGroup][0].id, !restoring);
   }
 
@@ -82,6 +116,7 @@
     const marketFilter = $('[data-market-filter][aria-pressed="true"]')?.dataset.marketFilter ?? 'all';
     const practicesOpen = $('.market-practices')?.open ?? false;
     const hadGlobe = Boolean(globe);
+    const relatedId = $('#atlas-detail')?.classList.contains('drawer-open') ? linked[frameIndex]?.id : null;
     const directoryOpen = hadGlobe && $('.market-directory').open;
     globe?.destroy();
     globe = null;
@@ -95,6 +130,8 @@
     $('meta[name="description"]').content = data[lang].meta.description;
     $('.market-practices').open = practicesOpen;
     mountAtlas(hadGlobe);
+    const retained = linked.findIndex(project => project.id === relatedId);
+    if (relatedId && retained >= 0) setRelated(true, false, retained);
     if (globe) $('.market-directory').open = directoryOpen;
     $('.market-filters').hidden = false;
     filterMarkets(marketFilter);
@@ -166,15 +203,8 @@
   }
 
   function setInterface(visible) {
-    const header = $('.site-header');
     document.body.classList.toggle('intro-interface-hidden', !visible);
-    header.inert = !visible;
-    if (!visible && header.classList.contains('nav-open')) setMenu(false);
-  }
-
-  function setMenu(open) {
-    $('.site-header').classList.toggle('nav-open', open);
-    $('[data-action="menu"]').setAttribute('aria-expanded', String(open));
+    $('.site-header').inert = !visible;
   }
 
   async function copyEmail() {
@@ -200,7 +230,6 @@
     if (el.getAttribute('href') === '#projects' && intro && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) {
       event.preventDefault();
       if (location.hash !== '#projects') history.pushState(null, '', '#projects');
-      setMenu(false);
       intro.goToPosters({behavior:reduce.matches ? 'instant' : 'smooth'});
       return;
     }
@@ -208,15 +237,15 @@
     const destination = atlasLocation(hash);
     if (destination && (globe || el.dataset.projectMarket) && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) {
       event.preventDefault();
+      const sourceProject = data[lang].projects.items.find(project => project.id === opened)?.projectId || opened;
       if (opened) close(false, false);
       if (location.hash !== hash) history.pushState(null, '', hash);
-      setMenu(false);
       const behavior = reduce.matches ? 'instant' : 'smooth';
       if (globe) {
         selectPlace(destination);
-        const linked = $('#atlas-detail .atlas-projects');
-        if (el.dataset.projectMarket && linked) linked.open = true;
-        $('#pilot').focus({preventScroll:true});
+        const index = linked.findIndex(project => project.id === sourceProject);
+        if (el.dataset.projectMarket && index >= 0) setRelated(true, true, index);
+        else $('#pilot').focus({preventScroll:true});
         $('#roadmap').scrollIntoView({behavior});
       } else {
         const target = document.getElementById(hash.slice(1));
@@ -238,14 +267,20 @@
       if (id) { show(id,document.getElementById(openerId),false); returnHash=savedReturn; }
       else requestAnimationFrame(() => {
         scrollTo({top: savedY, behavior: 'instant'});
-        const languageButton = $(`[data-lang="${lang}"]`);
-        const focus = languageButton.getClientRects().length ? languageButton : $('[data-action="menu"]');
-        focus.focus({preventScroll: true});
+        $(`[data-lang="${lang}"]`).focus({preventScroll: true});
       });
       return;
     }
     if (el.dataset.marketFilter) {
       filterMarkets(el.dataset.marketFilter);
+      return;
+    }
+    if (el.hasAttribute('data-related-open') || el.hasAttribute('data-related-close')) {
+      setRelated(el.hasAttribute('data-related-open'));
+      return;
+    }
+    if (el.dataset.relatedStep) {
+      showRelatedFrame(frameIndex + Number(el.dataset.relatedStep));
       return;
     }
     if (globe && el.dataset.atlasGroup) {
@@ -265,7 +300,7 @@
     }
     if (globe && el.dataset.atlasCard) {
       selectPlace(el.dataset.atlasCard);
-      $('#atlas-place').focus({preventScroll:true});
+      $('[data-atlas-group][aria-pressed="true"]').focus({preventScroll:true});
       $('#roadmap').scrollIntoView({behavior: reduce.matches ? 'instant' : 'smooth', block:'start'});
       return;
     }
@@ -275,22 +310,19 @@
     }
     const action=el.dataset.action;
     if (action==='effects') { effects=!effects; syncEffects(); }
-    if (action==='menu') {
-      const open = el.getAttribute('aria-expanded') === 'false';
-      setMenu(open);
-      if (open && event.detail === 0) $('#nav a').focus();
-    }
     if (action==='copy-email') void copyEmail();
     if (action==='close') close();
     if (action==='previous') adjacent(-1);
     if (action==='next') adjacent(1);
-    if (el.getAttribute('href')?.startsWith('#')) setMenu(false);
   });
   document.addEventListener('keydown', event => {
     if (opened && ['ArrowLeft','ArrowRight'].includes(event.key)) { event.preventDefault(); adjacent(event.key==='ArrowRight'?1:-1); }
-    else if (event.key==='Escape' && $('.site-header').classList.contains('nav-open')) {
-      setMenu(false);
-      $('[data-action="menu"]').focus();
+    else if (!opened && event.target.closest('.drawer-open .related-drawer')) {
+      if (event.key === 'Escape') { event.preventDefault(); setRelated(false); }
+      if (linked.length > 1 && ['ArrowLeft','ArrowRight'].includes(event.key)) {
+        event.preventDefault();
+        showRelatedFrame(frameIndex + (event.key === 'ArrowRight' ? 1 : -1));
+      }
     }
   });
   function atlasLocation(hash) {

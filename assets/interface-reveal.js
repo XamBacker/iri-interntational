@@ -38,6 +38,31 @@
     };
   }
 
+  function typeFrame(container) {
+    let start = 0, frame;
+    const lines = [];
+    for (const element of container.querySelectorAll('[data-frame-type]')) {
+      const line = typeLine(element, start);
+      if (line) {
+        lines.push(line);
+        start = line.end - 60;
+      }
+    }
+    const entered = performance.now();
+    function finish() {
+      cancelAnimationFrame(frame);
+      lines.splice(0).forEach(line => line.restore());
+    }
+    function draw(now) {
+      const elapsed = now - entered;
+      if (elapsed >= start + 60) { finish(); return; }
+      lines.forEach(line => line.paint(elapsed));
+      frame = requestAnimationFrame(draw);
+    }
+    frame = requestAnimationFrame(draw);
+    return finish;
+  }
+
   // Each bitmap cell uncovers a short segment of one horizontal display row.
   function pixelCurtain(section) {
     const rect = section.getBoundingClientRect();
@@ -104,7 +129,7 @@
       const pixels = pixelCurtain(section);
       const lines = [];
       let start = 120;
-      for (const element of section.querySelectorAll('[data-type-reveal]')) {
+      for (const element of section.querySelectorAll('[data-type-reveal], .atlas-front [data-frame-type]')) {
         const line = typeLine(element, start);
         if (!line) continue;
         lines.push(line);
@@ -195,5 +220,5 @@
     };
   }
 
-  window.IRI_REVEALS = {mount};
+  window.IRI_REVEALS = {mount, typeFrame};
 })();

@@ -160,7 +160,12 @@ for(const lang of ['ru','en']) {
   for (const canvas of intro.match(/<canvas\b[^>]*>/g) || []) {
     assert.match(canvas,/aria-hidden="true"/,`${lang}: decorative cinema canvas does not duplicate accessible links`);
   }
-  assert.match(html,/<a class="header-cta" href="#contact">/,`${lang}: header takes partners to contact`);
+  const navBar=html.slice(html.indexOf('<div class="nav-row wrap">'),html.indexOf('</header>'));
+  assert.match(navBar,/<a class="header-cta" href="#contact">/,`${lang}: the main bar provides a partnership link`);
+  assert.doesNotMatch(navBar,/href="#(?:projects|pilot|markets)"|data-action="menu"/,`${lang}: section navigation removed from the main bar`);
+  for (const control of ['data-lang="ru"', 'data-lang="en"', 'data-action="effects"']) {
+    assert.ok(navBar.includes(control),`${lang}: main bar retains ${control}`);
+  }
   assert.match(html,/<a class="button primary" href="#contact">/,`${lang}: hero CTA takes partners to contact`);
   const email = context.window.IRI_CONTACT.email;
   assert.ok(html.includes(`href="mailto:${email}?subject=${encodeURIComponent(c.contact.subject)}&amp;body=${encodeURIComponent(c.contact.body)}"`),`${lang}: localised email subject and template`);
@@ -181,29 +186,23 @@ for(const lang of ['ru','en']) {
   assert.deepEqual(buttons.filter(btn=>btn[0].includes('aria-pressed="true"')).map(btn=>btn[1]),['pilot'],`${lang}: pilot is the only initial mode`);
   const globeView=atlas.indexOf('id="market-globe"');
   assert.ok(buttons.length===3 && buttons.every(button=>button.index<globeView),`${lang}: mode switches precede the globe`);
-  const countryLabel=atlas.indexOf('for="atlas-place"');
-  assert.ok(globeView<countryLabel && countryLabel<atlas.indexOf('id="atlas-place"'),`${lang}: the labelled country picker follows the globe`);
+  assert.ok(buttons.every(button=>button[0].includes('aria-controls="atlas-detail"')),`${lang}: mode switches target the current destination card`);
+  assert.doesNotMatch(atlas,/\batlas-(?:place|picker|choose)\b/,`${lang}: the country selector and its label have been removed`);
   assert.doesNotMatch(atlas,/Потяните, чтобы повернуть|Drag to rotate/i,`${lang}: obsolete drag instruction is absent`);
   const pilotIntro=atlas.match(/<p\b([^>]*\bid="atlas-intro"[^>]*)>([\s\S]*?)<\/p>/);
   assert.ok(pilotIntro && !/\bhidden\b/.test(pilotIntro[1]) && pilotIntro[2].includes(render.esc(c.roadmap.intro)),`${lang}: pilot introduction is visible by default`);
   assert.ok(!/<div\b[^>]*\bid="atlas-view"[^>]*\bhidden\b/.test(atlas),`${lang}: default pilot content is visible without JS`);
-  const initialPicker=atlas.match(/<select\b[^>]*id="atlas-place"[^>]*>([\s\S]*?)<\/select>/)?.[1];
-  assert.equal(initialPicker,render.atlasOptions([pilot]),`${lang}: globe is initially configured for Abkhazia`);
   for (const start of sections.slice(1)) {
     const block = html.slice(start,html.indexOf('</section>',start));
     assert.match(block,/^<section\b[^>]*\bdata-interface-reveal\b/,`${lang}: section participates in the retro reveal`);
     assert.match(block,/<[hp][^>]*\bdata-type-reveal\b/,`${lang}: section includes readable text for the typewriter`);
   }
   assert.match(atlas,/<canvas\b[^>]*\bid="market-globe"/,`${lang}: market section contains globe`);
-  assert.match(atlas,/<select\b[^>]*\bid="atlas-place"/,`${lang}: keyboard-accessible country selection`);
   assert.ok(atlas.includes('id="atlas-detail"'),`${lang}: country description panel`);
   for(const group of ['markets','practices']) {
     assert.ok(atlas.includes(`data-atlas-group="${group}"`),`${lang}: selectable ${group} layer`);
-    const picker=render.atlasOptions(c.roadmap[group]);
     for(const item of c.roadmap[group]) {
-      const destination=group==='markets'?item.name:item.market;
       const detail=render.atlasDetail(c.roadmap,group,item);
-      assert.ok(picker.includes(`<option value="${item.id}">${render.esc(destination)}</option>`),`${lang}: country name for ${item.id}`);
       assert.ok(detail.includes(render.esc(item.text)),`${lang}: selected description for ${item.id}`);
       if(group==='practices') assert.ok(detail.includes(render.esc(item.name)),`${lang}: selected institute name for ${item.id}`);
       const fallbackId=(group==='markets'?'market-':'practice-')+item.id;
@@ -213,7 +212,7 @@ for(const lang of ['ru','en']) {
   }
   const navigation=Array.from(atlas.matchAll(/<button\b[^>]*\bdata-atlas-(step="[^"]+"|reset)(?=[\s>])[^>]*>/g));
   assert.deepEqual(navigation.map(button=>button[1]),['step="-1"','reset','step="1"'],`${lang}: recenter control sits between the navigation arrows`);
-  assert.ok(globeView<navigation[0].index && navigation.at(-1).index<countryLabel,`${lang}: map controls sit between the globe and the country picker`);
+  assert.ok(globeView<navigation[0].index,`${lang}: map controls follow the globe`);
   for (const market of c.roadmap.markets) {
     assert.ok(market.regions.every(region=>region in c.roadmap.regions),`${lang}: known regions for ${market.id}`);
     assert.ok(ids.includes(`market-${market.id}`),`${lang}: card for ${market.id}`);
@@ -224,11 +223,26 @@ for(const lang of ['ru','en']) {
   assert.ok(fallback,`${lang}: project cards are available without JavaScript`);
   const destinations=new Map([...c.roadmap.pilot,...c.roadmap.markets].map(place=>[place.id,place]));
   const cards=c.projects.items.filter(p=>!p.projectId || p.projectId===p.id);
-  for(const market of destinations.keys()) {
+  for(const [market,place] of destinations) {
     const related=render.relatedProjects(c.projects.items,market,lang);
     const linked=Array.from(related.matchAll(/href="#project-([^"]+)"/g),m=>m[1]).sort();
     const expected=Array.from(cards.filter(p=>p.routes.some(r=>r.market===market)),p=>p.id).sort();
-    assert.deepEqual(linked,expected,`${lang}/${market}: globe links back to each relevant project once`);
+    assert.deepEqual(linked,expected,`${lang}/${market}: static list links to each relevant project once`);
+    const slides=render.linkedProjects(c.projects.items,market);
+    assert.deepEqual(Array.from(slides,p=>p.id).sort(),expected,`${lang}/${market}: carousel uses the same market-specific selection`);
+    const group=market===pilot.id?'pilot':'markets';
+    const drawer=render.interactiveDetail(c.roadmap,group,place,slides,lang);
+    assert.match(drawer,/<button\b(?=[^>]*\bdata-related-open\b)(?=[^>]*aria-expanded="false")(?=[^>]*aria-controls="related-drawer")[^>]*>/);
+    assert.match(drawer,/<div\b(?=[^>]*id="related-drawer")(?=[^>]*\binert\b)[^>]*>/,`${lang}/${market}: a closed drawer stays out of the focus order`);
+    assert.match(drawer,/<button\b[^>]*\bdata-related-close\b[^>]*>/);
+    const steps=Array.from(drawer.matchAll(/\bdata-related-step="(-?1)"/g),m=>m[1]);
+    assert.deepEqual(steps,slides.length>1?['-1','1']:[],`${lang}/${market}: paging only when there are multiple projects`);
+    for (const project of slides) {
+      const frame=render.relatedFrame(project,market,lang);
+      const route=project.routes.find(item=>item.market===market);
+      assert.ok(frame.includes(project.thumb) && frame.includes(`href="#project-${project.id}"`),`${lang}/${project.id}: slide shows a poster and links to the full card`);
+      assert.ok(frame.includes(render.esc(route.kind)) && frame.includes(render.esc(route.reason)),`${lang}/${project.id}: slide explains distribution for ${market}`);
+    }
   }
   for(const [,tag] of html.matchAll(/<(img\b[^>]+)>/g)) assert.match(tag,/\balt="/,`${lang}: image alternative text present`);
   for(const p of c.projects.items) {
@@ -539,8 +553,8 @@ for(const source of ['geometry.js','world.js','globe.js','intro-geometry.js','in
 }
 assert.ok(index.includes(`<div id="app">${render.page('ru')}</div>`),'Rebuild index.html after changing content/render');
 assert.match(index,/<html lang="ru">/);
-assert.match(index,/<noscript>[\s\S]*\.controls,\.menu-toggle\{display:none\}[\s\S]*\.menu-panel,nav\{display:flex/,'No-JS navigation and controls');
 const noScript=index.match(/<noscript>\s*<style>([\s\S]*?)<\/style>\s*<\/noscript>/)?.[1]||'';
+assert.match(noScript,/\.controls\s*\{\s*display\s*:\s*none\b/,'No-JS hides the unavailable language and VHS controls');
 assert.ok(!/[^{}]*\.(?:intro-posters|scene-poster|intro-copy)\b[^{}]*\{[^}]*display\s*:\s*none/.test(noScript),'No-JS hero copy and image links remain visible');
 const firstPaintScript=index.match(/<head>[\s\S]*?<script>([\s\S]*?)<\/script>/)?.[1];
 assert.ok(firstPaintScript,'The intro first-paint bootstrap is in the head');
@@ -651,7 +665,7 @@ assert.ok(/@media\s*\(prefers-reduced-motion:\s*reduce\)/.test(css),'Reduced mot
 assert.doesNotMatch(index+css+app,/#scene-hint|#timecode/,'Obsolete scene hints remain absent');
 const totalBytes=Array.from(files).reduce((sum,file)=>sum+fs.statSync(path.join(root,file)).size,0);
 console.log(`PASS: RU/EN markup, anchors, ${posterIds.length} posters/${posterIds.length*2} WebP assets, dimensions, ${poseSamples} animation poses, and desktop/mobile layouts at 10 sizes (including 375/390px and landscape).`);
-console.log(`PASS: ${originals.length} distinct bilingual project cards with matching markets, distribution formats and evidence status.`);
+console.log(`PASS: ${originals.length} bilingual project cards and market-specific project carousels with matching distribution formats and evidence status.`);
 console.log(`PASS: current static build and local runtime assets (${(totalBytes/1024/1024).toFixed(2)} MiB).`);
 console.log('PASS: exact wall projection from distinct depths, perspective scaling and visible gaps across ten viewports.');
 console.log('PASS: Moscow approach, moving wordmark and wall handoffs, continuous zoom and first scroll frame at ten viewport sizes.');

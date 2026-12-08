@@ -75,8 +75,7 @@ fs.writeFileSync(path.join(root, 'index.html'), `<!doctype html>
 <body class="quiet">
   <div id="app">${page('ru')}</div>
   <noscript><style>
-    .controls,.menu-toggle{display:none}
-    .menu-panel,nav{display:flex;flex-wrap:wrap}
+    .controls{display:none}
     .site-header{position:relative}
     html{scroll-padding-top:20px}
   </style></noscript>

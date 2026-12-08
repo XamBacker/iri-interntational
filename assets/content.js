@@ -6,20 +6,6 @@ window.IRI_CONTENT = {
       "title": "Российский цифровой контент на зарубежных рынках",
       "lead": "АНО «Институт развития интернета» поддерживает создание российских сериалов, фильмов, анимации, игр и проектов в новых медиа. Задача международного направления — представить эти проекты зарубежной аудитории в сотрудничестве с местными площадками и партнёрами."
     },
-    "nav": [
-      {
-        "id": "projects",
-        "label": "Проекты"
-      },
-      {
-        "id": "pilot",
-        "label": "Пилот"
-      },
-      {
-        "id": "markets",
-        "label": "Рынки"
-      }
-    ],
     "cities": [
       {
         "name": "Москва",
@@ -549,7 +535,6 @@ window.IRI_CONTENT = {
         "marketsTitle": "Все карточки рынков",
         "practices": "Институты",
         "marketDetail": "Возможный первый шаг",
-        "choose": "Выбрать на карте",
         "previous": "Предыдущее направление",
         "next": "Следующее направление",
         "reset": "Вернуться к выбранному направлению"
@@ -649,20 +634,6 @@ window.IRI_CONTENT = {
       "title": "Russian digital content in international markets",
       "lead": "The Institute for Internet Development (IRI) supports the creation of Russian series, films, animation, games and new media projects. Its international programme aims to bring these projects to audiences abroad by working with local platforms and partners."
     },
-    "nav": [
-      {
-        "id": "projects",
-        "label": "Projects"
-      },
-      {
-        "id": "pilot",
-        "label": "Pilot"
-      },
-      {
-        "id": "markets",
-        "label": "Markets"
-      }
-    ],
     "cities": [
       {
         "name": "Moscow",
@@ -1192,7 +1163,6 @@ window.IRI_CONTENT = {
         "marketsTitle": "All market profiles",
         "practices": "Institutions",
         "marketDetail": "Possible first step",
-        "choose": "Select on the map",
         "previous": "Previous location",
         "next": "Next location",
         "reset": "Return to the selected location"
