@@ -88,17 +88,25 @@
   function interactiveDetail(roadmap, group, place, linked, lang) {
     const front = `<div class="atlas-region atlas-track-card atlas-front">${atlasDetail(roadmap, group, place, lang)}</div>`;
     if (!linked.length) return front;
-    return `${front}<div class="atlas-projects-tracker">${linked.map(project => relatedFrame(project, place.id, lang)).join('')}</div>`;
+    const more = linked.length > 4
+      ? `<a class="atlas-more atlas-track-card" href="${regionHref(place, lang)}" aria-label="${lang === 'ru' ? 'Все проекты региона' : 'All projects in this region'}">…</a>`
+      : '';
+    return `${front}${more}<div class="atlas-projects-tracker">${linked.map(project => relatedFrame(project, place.id, lang)).join('')}</div>`;
   }
 
   function regionNav(fragment, lang) {
     const ru = lang === 'ru';
     return `<nav class="region-nav" aria-label="${ru ? 'Навигация' : 'Navigation'}">
-        <a class="region-back" href="../index.html?lang=${lang}#${esc(fragment)}">${arrow('←')} ${ru ? 'К глобусу' : 'Back to the globe'}</a>
+        <a class="region-back" href="../index.html?lang=${lang}#${esc(fragment)}">${arrow('←')} ${ru ? 'Назад' : 'Back'}</a>
         <div class="region-languages" role="group" aria-label="${ru ? 'Язык' : 'Language'}">
           ${['ru', 'en'].map(code => `<a href="?lang=${code}" lang="${code}" hreflang="${code}" aria-label="${code === 'ru' ? 'Русский' : 'English'}"${code === lang ? ' aria-current="page"' : ''}>${code.toUpperCase()}</a>`).join(' ')}
         </div>
       </nav>`;
+  }
+
+  function regionMap(group, place, lang) {
+    const label = (lang === 'ru' ? 'Карта · ' : 'Map · ') + regionName(group, place);
+    return `<figure class="region-map-figure">${window.IRI_REGION_MAP.render(place.id, label)}</figure>`;
   }
 
   function regionPage(roadmap, group, place, items, lang) {
@@ -108,9 +116,12 @@
     return `<main class="region-profile wrap">
       ${regionNav(fragment, lang)}
       <header class="region-heading">
-        <p class="atlas-context mono">${esc(regionContext(roadmap, group, place))}</p>
-        <h1>${esc(regionName(group, place))}</h1>
-        <p class="region-description">${esc(place.text)}</p>
+        <div class="region-copy">
+          <p class="atlas-context mono">${esc(regionContext(roadmap, group, place))}</p>
+          <h1>${esc(regionName(group, place))}</h1>
+          <p class="region-description">${esc(place.text)}</p>
+        </div>
+        ${regionMap(group, place, lang)}
       </header>
       ${linked.length ? `<section class="region-projects" aria-labelledby="region-projects-title">
         <h2 id="region-projects-title">${projectLabels[lang].related}</h2>
@@ -191,9 +202,6 @@
     };
     const cta = esc(contact.cta);
     const partnership = `partnership.html?lang=${lang}`;
-    const cities = c.cities.map((city, index) => `<a href="#${city.place ? `market-${esc(city.place)}` : esc(city.target)}" title="${esc(city.status)}">
-      ${arrow(index < 2 ? '✳' : '+')} ${esc(city.name)}<span class="sr-only"> · ${esc(city.status)}</span>
-    </a>`).join('');
     const posters = c.projects.items.map((item, index) => `
       <a class="scene-poster" id="scene-${item.id}" href="#project-${item.id}" data-project="${item.id}" aria-haspopup="dialog"
         aria-label="${esc(item.title)}" title="${esc(item.title)}"><img src="${item.thumb}" data-full="${esc(item.image)}" alt=""
@@ -201,7 +209,6 @@
 
     return `<a href="#roadmap" class="skip">${ui.skip}</a>
     <header class="site-header">
-      <div class="cities wrap mono">${cities}</div>
       <div class="nav-row wrap">
         <a class="small-brand" href="#top" aria-label="${ui.home}">${logo()}</a>
         <a class="header-cta" href="${partnership}">${cta}</a>
@@ -270,5 +277,5 @@
     </article>`).join('')}</noscript>`;
   }
 
-  window.IRI_RENDER = {page, cookieChoices, esc, atlasGroups, atlasDetail, regionName, regionNav, regionPage, projectList, projectRoutes, linkedProjects, relatedProjects, relatedFrame, interactiveDetail};
+  window.IRI_RENDER = {page, cookieChoices, esc, atlasGroups, atlasDetail, regionName, regionNav, regionMap, regionPage, projectList, projectRoutes, linkedProjects, relatedProjects, relatedFrame, interactiveDetail};
 })();

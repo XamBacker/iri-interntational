@@ -26,19 +26,11 @@
   border-bottom: 1px solid var(--terminal-line);
 }
 
-.institute-title, .institute-landmark {
+.institute-title {
   min-inline-size: 0;
   container-type: inline-size;
-}
-
-.institute-title {
   display: grid;
   gap: clamp(8px, 1.5vw, 18px);
-}
-
-.institute-landmark figcaption {
-  font-size: .85em;
-  color: var(--terminal-muted);
 }
 
 .institute-name {
@@ -46,7 +38,7 @@
   overflow-wrap: anywhere;
 }
 
-.institute-wordmark, .institute-drawing {
+.institute-wordmark {
   max-inline-size: 100%;
   margin: 0;
   border: 0;
@@ -56,9 +48,6 @@
   letter-spacing: 0;
   white-space: pre;
   user-select: none;
-}
-
-.institute-wordmark {
   display: grid;
   justify-content: start;
   padding: 0 .7ch .55em 0;
@@ -70,21 +59,6 @@
 }
 
 .institute-wordmark > span { grid-area: 1 / 1; }
-
-.institute-landmark {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  text-align: center;
-}
-
-.institute-drawing {
-  color: #a4be78;
-  font-size: min(13px, calc(89vw / var(--ascii-columns, 52)));
-  font-size: min(13px, calc(155cqi / var(--ascii-columns, 52)));
-  font-weight: 500;
-  line-height: .94;
-}
 
 .institute-content {
   display: grid;
@@ -160,14 +134,10 @@
 
   .institute-hero, .institute-content { grid-template-columns: minmax(0, 1fr); }
 
-  .institute-landmark {
-    inline-size: min(100%, 20rem);
-    justify-self: center;
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .institute-page:not(.quiet) .institute-drawing {
+  .institute-page:not(.quiet) .institute-hero .region-map {
     animation: institute-draw 670ms steps(15, end) both;
   }
 

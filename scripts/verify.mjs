@@ -13,7 +13,7 @@ const context=vm.createContext({window:{}});
 for(const file of ['content.js','geometry.js','intro-geometry.js','world.js','globe.js','render.js','terminal-art.js','partnership.js']) {
   vm.runInContext(read('assets/'+file),context,{filename:file});
 }
-for (const file of ['assets/site-map.js', 'assets/institutes.js', 'assets/institute-art.js', 'scripts/institute-page.js']) {
+for (const file of ['assets/site-map.js', 'assets/institutes.js', 'assets/institute-art.js', 'scripts/region-map.js', 'scripts/institute-page.js']) {
   vm.runInContext(read(file), context, {filename: file});
 }
 for (const script of ['app.js','consent.js','intro.js','interface-reveal.js','region.js']) {
@@ -166,6 +166,7 @@ for(const lang of ['ru','en']) {
   const navBar=html.slice(html.indexOf('<div class="nav-row wrap">'),html.indexOf('</header>'));
   const partnershipLink = `href="partnership.html?lang=${lang}"`;
   assert.ok(navBar.includes(`<a class="header-cta" ${partnershipLink}>`),`${lang}: the main bar opens the partnership terminal`);
+  assert.doesNotMatch(html, /class="cities\b/, `${lang}: the cities strip is removed`);
   assert.doesNotMatch(navBar,/href="#(?:projects|pilot|markets)"|data-action="menu"/,`${lang}: section navigation removed from the main bar`);
   for (const control of ['data-lang="ru"', 'data-lang="en"', 'data-action="effects"']) {
     assert.ok(navBar.includes(control),`${lang}: main bar retains ${control}`);
@@ -178,7 +179,9 @@ for(const lang of ['ru','en']) {
   assert.equal(html.split(partnershipLink).length - 1, 3,`${lang}: all partnership links open the terminal in the current language`);
   const atlas=html.slice(sections[1],sections[2]);
   const siteMap=html.slice(sections[2],html.indexOf('</main>',sections[2]));
-  assert.match(siteMap,/<nav id="site-map"[\s\S]*?<ul[\s\S]*?<details>[\s\S]*?<ul/, `${lang}: expandable hierarchical navigation`);
+  assert.match(siteMap,/<nav id="site-map"[^>]+aria-label="[^"]+"[\s\S]*?<details class="site-map-column"[\s\S]*?<ul class="site-map-projects"[\s\S]*?<details class="site-map-column"[\s\S]*?<ul class="site-map-regions"[\s\S]*?<ul class="site-map-structure"/,
+    `${lang}: navigation has three columns and two expandable lists`);
+  assert.equal((siteMap.match(/<h2\b/g) || []).length, 1, `${lang}: only Structure has a heading`);
   assert.doesNotMatch(html, /class="(?:market-directory|market-practices|next-stage|contact-copy)|id="atlas-intro"/, `${lang}: only the site map follows the globe`);
   assert.ok(atlas.includes('id="pilot"'),`${lang}: previous pilot links target the globe`);
   assert.doesNotMatch(atlas, /id="roadmap-title"|География международной работы ИРИ|IRI’s international work/);
@@ -239,6 +242,9 @@ for(const lang of ['ru','en']) {
     assert.deepEqual(Array.from(projects,p=>p.id).sort(),expected,`${lang}/${market}: interactive cards use the same market-specific selection`);
     const group=market===pilot.id?'pilot':'markets';
     const panel=render.interactiveDetail(c.roadmap,group,place,projects,lang);
+    const moreLink = panel.match(/<a class="atlas-more atlas-track-card" href="([^"]+)" aria-label="[^"]+">…<\/a>/);
+    assert.equal(moreLink?.[1], projects.length > 4 ? `regions/${market}.html?lang=${lang}` : undefined,
+      `${lang}/${market}: a thin ellipsis opens the full list if there are more than four projects`);
     assert.ok(panel.includes(render.atlasDetail(c.roadmap,group,place,lang)),`${lang}/${market}: the region description accompanies its projects`);
     assert.doesNotMatch(panel,/\s(?:inert|hidden)(?:\s|>)|related-drawer|data-related-(?:open|step)/,`${lang}/${market}: no extra action is needed to read the cards`);
     assert.equal((panel.match(/class="atlas-project-frame atlas-track-card"/g)||[]).length,expected.length,`${lang}/${market}: one independently tracked card per project`);
@@ -274,6 +280,8 @@ for(const lang of ['ru','en']) {
       const fragment = group === 'pilot' ? 'pilot' : (group === 'markets' ? 'market-' : 'practice-') + place.id;
       assert.ok(profile.includes(`href="../index.html?lang=${lang}#${fragment}"`) && ids.includes(fragment),
         `${label}: return link selects the same location on the globe`);
+      assert.match(profile, /class="region-back"[^>]+><span aria-hidden="true">←<\/span> (?:Назад|Back)<\/a>/, `${label}: concise Back label`);
+      assert.match(profile, /<figure class="region-map-figure">\s*<svg\b[^>]*\bclass="region-map"[^>]*>[\s\S]*?<path\b/, `${label}: a flat map is in the profile header`);
       if (group === 'practices') {
         const {sources} = context.window.IRI_INSTITUTES[place.id];
         const profileData = context.window.IRI_INSTITUTES[place.id][lang];
@@ -282,10 +290,9 @@ for(const lang of ['ru','en']) {
         const sitemapAt = profile.indexOf('<nav id="site-map"');
         assert.ok(sourcesAt > 0 && sitemapAt > sourcesAt, `${label}: the shared site map follows the sources footer`);
         assert.match(profile, /<details class="institute-sources" id="institute-sources">/, `${label}: sources expand on demand`);
-        assert.doesNotMatch(profile, /terminal-earth/, `${label}: the landmark replaces the Earth`);
-        assert.ok(profile.includes(render.esc(art.title)) && profile.includes(render.esc(art.figure)) &&
-          profile.includes(render.esc(art.label[lang])), `${label}: ASCII title, landmark and visible label`);
-        for (const drawing of [art.title, art.outline, art.figure]) assert.match(drawing, /^[ -~\n]+$/);
+        assert.doesNotMatch(profile, /terminal-earth|institute-drawing|institute-landmark/, `${label}: the flat map replaces standalone illustrations`);
+        assert.ok(profile.includes(render.esc(art.title)), `${label}: ASCII title stays in the terminal`);
+        for (const drawing of [art.title, art.outline]) assert.match(drawing, /^[ -~\n]+$/);
         assert.equal(profileData.sections.length, 5, `${label}: all five parts of the supplied profile`);
         const refs = new Set(Array.from(profile.matchAll(/data-institute-note\s+href="#source-(\d+)"/g), match => Number(match[1])));
         assert.deepEqual([...refs].sort((a,b) => a-b), Array.from(sources, (_, i) => i + 1), `${label}: every source is cited`);

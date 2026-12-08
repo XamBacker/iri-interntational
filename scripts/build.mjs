@@ -6,8 +6,8 @@ import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const context = vm.createContext({window: {}});
-for (const file of ['assets/content.js', 'assets/site-map.js', 'assets/render.js', 'assets/terminal-art.js',
-  'assets/partnership.js', 'assets/institutes.js', 'assets/institute-art.js', 'scripts/institute-page.js']) {
+for (const file of ['assets/content.js', 'assets/world.js', 'assets/site-map.js', 'assets/render.js', 'assets/terminal-art.js',
+  'assets/partnership.js', 'assets/institutes.js', 'assets/institute-art.js', 'scripts/region-map.js', 'scripts/institute-page.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, {filename: file});
 }
 const {IRI_CONTENT, IRI_RENDER} = context.window;
@@ -105,8 +105,8 @@ fs.writeFileSync(path.join(root, 'partnership.html'), `<!doctype html>
 </html>
 `);
 const regionScripts = scriptsFor(['interface-reveal.js', 'region.js'], '../');
-const regionStyles = stylesFor(['reveal.css'], '../');
-const instituteStyles = stylesFor(['partnership.css', 'institute.css', 'site-map.css'], '../');
+const regionStyles = stylesFor(['reveal.css', 'region-map.css'], '../');
+const instituteStyles = stylesFor(['partnership.css', 'institute.css', 'region-map.css', 'site-map.css'], '../');
 const regionDir = path.join(root, 'regions');
 fs.mkdirSync(regionDir, {recursive: true});
 for (const group of IRI_RENDER.atlasGroups) {

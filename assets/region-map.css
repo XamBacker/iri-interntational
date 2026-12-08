@@ -1,0 +1,27 @@
+.region-map-figure {
+  width: min(100%, 28rem);
+  min-width: 0;
+  margin: 0;
+  justify-self: center;
+}
+
+.region-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--g, #d0f254);
+}
+
+.region-map-outline, .region-map-pin circle {
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.region-map-outline { stroke-opacity: .83; }
+.region-map-local .region-map-outline { stroke-opacity: .64; }
+.region-map-stripe { fill: none; stroke: currentColor; stroke-opacity: .48; stroke-width: 1; }
+.region-map-dot { fill: currentColor; opacity: .58; }
+.region-map-pin circle:first-child { fill: none; }
+.region-map-pin .region-map-dot { opacity: 1; }

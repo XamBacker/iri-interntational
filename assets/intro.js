@@ -55,7 +55,7 @@
     return {pattern:ctx.createPattern(texture, 'repeat'), width:texture.width, height:texture.height};
   }
 
-  function mount(section, {reducedMotion, onInterfaceChange, effectsEnabled = () => true}) {
+  function mount(section, {reducedMotion, effectsEnabled = () => true}) {
     const stage = section.querySelector('.intro-stage');
     const grid = section.querySelector('.intro-grid');
     const field = section.querySelector('.intro-posters');
@@ -83,7 +83,7 @@
     const typers = [...copy.querySelectorAll('[data-intro-type]')].map(createTyper);
     const totalChars = typers.reduce((sum, part) => sum + part.length, 0);
     const extras = [...copy.children].filter(child => !child.hasAttribute('data-intro-type'));
-    let view, textures, dpr, progress, lastInterface, staticMode;
+    let view, textures, dpr, progress, staticMode;
     let openingElapsed = 0, previousOpeningTick;
     let openingDone = !globeCtx || !window.IRI_GLOBE?.drawIntro || !window.IRI_WORLD ||
       Boolean(location.hash && location.hash !== '#top');
@@ -94,11 +94,6 @@
     const seenLinks = [];
     const seenExtras = [];
 
-    function interfaceState(visible) {
-      if (visible === lastInterface) return;
-      lastInterface = visible;
-      onInterfaceChange(visible);
-    }
     function exposeLink(i, exposed) {
       if (seenLinks[i] === exposed) return;
       seenLinks[i] = exposed;
@@ -125,7 +120,7 @@
       if (nextStatic !== staticMode) {
         staticMode = nextStatic;
         section.classList.toggle('intro-static', staticMode);
-        if (staticMode) {openingDone = true; releaseGlobe(); resetStaticStyles(); interfaceState(true);}
+        if (staticMode) {openingDone = true; releaseGlobe(); resetStaticStyles();}
         seenExtras.length = 0; previousPose = ''; lastPixelFrame = ''; currentZoomControls = undefined;
       }
       if (staticMode) return;
@@ -304,7 +299,6 @@
       if (progress !== undefined && Math.abs(next - progress) > .00001) typingDirection = Math.sign(next-progress);
       progress = next;
       const scrollFrame = geometry.frame(view, progress);
-      interfaceState(scrollFrame.interfaceVisible);
       let frame = scrollFrame, poseProgress = progress;
       if (!openingDone) {
         const delta = Math.max(0, now - (previousOpeningTick ?? now));

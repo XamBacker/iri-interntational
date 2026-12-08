@@ -1,14 +1,14 @@
 (() => {
   const labels = {
     ru: {
-      title: 'Карта сайта', home: 'Главная', projects: 'Проекты', gallery: 'Открыть галерею',
-      globe: 'Геоид', pilot: 'Пилот', markets: 'Рынки', practices: 'Институции',
-      onGlobe: 'Показать на геоиде', partnership: 'Обсудить партнёрство', cookies: 'Настройки cookies'
+      title: 'Карта сайта', projects: 'Проекты', gallery: 'Открыть галерею', regions: 'Регионы',
+      structure: 'Структура', home: 'Главная', partnership: 'Обсудить партнёрство', map: 'Карта',
+      cookies: 'Настройки кукис'
     },
     en: {
-      title: 'Site map', home: 'Home', projects: 'Projects', gallery: 'Open gallery',
-      globe: 'Globe', pilot: 'Pilot', markets: 'Markets', practices: 'Institutions',
-      onGlobe: 'Show on the globe', partnership: 'Discuss a partnership', cookies: 'Cookie preferences'
+      title: 'Site map', projects: 'Projects', gallery: 'Open gallery', regions: 'Regions',
+      structure: 'Structure', home: 'Home', partnership: 'Discuss a partnership', map: 'Map',
+      cookies: 'Cookie preferences'
     }
   };
 
@@ -21,17 +21,17 @@
     const section = fragment => index + '#' + fragment;
     const anchor = id => id && !nested ? ` id="${esc(id)}"` : '';
     const link = (label, href, attributes = '') =>
-      `<a class="site-tree-link" href="${esc(href)}"${attributes}>${esc(label)}</a>`;
+      `<a class="site-map-link" href="${esc(href)}"${attributes}>${esc(label)}</a>`;
     const leaf = (label, href, id) => `<li${anchor(id)}>${link(label, href)}</li>`;
-    const branch = (label, children, id) => `<li${anchor(id)}><details>
-      <summary><span class="site-tree-toggle" aria-hidden="true"></span>${esc(label)}</summary>
-      <ul role="list">${children.join('')}</ul>
-    </details></li>`;
-    const region = (place, label, fragment) => {
+    const disclosure = (label, children, listClass) => `<details class="site-map-column">
+      <summary class="site-map-label">${esc(label)}<span class="site-map-toggle" aria-hidden="true"></span></summary>
+      <ul class="${listClass}" role="list">${children.join('')}</ul>
+    </details>`;
+    const region = (place, label, fragment, alias) => {
       const directory = nested ? '' : 'regions/';
       const href = `${directory}${encodeURIComponent(place.id)}.html?lang=${lang}`;
       const active = place.id === current ? ' aria-current="page"' : '';
-      return `<li${anchor(fragment)}>${link(label, href, active)}</li>`;
+      return `<li${anchor(fragment)}>${link(label, href, anchor(alias) + active)}</li>`;
     };
     const gallery = [
       leaf(ui.gallery, section('projects')),
@@ -40,35 +40,25 @@
         return `<li>${link(project.title, section('project-' + project.id), attrs)}</li>`;
       })
     ];
-    const markets = [
-      leaf(ui.onGlobe, section('markets')),
-      ...roadmap.markets.map(place => region(place, place.name, 'market-' + place.id))
+    const regions = [
+      ...roadmap.pilot.map(place => region(place, [place.name, place.city].filter(Boolean).join(' · '))),
+      ...roadmap.markets.map((place, position) => region(place, place.name, 'market-' + place.id, position === 0 && 'markets')),
+      ...roadmap.practices.map((place, position) =>
+        region(place, `${place.name} · ${place.market}`, 'practice-' + place.id, position === 0 && 'practices'))
     ];
-    const practices = [
-      leaf(ui.onGlobe, section('practices')),
-      ...roadmap.practices.map(place => region(place, `${place.name} · ${place.market}`, 'practice-' + place.id))
-    ];
-    return `<nav id="site-map" class="site-map wrap" aria-labelledby="site-map-heading">
-      <h2 id="site-map-heading"><span${anchor('model')}>${esc(ui.title)}</span></h2>
-      <ul class="site-tree" role="list">
-        <li>${link(ui.home, section('top'))}
-          <ul role="list">
-            ${branch(ui.projects, gallery)}
-            <li>${link(ui.globe, section('roadmap'))}
-              <ul role="list">
-                <li>${link(ui.pilot, section('pilot'))}
-                  <ul role="list">${roadmap.pilot.map(place => region(place, [place.name, place.city].filter(Boolean).join(' · '))).join('')}</ul>
-                </li>
-                ${branch(ui.markets, markets, 'markets')}
-                ${branch(ui.practices, practices, 'practices')}
-              </ul>
-            </li>
-            <li${anchor('contact')}>${link(ui.partnership, partnership, anchor('partnership'))}</li>
-            <li><button type="button" class="site-tree-link site-tree-cookie" data-action="cookie-settings"
-              aria-haspopup="dialog" hidden>${esc(ui.cookies)}</button></li>
-          </ul>
-        </li>
-      </ul>
+    return `<nav id="site-map" class="site-map wrap" aria-label="${esc(ui.title)}">
+      ${disclosure(ui.projects, gallery, 'site-map-projects')}
+      ${disclosure(ui.regions, regions, 'site-map-regions')}
+      <div class="site-map-column"${anchor('model')}>
+        <h2 class="site-map-label">${esc(ui.structure)}</h2>
+        <ul class="site-map-structure" role="list">
+          ${leaf(ui.home, section('top'))}
+          <li${anchor('contact')}>${link(ui.partnership, partnership, anchor('partnership'))}</li>
+          ${leaf(ui.map, section('roadmap'))}
+          <li><button type="button" class="site-map-link site-map-cookie" data-action="cookie-settings"
+            aria-haspopup="dialog" hidden>${esc(ui.cookies)}</button></li>
+        </ul>
+      </div>
     </nav>`;
   }
 

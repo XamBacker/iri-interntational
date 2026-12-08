@@ -453,6 +453,11 @@
     let inView = false, disposed = false, width = 0, height = 0, density = 1;
     let maskSize = 0, maskImage, normals, surfaceIds;
     const globeSize = () => Math.min(width, height) * globeRadiusFraction;
+    function visibleRadius() {
+      const size = Math.min(width, height);
+      // Map the existing inspection range to the viewport, leaving room for rim ticks.
+      return Math.max(0, Math.min(size * (.29 + (scale - transitScale) * .17), size * .5 - 7));
+    }
 
     function zoomFor(place) {
       if (!inspectionScales.has(place.id)) inspectionScales.set(place.id, inspectionScale(place));
@@ -531,7 +536,8 @@
     function draw() {
       if (!width || !height || !selected) return;
       if (!atlas) updateHighlight();
-      const radius = globeSize() * scale, cx = width / 2, cy = height / 2;
+      const radius = visibleRadius(), cx = width / 2, cy = height / 2;
+      if (!radius) return;
       const axes = cameraAxes(...world), [, , cl, sl] = axes;
       ctx.setTransform(density, 0, 0, density, 0, 0);
       ctx.clearRect(0, 0, width, height);
@@ -742,7 +748,7 @@
     }
     function pick(x, y) {
       if (!atlas) return;
-      const r = globeSize() * scale, nx = (x - width / 2) / r, ny = (height / 2 - y) / r;
+      const r = visibleRadius(), nx = (x - width / 2) / r, ny = (height / 2 - y) / r;
       if (nx * nx + ny * ny >= 1) return;
       const nz = Math.sqrt(1 - nx * nx - ny * ny);
       const axes = cameraAxes(...world), cl = axes[2], sl = axes[3];
@@ -767,7 +773,7 @@
     function down(event) {
       if (!event.isPrimary || event.button !== 0 || pointer) return;
       const [x, y] = local(event);
-      if (Math.hypot(x - width / 2, y - height / 2) > globeSize() * scale) return;
+      if (Math.hypot(x - width / 2, y - height / 2) > visibleRadius()) return;
       stop();
       pointer = {id: event.pointerId, x, y, world: world.slice(), dragged: false};
       canvas.setPointerCapture(event.pointerId);
@@ -777,7 +783,7 @@
       const [x, y] = local(event), dx = x - pointer.x, dy = y - pointer.y;
       if (!pointer.dragged && Math.hypot(dx, dy) < 5) return;
       pointer.dragged = true; flight = null;
-      const degreesPerPixel = 60 / (globeSize() * scale);
+      const degreesPerPixel = 60 / visibleRadius();
       world = [wrap(pointer.world[0] - dx * degreesPerPixel), clamp(pointer.world[1] + dy * degreesPerPixel, -88, 88)];
       requestDraw();
     }

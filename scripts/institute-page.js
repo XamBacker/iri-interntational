@@ -1,5 +1,5 @@
 (() => {
-  const {esc, regionNav} = window.IRI_RENDER;
+  const {esc, regionNav, regionMap} = window.IRI_RENDER;
   const labels = {
     ru: {sources: 'Список использованных источников', note: 'Источник', access: 'дата обращения'},
     en: {sources: 'References', note: 'Reference', access: 'accessed'}
@@ -60,10 +60,7 @@
             <pre class="institute-wordmark" aria-hidden="true" style="--ascii-columns:${art.columns}"><span class="terminal-logo-outline">${esc(art.outline)}</span><span class="terminal-logo-face">${esc(art.title)}</span></pre>
             <p class="institute-name" aria-hidden="true">${esc(profile.title)}</p>
           </div>
-          <figure class="institute-landmark">
-            <pre class="institute-drawing" aria-hidden="true" style="--ascii-columns:${art.figureColumns}">${esc(art.figure)}</pre>
-            <figcaption>${esc(art.label[lang])} · ${esc(art.city[lang])}</figcaption>
-          </figure>
+          ${regionMap('practices', place, lang)}
         </header>
         <div class="institute-content">
           ${content(profile.sections, labels[lang].note)}

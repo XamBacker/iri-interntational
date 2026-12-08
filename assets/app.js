@@ -4,12 +4,14 @@
   const root = document.getElementById('app');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const $ = selector => document.querySelector(selector);
+  let headerFrame = 0;
   let lang = new URL(location.href).searchParams.get('lang') === 'en' ? 'en' : 'ru';
   let effects = true, intro = null, reveals = null, opened = null, opener = null, returnHash = '';
   let globe = null, atlasGroup = 'pilot';
   const atlasGroups = window.IRI_RENDER.atlasGroups;
-  const atlasLink = '.atlas-project-link, .atlas-region-link';
+  const atlasLink = '.atlas-project-link, .atlas-region-link, .atlas-more';
   const atlasSelection = {};
+  const maxAtlasProjects = 4;
   const tourDuration = 12000;
   const cardOffsets = new WeakMap();
   const motionEnabled = () => effects && !reduce.matches && !document.hidden;
@@ -71,7 +73,9 @@
   function fitAtlasFrames() {
     const layout = $('.atlas-layout');
     const cards = [...layout.querySelectorAll('.atlas-project-frame')];
+    const more = layout.querySelector('.atlas-more');
     layout.style.removeProperty('--atlas-card-rows');
+    layout.style.removeProperty('--atlas-more-row');
     if (!cards.length) return;
 
     const singleColumn = Number(getComputedStyle(layout).getPropertyValue('--atlas-single-column')) === 1;
@@ -90,6 +94,14 @@
     const focused = document.activeElement;
     const accepted = [];
 
+    function placeRows(count) {
+      const rows = singleColumn ? count : 1 + Math.floor(count / 2);
+      layout.style.setProperty('--atlas-card-rows', rows);
+      const moreRow = singleColumn ? 5 + count : count ? 2 + rows : 2;
+      if (more) layout.style.setProperty('--atlas-more-row', moreRow);
+      return rows;
+    }
+
     for (const card of cards) {
       card.hidden = true;
       delete card.dataset.atlasSlot;
@@ -97,15 +109,15 @@
       cardOffsets.delete(card);
     }
     for (const card of cards) {
+      if (accepted.length === maxAtlasProjects) break;
       const slot = accepted.length + 1;
-      const rows = singleColumn ? slot : 1 + Math.floor(slot / 2);
-      layout.style.setProperty('--atlas-card-rows', rows);
+      const rows = placeRows(slot);
       card.dataset.atlasSlot = String(slot);
       card.style.setProperty('--slot-row', (singleColumn ? 4 : 1) + rows);
       card.style.setProperty('--slot-column', slot % 2 ? 3 : 1);
       card.hidden = false;
       const top = layout.getBoundingClientRect().top;
-      const fits = [...accepted, card].every(frame => frame.getBoundingClientRect().bottom - top <= limit);
+      const fits = [more, ...accepted, card].every(frame => !frame || frame.getBoundingClientRect().bottom - top <= limit);
       if (fits) {
         accepted.push(card);
       } else {
@@ -113,14 +125,14 @@
         delete card.dataset.atlasSlot;
       }
     }
-    const rows = singleColumn ? accepted.length : 1 + Math.floor(accepted.length / 2);
-    layout.style.setProperty('--atlas-card-rows', rows);
+    placeRows(accepted.length);
     const visibleIds = new Set(accepted.map(card => card.querySelector('[data-project]').dataset.project));
     for (const line of layout.querySelectorAll('.track-project-lines polyline')) {
       line.toggleAttribute('hidden', !visibleIds.has(line.dataset.project));
     }
     if (focused?.closest('.atlas-project-frame')) {
-      (focused.closest('[hidden]') ? layout.querySelector('.atlas-region-link') : focused).focus({preventScroll:true});
+      const target = focused.closest('[hidden]') ? more || layout.querySelector('.atlas-region-link') : focused;
+      target.focus({preventScroll:true});
     }
   }
 
@@ -333,6 +345,7 @@
     intro = reveals = null;
     if (opened) close(false, false);
     if (replace) root.innerHTML = window.IRI_RENDER.page(lang);
+    $('.site-header').inert = true;
     document.documentElement.lang = lang;
     document.title = data[lang].meta.title;
     $('meta[name="description"]').content = data[lang].meta.description;
@@ -340,8 +353,9 @@
     $('[data-action="cookie-settings"]').hidden = false;
     syncEffects();
     intro = window.IRI_INTRO.mount($('#top'), {
-      reducedMotion: reduce, effectsEnabled: () => effects, onInterfaceChange: setInterface
+      reducedMotion: reduce, effectsEnabled: () => effects
     });
+    updateHeader();
     scheduleAtlasFit();
     reveals = window.IRI_REVEALS.mount(root, {reducedMotion: reduce, effectsEnabled: () => effects});
     const dialog = $('#poster-dialog');
@@ -433,7 +447,7 @@
         intro?.goToPosters({behavior:'instant'});
         intro?.refresh();
       }
-      const target = opener?.closest('.atlas-project-frame[hidden]') ? $('.atlas-region-link') :
+      const target = opener?.closest('.atlas-project-frame[hidden]') ? $('.atlas-more') || $('.atlas-region-link') :
         opener?.isConnected ? opener : document.getElementById('scene-' + posterId) || $('#projects');
       target?.focus({preventScroll:true});
     }
@@ -454,9 +468,17 @@
     }, next);
   }
 
-  function setInterface(visible) {
-    document.body.classList.toggle('intro-interface-hidden', !visible);
-    $('.site-header').inert = !visible;
+  function updateHeader() {
+    headerFrame = 0;
+    const header = $('.site-header');
+    const atlas = $('#roadmap');
+    const anchor = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    const inset = parseFloat(getComputedStyle(atlas).scrollMarginTop) || 0;
+    header.inert = atlas.getBoundingClientRect().top > anchor + inset + 2;
+  }
+
+  function scheduleHeaderUpdate() {
+    if (!headerFrame) headerFrame = requestAnimationFrame(updateHeader);
   }
 
   function openFragment(hash) {
@@ -476,7 +498,7 @@
       return;
     }
     const hash = el.getAttribute('href');
-    if (globe && el.matches('.atlas-front .atlas-region-link') && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) {
+    if (globe && el.matches('.atlas-front .atlas-region-link, .atlas-more') && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) {
       const place = atlasSelection[atlasGroup];
       history.replaceState(null, '', atlasGroup === 'pilot' ? '#pilot' : (atlasGroup === 'markets' ? '#market-' : '#practice-') + place);
       return;
@@ -584,7 +606,12 @@
     if (initial || target?.closest('details')) target?.scrollIntoView({behavior:'instant'});
   }
   window.addEventListener('hashchange', () => restoreFragment());
-  window.addEventListener('pageshow', () => intro?.refresh());
+  window.addEventListener('pageshow', () => {
+    intro?.refresh();
+    scheduleHeaderUpdate();
+  });
+  window.addEventListener('scroll', scheduleHeaderUpdate, {passive:true});
+  window.addEventListener('resize', scheduleHeaderUpdate);
   window.addEventListener('resize', scheduleAtlasFit);
   window.visualViewport?.addEventListener('resize', scheduleAtlasFit);
   for (const event of ['pointerup', 'pointercancel']) {
@@ -605,7 +632,11 @@
     scheduleTour();
   });
   $('#cookie-dialog').addEventListener('close', scheduleTour);
-  reduce.addEventListener('change', syncEffects);
+  reduce.addEventListener('change', () => {
+    syncEffects();
+    scheduleHeaderUpdate();
+  });
+  document.documentElement.classList.add('atlas-header-managed');
   render();
   if (!location.hash || location.hash === '#top') scrollTo({top:0, behavior:'instant'});
   requestAnimationFrame(() => restoreFragment(true));
