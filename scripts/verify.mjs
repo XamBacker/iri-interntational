@@ -13,6 +13,9 @@ const context=vm.createContext({window:{}});
 for(const file of ['content.js','geometry.js','intro-geometry.js','world.js','globe.js','render.js','terminal-art.js','partnership.js']) {
   vm.runInContext(read('assets/'+file),context,{filename:file});
 }
+for (const file of ['assets/site-map.js', 'assets/institutes.js', 'assets/institute-art.js', 'scripts/institute-page.js']) {
+  vm.runInContext(read(file), context, {filename: file});
+}
 for (const script of ['app.js','consent.js','intro.js','interface-reveal.js','region.js']) {
   new vm.Script(read('assets/'+script),{filename:script});
 }
@@ -143,8 +146,8 @@ for(const lang of ['ru','en']) {
   }
   assert.equal((html.match(/<h1[\s>]/g)||[]).length,1,`${lang}: one page heading`);
   assert.ok(!/id="portfolio"|class="poster-card"|class="portfolio-grid"/.test(html),`${lang}: no redundant catalogue screen`);
-  const sections = ['top','roadmap','model','partnership'].map(id=>html.indexOf(`<section id="${id}"`));
-  assert.ok(sections.every((position,i)=>position > (sections[i-1] ?? 0)),`${lang}: intro, globe, next stage and contact in order`);
+  const sections = ['<section id="top"', '<section id="roadmap"', '<nav id="site-map"'].map(selector=>html.indexOf(selector));
+  assert.ok(sections.every((position,i)=>position > (sections[i-1] ?? 0)),`${lang}: intro, globe and site map in order`);
   assert.doesNotMatch(html,/<section\b[^>]*\bid="pilot"/,`${lang}: pilot has no duplicate standalone section`);
   assert.equal(html.slice(html.indexOf('<main'),sections[0]).includes('<section'),false,`${lang}: intro is the first screen`);
   const intro = html.slice(sections[0],sections[1]);
@@ -168,16 +171,15 @@ for(const lang of ['ru','en']) {
     assert.ok(navBar.includes(control),`${lang}: main bar retains ${control}`);
   }
   assert.match(navBar, /data-action="effects"[^>]*>\s*<svg\b/, `${lang}: the VHS switch has a cassette pictogram`);
-  assert.match(html, /data-action="cookie-settings" aria-haspopup="dialog"/, `${lang}: cookie preferences can be reopened`);
+  assert.match(html, /data-action="cookie-settings"\s+aria-haspopup="dialog"/, `${lang}: cookie preferences can be reopened`);
   const consentMarkup = render.cookieChoices(lang);
   assert.deepEqual(Array.from(consentMarkup.matchAll(/data-cookie-choice="([^"]+)"/g), match => match[1]),
     ['all', 'necessary', 'none'], `${lang}: three explicit cookie choices`);
   assert.equal(html.split(partnershipLink).length - 1, 3,`${lang}: all partnership links open the terminal in the current language`);
-  const email = context.window.IRI_CONTACT.email;
-  assert.ok(html.includes(`>${email}</span>`),`${lang}: copyable address even without JavaScript`);
-  assert.equal(html.split(render.esc(c.contact.cta)).length-1,3,`${lang}: same CTA in header, hero and close`);
-  assert.match(html,/<details class="market-practices">/,`${lang}: study details are optional`);
   const atlas=html.slice(sections[1],sections[2]);
+  const siteMap=html.slice(sections[2],html.indexOf('</main>',sections[2]));
+  assert.match(siteMap,/<nav id="site-map"[\s\S]*?<ul[\s\S]*?<details>[\s\S]*?<ul/, `${lang}: expandable hierarchical navigation`);
+  assert.doesNotMatch(html, /class="(?:market-directory|market-practices|next-stage|contact-copy)|id="atlas-intro"/, `${lang}: only the site map follows the globe`);
   assert.ok(atlas.includes('id="pilot"'),`${lang}: previous pilot links target the globe`);
   assert.doesNotMatch(atlas, /id="roadmap-title"|География международной работы ИРИ|IRI’s international work/);
   assert.deepEqual(Array.from(atlas.matchAll(/<g class="track-(region|projects)"/g), match => match[1]),
@@ -199,14 +201,8 @@ for(const lang of ['ru','en']) {
   assert.ok(buttons.every(button=>button[0].includes('aria-controls="atlas-detail"')),`${lang}: mode switches target the current destination card`);
   assert.doesNotMatch(atlas,/\batlas-(?:place|picker|choose)\b/,`${lang}: the country selector and its label have been removed`);
   assert.doesNotMatch(atlas,/Потяните, чтобы повернуть|Drag to rotate/i,`${lang}: obsolete drag instruction is absent`);
-  const pilotIntro=atlas.match(/<p\b([^>]*\bid="atlas-intro"[^>]*)>([\s\S]*?)<\/p>/);
-  assert.ok(pilotIntro && !/\bhidden\b/.test(pilotIntro[1]) && pilotIntro[2].includes(render.esc(c.roadmap.intro)),`${lang}: pilot introduction is visible by default`);
   assert.ok(!/<div\b[^>]*\bid="atlas-view"[^>]*\bhidden\b/.test(atlas),`${lang}: default pilot content is visible without JS`);
-  for (const start of sections.slice(1)) {
-    const block = html.slice(start,html.indexOf('</section>',start));
-    assert.match(block,/^<section\b[^>]*\bdata-interface-reveal\b/,`${lang}: section participates in the retro reveal`);
-    assert.match(block,/<[hp][^>]*\bdata-type-reveal\b/,`${lang}: section includes readable text for the typewriter`);
-  }
+  assert.match(atlas,/^<section\b[^>]*\bdata-interface-reveal\b/,`${lang}: the globe participates in the retro reveal`);
   assert.match(atlas,/<canvas\b[^>]*\bid="market-globe"/,`${lang}: market section contains globe`);
   assert.ok(atlas.includes('id="atlas-detail"'),`${lang}: country description panel`);
   for(const group of ['markets','practices']) {
@@ -216,8 +212,8 @@ for(const lang of ['ru','en']) {
       assert.ok(detail.includes(render.esc(item.text)),`${lang}: selected description for ${item.id}`);
       if(group==='practices') assert.ok(detail.includes(render.esc(item.name)),`${lang}: selected institute name for ${item.id}`);
       const fallbackId=(group==='markets'?'market-':'practice-')+item.id;
-      assert.ok(atlas.includes(`id="${fallbackId}"`) && atlas.includes(render.esc(item.text)),`${lang}: static description for ${item.id}`);
-      assert.ok(atlas.includes(`data-atlas-card="${item.id}"`),`${lang}: card opens ${item.id} on the globe`);
+      assert.ok(siteMap.includes(`id="${fallbackId}"`) && siteMap.includes(`href="regions/${item.id}.html?lang=${lang}"`),
+        `${lang}: site map has a deep link and direct static page for ${item.id}`);
     }
   }
   const navigation=Array.from(atlas.matchAll(/<button\b[^>]*\bdata-atlas-(step="[^"]+"|reset)(?=[\s>])[^>]*>/g));
@@ -229,6 +225,7 @@ for(const lang of ['ru','en']) {
   }
   assert.doesNotMatch(atlas,/<img\b[^>]*src="assets\/pilot-/,`${lang}: globe is the only map in the pilot`);
   assert.match(html,/<dialog[^>]+aria-labelledby="dialog-title"/,`${lang}: named native modal`);
+  assert.match(html, /<h2 id="dialog-title" data-frame-type>/, `${lang}: project titles type in the modal`);
   const fallback=html.match(/<noscript>([\s\S]*?)<\/noscript>/)?.[1];
   assert.ok(fallback,`${lang}: project cards are available without JavaScript`);
   const destinations=new Map([...c.roadmap.pilot,...c.roadmap.markets].map(place=>[place.id,place]));
@@ -254,7 +251,7 @@ for(const lang of ['ru','en']) {
       assert.equal(frame.match(/<h3[^>]*><a[^>]*>([^<]*)<\/a><\/h3>/)?.[1],
         render.esc(project.title), `${label}: the title itself opens the project`);
       assert.ok(frame.includes(render.esc(route.kind)) && frame.includes(render.esc(route.reason)),`${label}: the distribution format and rationale are present`);
-      assert.match(frame,/<p class="route-basis">[^<]+<\/p>/,`${label}: the evidence status is visible`);
+      assert.match(frame,/<p class="route-basis" data-frame-type>[^<]+<\/p>/,`${label}: the evidence status is typed`);
     }
   }
   for(const place of c.roadmap.practices) {
@@ -277,11 +274,35 @@ for(const lang of ['ru','en']) {
       const fragment = group === 'pilot' ? 'pilot' : (group === 'markets' ? 'market-' : 'practice-') + place.id;
       assert.ok(profile.includes(`href="../index.html?lang=${lang}#${fragment}"`) && ids.includes(fragment),
         `${label}: return link selects the same location on the globe`);
-      const expected = render.linkedProjects(c.projects.items, place.id);
-      const links = Array.from(profile.matchAll(/href="\.\.\/index\.html\?lang=(\w+)#project-([^"]+)"/g), match => [match[1], match[2]]);
-      assert.deepEqual(links, Array.from(expected, project => [lang, project.id]), `${label}: every project links to its full portfolio entry`);
-      for (const [, asset] of built.matchAll(/(?:src|href)="\.\.\/([^"]+)"/g)) {
-        const bytes = localFile(asset);
+      if (group === 'practices') {
+        const {sources} = context.window.IRI_INSTITUTES[place.id];
+        const profileData = context.window.IRI_INSTITUTES[place.id][lang];
+        const art = context.window.IRI_INSTITUTE_ART[place.id];
+        const sourcesAt = profile.indexOf('<footer class="institute-footer">');
+        const sitemapAt = profile.indexOf('<nav id="site-map"');
+        assert.ok(sourcesAt > 0 && sitemapAt > sourcesAt, `${label}: the shared site map follows the sources footer`);
+        assert.match(profile, /<details class="institute-sources" id="institute-sources">/, `${label}: sources expand on demand`);
+        assert.doesNotMatch(profile, /terminal-earth/, `${label}: the landmark replaces the Earth`);
+        assert.ok(profile.includes(render.esc(art.title)) && profile.includes(render.esc(art.figure)) &&
+          profile.includes(render.esc(art.label[lang])), `${label}: ASCII title, landmark and visible label`);
+        for (const drawing of [art.title, art.outline, art.figure]) assert.match(drawing, /^[ -~\n]+$/);
+        assert.equal(profileData.sections.length, 5, `${label}: all five parts of the supplied profile`);
+        const refs = new Set(Array.from(profile.matchAll(/data-institute-note\s+href="#source-(\d+)"/g), match => Number(match[1])));
+        assert.deepEqual([...refs].sort((a,b) => a-b), Array.from(sources, (_, i) => i + 1), `${label}: every source is cited`);
+        for (const [index, source] of sources.entries()) {
+          assert.match(source.url, /^https:\/\//, `${label}: safe source URL`);
+          assert.ok(profile.includes(`id="source-${index + 1}"`) &&
+            profile.includes(`— URL: <a href="${render.esc(source.url)}">`), `${label}: source target and bibliography`);
+          if (source.accessDate) assert.match(source.accessDate, /^\d{2}\.\d{2}\.\d{4}$/);
+        }
+      } else {
+        const expected = render.linkedProjects(c.projects.items, place.id);
+        const links = Array.from(profile.matchAll(/href="\.\.\/index\.html\?lang=(\w+)#project-([^"]+)"/g), match => [match[1], match[2]]);
+        assert.deepEqual(links, Array.from(expected, project => [lang, project.id]), `${label}: every project links to its full portfolio entry`);
+      }
+      for (const [, asset] of built.matchAll(/(?:src|href)="([^":#?][^":]*)"/g)) {
+        const relative = asset.startsWith('../') ? asset.slice(3) : 'regions/' + asset;
+        const bytes = localFile(relative);
         const version = new URLSearchParams(asset.split('?')[1]).get('v');
         if (version) assert.equal(version, createHash('sha256').update(bytes).digest('hex').slice(0,10), `${label}: current resource version`);
       }
@@ -606,7 +627,7 @@ for (const lang of ['ru', 'en']) {
 const siteManifest=index.match(/<template id="site-resources">([\s\S]*?)<\/template>/)?.[1];
 assert.ok(siteManifest,'Site resources are inert until a playback choice');
 const scriptOrder=Array.from(siteManifest.matchAll(/<script\b[^>]*src="assets\/([^"?]+)/g),m=>m[1]);
-for(const source of ['geometry.js','world.js','globe.js','intro-geometry.js','intro.js','interface-reveal.js']) {
+for(const source of ['geometry.js','world.js','globe.js','intro-geometry.js','intro.js','interface-reveal.js','site-map.js']) {
   assert.ok(scriptOrder.includes(source) && scriptOrder.indexOf(source)<scriptOrder.indexOf('app.js'),`The built page loads ${source} before initialising the page`);
 }
 assert.ok(index.includes(`<div id="app"><noscript>${render.page('ru').replace(/<\/?noscript>/g, '')}</noscript></div>`),'Rebuild index.html after changing content/render');

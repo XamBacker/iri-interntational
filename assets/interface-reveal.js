@@ -51,6 +51,7 @@
         end = Math.max(end, line.end);
       }
     }
+    if (!lines.length) return () => {};
     const entered = performance.now();
     function finish() {
       cancelAnimationFrame(frame);
@@ -64,6 +65,25 @@
     }
     frame = requestAnimationFrame(draw);
     return finish;
+  }
+
+  const foldedFrame = {clipPath:'inset(48% 30%)', opacity:.08};
+  const frameEase = 'cubic-bezier(.18, .72, .24, 1)';
+
+  function openFrame(element) {
+    return element.animate([
+      foldedFrame,
+      {clipPath:'inset(37% 0)', opacity:.8, offset:.32},
+      {clipPath:'inset(0%)', opacity:1}
+    ], {duration:440, easing:frameEase});
+  }
+
+  function foldFrame(element) {
+    const {clipPath, opacity} = getComputedStyle(element);
+    return element.animate([
+      {clipPath:clipPath === 'none' ? 'inset(0%)' : clipPath, opacity},
+      foldedFrame
+    ], {duration:220, easing:'cubic-bezier(.55, 0, .8, .45)', fill:'forwards'});
   }
 
   // Each bitmap cell uncovers a short segment of one horizontal display row.
@@ -223,5 +243,5 @@
     };
   }
 
-  window.IRI_REVEALS = {mount, typeFrames};
+  window.IRI_REVEALS = {mount, typeFrames, openFrame, foldFrame};
 })();

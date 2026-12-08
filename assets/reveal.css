@@ -10,6 +10,7 @@
   pointer-events: none;
 }
 .reveal-rest { color: transparent; text-shadow: none; }
+.region-project-grid [data-project-waiting] { opacity: 0; }
 .reveal-caret::after {
   content: '';
   position: absolute;
@@ -21,6 +22,7 @@
 }
 @media (prefers-reduced-motion: reduce), print {
   [data-interface-reveal].interface-pending { opacity: 1; }
+  .region-project-grid [data-project-waiting] { opacity: 1; }
   .interface-pixels, .reveal-caret::after { display: none; }
   .reveal-rest { color: inherit; }
 }

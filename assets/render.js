@@ -23,9 +23,9 @@
       const place = market || roadmap.pilot.find(item => item.id === route.market);
       const href = market ? '#market-' + market.id : '#pilot';
       return `<li>
-        <div class="route-heading"><a href="${esc(href)}" data-project-market="${esc(place.id)}">${esc(place.name)} ${arrow('↗')}</a>
-          <span class="route-basis">${esc(labels[route.basis])}</span></div>
-        <h4 class="route-kind">${esc(route.kind)}</h4><p>${esc(route.reason)}</p>
+        <div class="route-heading"><a href="${esc(href)}" data-project-market="${esc(place.id)}"><span data-frame-type>${esc(place.name)}</span> ${arrow('↗')}</a>
+          <span class="route-basis" data-frame-type>${esc(labels[route.basis])}</span></div>
+        <h4 class="route-kind" data-frame-type>${esc(route.kind)}</h4><p data-frame-type>${esc(route.reason)}</p>
       </li>`;
     }).join('')}</ul>`;
   }
@@ -79,7 +79,7 @@
         <h3 id="atlas-project-title-${id}"><a id="atlas-project-link-${id}" class="atlas-project-link"
           href="${projectUrl}"${dialogAttrs} data-frame-type>${esc(project.title)}</a></h3>
       </div>
-      <p class="route-basis">${esc(labels[route.basis])}</p>
+      <p class="route-basis" data-frame-type>${esc(labels[route.basis])}</p>
       <h4 class="route-kind" data-frame-type>${esc(route.kind)}</h4>
       <p class="atlas-project-description" data-frame-type>${esc(route.reason)}</p>
     </article>`;
@@ -91,17 +91,22 @@
     return `${front}<div class="atlas-projects-tracker">${linked.map(project => relatedFrame(project, place.id, lang)).join('')}</div>`;
   }
 
-  function regionPage(roadmap, group, place, items, lang) {
+  function regionNav(fragment, lang) {
     const ru = lang === 'ru';
-    const linked = linkedProjects(items, place.id);
-    const fragment = group === 'pilot' ? 'pilot' : (group === 'markets' ? 'market-' : 'practice-') + place.id;
-    return `<main class="region-profile wrap">
-      <nav class="region-nav" aria-label="${ru ? 'Навигация' : 'Navigation'}">
+    return `<nav class="region-nav" aria-label="${ru ? 'Навигация' : 'Navigation'}">
         <a class="region-back" href="../index.html?lang=${lang}#${esc(fragment)}">${arrow('←')} ${ru ? 'К глобусу' : 'Back to the globe'}</a>
         <div class="region-languages" role="group" aria-label="${ru ? 'Язык' : 'Language'}">
           ${['ru', 'en'].map(code => `<a href="?lang=${code}" lang="${code}" hreflang="${code}" aria-label="${code === 'ru' ? 'Русский' : 'English'}"${code === lang ? ' aria-current="page"' : ''}>${code.toUpperCase()}</a>`).join(' ')}
         </div>
-      </nav>
+      </nav>`;
+  }
+
+  function regionPage(roadmap, group, place, items, lang) {
+    if (group === 'practices') return window.IRI_INSTITUTE_PAGE.render(roadmap, place, items, lang);
+    const linked = linkedProjects(items, place.id);
+    const fragment = group === 'pilot' ? 'pilot' : 'market-' + place.id;
+    return `<main class="region-profile wrap">
+      ${regionNav(fragment, lang)}
       <header class="region-heading">
         <p class="atlas-context mono">${esc(regionContext(roadmap, group, place))}</p>
         <h1>${esc(regionName(group, place))}</h1>
@@ -144,42 +149,11 @@
     </div>`;
   }
 
-  function cardTitle(place, lang) {
-    return `<h3><a class="card-static" href="${regionHref(place, lang)}">${esc(place.name)}</a><button type="button" data-atlas-card="${esc(place.id)}" aria-controls="atlas-view" hidden>${esc(place.name)} ${arrow('↗')}</button></h3>`;
-  }
-
-  function marketSection(roadmap, ru, items) {
-    const filters = [['all', roadmap.allLabel], ...Object.entries(roadmap.regions)];
+  function marketSection(roadmap, lang, items) {
     return `<section id="roadmap" class="section wrap" data-interface-reveal aria-label="${esc(roadmap.globe.label)}">
       <div class="atlas-layout" id="pilot" tabindex="-1">
-        ${atlas(roadmap, items, ru ? 'ru' : 'en')}
-        <p id="atlas-intro" class="atlas-note" data-type-reveal>${esc(roadmap.intro)}</p>
+        ${atlas(roadmap, items, lang)}
       </div>
-        <details class="market-directory" id="markets" open>
-        <summary>${esc(roadmap.globe.marketsTitle)}</summary>
-        <div class="market-filters" role="group" aria-label="${esc(roadmap.filterLabel)}" hidden>
-          ${filters.map(([id, label]) => `<button type="button" class="mono" data-market-filter="${esc(id)}" aria-controls="market-list" aria-pressed="${id === 'all'}">${esc(label)}</button>`).join('')}
-        </div>
-        <ul id="market-list" class="market-grid" role="list">
-          ${roadmap.markets.map(market => `<li id="market-${esc(market.id)}" class="market-card" data-market-regions="${esc(market.regions.join(' '))}">
-            <p class="market-region mono">${esc(market.regions.map(id => roadmap.regions[id]).join(' · '))}</p>
-            ${cardTitle(market, ru ? 'ru' : 'en')}
-            <p>${esc(market.text)}</p>
-            ${relatedProjects(items, market.id, ru ? 'ru' : 'en')}
-          </li>`).join('')}
-        </ul>
-        </details>
-        <details class="market-practices">
-          <summary>${esc(roadmap.practicesTitle)}</summary>
-          <ul class="market-grid" role="list">
-            ${roadmap.practices.map(practice => `<li id="practice-${esc(practice.id)}" class="market-card">
-              <p class="market-region mono">${esc(practice.market)}</p>
-              ${cardTitle(practice, ru ? 'ru' : 'en')}
-              <p>${esc(practice.text)}</p>
-            </li>`).join('')}
-          </ul>
-        </details>
-        <p class="market-transition">${esc(roadmap.transition)}</p>
       </section>`;
   }
 
@@ -204,8 +178,7 @@
 
   function page(lang = 'ru') {
     const c = window.IRI_CONTENT[lang];
-    const {email, site} = window.IRI_CONTACT;
-    const {contact, hero, roadmap, nextStage, footer} = c;
+    const {contact, hero, roadmap} = c;
     const ru = lang === 'ru';
     const ui = ru ? {
       skip: 'Пропустить заставку', close: 'Закрыть', prev: 'Назад', next: 'Далее',
@@ -264,40 +237,12 @@
           </div>
         </div>
       </section>
-      ${marketSection(roadmap, ru, c.projects.items)}
-      <section id="model" class="next-stage wrap" data-interface-reveal aria-labelledby="next-stage-title">
-        <h2 id="next-stage-title" data-type-reveal>${esc(nextStage.title)}</h2>
-        <p data-type-reveal>${esc(nextStage.text)}</p>
-      </section>
-      <section id="partnership" class="section partnership" data-interface-reveal aria-labelledby="contact-title">
-        <div class="wrap">
-          <div id="contact" class="contact" tabindex="-1">
-            <div class="contact-copy">
-              <h2 id="contact-title" data-type-reveal>${esc(contact.title)}</h2>
-              <p data-type-reveal>${esc(contact.intro)}</p>
-            </div>
-            <div class="contact-actions">
-              <a class="button primary" href="${partnership}">${cta} ${arrow('↗')}</a>
-              <div class="contact-address">
-                <span class="sr-only">${esc(contact.label)}</span>
-                <span id="contact-email" class="mono">${email}</span>
-                <button class="copy-email" data-action="copy-email" hidden>${esc(contact.copy)}</button>
-              </div>
-              <p id="copy-status" class="contact-status" role="status"></p>
-            </div>
-          </div>
-        </div>
-      </section>
+      ${marketSection(roadmap, lang, c.projects.items)}
+      ${window.IRI_SITE_MAP.render({lang, roadmap, projects: c.projects.items})}
     </main>
-    <footer class="wrap footer">
-      <span>${esc(footer.credit)}</span>
-      <a href="${esc(site)}">${esc(footer.site)} ${arrow('↗')}</a>
-      <button type="button" class="cookie-settings" data-action="cookie-settings" aria-haspopup="dialog" hidden>${ru ? 'Настройки cookies' : 'Cookie preferences'}</button>
-      <a href="#top">${arrow('↑')} ${esc(footer.top)}</a>
-    </footer>
     <dialog id="poster-dialog" aria-labelledby="dialog-title">
       <div class="dialog-header">
-        <h2 id="dialog-title"></h2>
+        <h2 id="dialog-title" data-frame-type></h2>
         <button data-action="close" class="button" autofocus>${ui.close} ×</button>
       </div>
       <div class="project-layout">
@@ -305,7 +250,7 @@
           <img id="full-poster" alt="">
         </a>
         <div class="project-distribution">
-          <h3>${projectLabels[lang].routes}</h3>
+          <h3 data-frame-type>${projectLabels[lang].routes}</h3>
           <div id="project-routes"></div>
         </div>
       </div>
@@ -325,5 +270,5 @@
     </article>`).join('')}</noscript>`;
   }
 
-  window.IRI_RENDER = {page, cookieChoices, esc, atlasGroups, atlasDetail, regionName, regionPage, projectList, projectRoutes, linkedProjects, relatedProjects, relatedFrame, interactiveDetail};
+  window.IRI_RENDER = {page, cookieChoices, esc, atlasGroups, atlasDetail, regionName, regionNav, regionPage, projectList, projectRoutes, linkedProjects, relatedProjects, relatedFrame, interactiveDetail};
 })();

@@ -6,8 +6,9 @@ import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const context = vm.createContext({window: {}});
-for (const file of ['content.js', 'render.js', 'terminal-art.js', 'partnership.js']) {
-  vm.runInContext(fs.readFileSync(path.join(root, 'assets', file), 'utf8'), context);
+for (const file of ['assets/content.js', 'assets/site-map.js', 'assets/render.js', 'assets/terminal-art.js',
+  'assets/partnership.js', 'assets/institutes.js', 'assets/institute-art.js', 'scripts/institute-page.js']) {
+  vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, {filename: file});
 }
 const {IRI_CONTENT, IRI_RENDER} = context.window;
 const {esc, page, cookieChoices} = IRI_RENDER;
@@ -31,11 +32,11 @@ const asset = file => {
   return file + '?v=' + hash.slice(0, 10);
 };
 
-const stylesFor = files => files.map(file => `<link rel="stylesheet" href="${asset('assets/' + file)}">`).join('\n    ');
+const stylesFor = (files, prefix = '') => files.map(file => `<link rel="stylesheet" href="${prefix}${asset('assets/' + file)}">`).join('\n    ');
 const scriptsFor = (files, prefix = '') => files.map(file => `<script src="${prefix}${asset('assets/' + file)}"></script>`).join('\n    ');
-const styles = stylesFor(['intro.css', 'reveal.css', 'crt.css', 'logo-crt.css']);
+const styles = stylesFor(['intro.css', 'reveal.css', 'crt.css', 'logo-crt.css', 'site-map.css']);
 const scripts = scriptsFor(['content.js', 'geometry.js', 'intro-geometry.js', 'intro.js', 'interface-reveal.js',
-  'world.js', 'globe.js', 'render.js', 'app.js']);
+  'world.js', 'globe.js', 'site-map.js', 'render.js', 'app.js']);
 
 function gateHead(pageStyles, prefix = '') {
   return `<script>document.documentElement.classList.add('consent-pending');</script>
@@ -103,18 +104,23 @@ fs.writeFileSync(path.join(root, 'partnership.html'), `<!doctype html>
 </body>
 </html>
 `);
-const regionScripts = scriptsFor(['region.js'], '../');
+const regionScripts = scriptsFor(['interface-reveal.js', 'region.js'], '../');
+const regionStyles = stylesFor(['reveal.css'], '../');
+const instituteStyles = stylesFor(['partnership.css', 'institute.css', 'site-map.css'], '../');
 const regionDir = path.join(root, 'regions');
 fs.mkdirSync(regionDir, {recursive: true});
 for (const group of IRI_RENDER.atlasGroups) {
   for (const place of IRI_CONTENT.ru.roadmap[group]) {
+    const institute = group === 'practices' ? context.window.IRI_INSTITUTES[place.id] : null;
+    const pageStyles = institute ? instituteStyles : regionStyles;
     const filename = place.id + '.html';
     const profiles = ['ru', 'en'].map(lang => {
       const {roadmap, projects} = IRI_CONTENT[lang];
       const profile = roadmap[group].find(item => item.id === place.id);
       if (!profile) throw new Error(`Missing ${lang} profile for ${place.id}`);
       return {
-        lang, title: IRI_RENDER.regionName(group, profile) + (lang === 'ru' ? ' · ИРИ' : ' · IRI'),
+        lang, title: (institute ? institute[lang].title : IRI_RENDER.regionName(group, profile)) +
+          (lang === 'ru' ? ' · ИРИ' : ' · IRI'),
         description: profile.text, markup: IRI_RENDER.regionPage(roadmap, group, profile, projects.items, lang)
       };
     });
@@ -133,10 +139,10 @@ for (const group of IRI_RENDER.atlasGroups) {
   <meta property="og:title" content="${esc(ru.title)}">
   <meta property="og:description" content="${esc(ru.description)}">
   ${url ? `<link rel="canonical" href="${url}"><meta property="og:url" content="${url}">` : ''}
-  ${gateHead('', '../')}
+  ${gateHead(pageStyles, '../')}
 </head>
-<body class="region-page">
-  ${gateBody('', regionScripts, ru.markup)}
+<body class="${institute ? 'partnership-page institute-page' : 'region-page'}">
+  ${gateBody(pageStyles, regionScripts, ru.markup)}
   ${profiles.map(profile => `<template id="region-${profile.lang}" data-title="${esc(profile.title)}" data-description="${esc(profile.description)}">${profile.markup}</template>`).join('\n  ')}
 </body>
 </html>
