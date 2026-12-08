@@ -3,7 +3,7 @@
     ru: {
       title: 'Карта сайта', projects: 'Проекты', gallery: 'Открыть галерею', regions: 'Регионы',
       structure: 'Структура', home: 'Главная', partnership: 'Обсудить партнёрство', map: 'Карта',
-      cookies: 'Настройки кукис', privacy: 'Политика обработки персональных данных'
+      cookies: 'Настройки Cookies', privacy: 'Политика обработки персональных данных'
     },
     en: {
       title: 'Site map', projects: 'Projects', gallery: 'Open gallery', regions: 'Regions',
@@ -23,28 +23,28 @@
     const privacy = `${prefix}privacy.html?lang=${lang}`;
     const section = fragment => index + '#' + fragment;
     const anchor = id => id && landing ? ` id="${esc(id)}"` : '';
-    const link = (label, href, attributes = '') =>
-      `<a class="site-map-link" href="${esc(href)}"${attributes}>${esc(label)}</a>`;
+    const link = (label, href, attributes = '', title = false) =>
+      `<a class="site-map-link${title ? ' eyebrow' : ''}" href="${esc(href)}"${attributes}>${esc(label)}</a>`;
     const leaf = (label, href, id) => `<li${anchor(id)}>${link(label, href)}</li>`;
     const column = (label, children, listClass) => `<div class="site-map-column">
-      <h2 class="site-map-label">${esc(label)}</h2>
+      <h2 class="site-map-label eyebrow">${esc(label)}</h2>
       <ul class="${listClass}" role="list">${children.join('')}</ul>
     </div>`;
     const region = (place, label, fragment, alias) => {
       const directory = nested ? '' : 'regions/';
       const href = `${directory}${encodeURIComponent(place.id)}.html?lang=${lang}`;
       const active = place.id === current ? ' aria-current="page"' : '';
-      return `<li${anchor(fragment)}>${link(label, href, anchor(alias) + active)}</li>`;
+      return `<li${anchor(fragment)}>${link(label, href, anchor(alias) + active, true)}</li>`;
     };
     const gallery = [
       leaf(ui.gallery, section('projects')),
       ...projectList(projects).map(project => {
         const attrs = landing ? ` data-project="${esc(project.id)}" aria-haspopup="dialog"` : '';
-        return `<li>${link(project.title, section('project-' + project.id), attrs)}</li>`;
+        return `<li>${link(project.title, section('project-' + project.id), attrs, true)}</li>`;
       })
     ];
     const regions = [
-      ...roadmap.pilot.map(place => region(place, [place.name, place.city].filter(Boolean).join(' · '))),
+      ...roadmap.pilot.map(place => region(place, place.name)),
       ...roadmap.markets.map((place, position) => region(place, place.name, 'market-' + place.id, position === 0 && 'markets')),
       ...roadmap.practices.map((place, position) =>
         region(place, `${place.name} · ${place.market}`, 'practice-' + place.id, position === 0 && 'practices'))
@@ -53,7 +53,7 @@
       ${column(ui.projects, gallery, 'site-map-projects')}
       ${column(ui.regions, regions, 'site-map-regions')}
       <div class="site-map-column"${anchor('model')}>
-        <h2 class="site-map-label">${esc(ui.structure)}</h2>
+        <h2 class="site-map-label eyebrow">${esc(ui.structure)}</h2>
         <ul class="site-map-structure" role="list">
           ${leaf(ui.home, section('top'))}
           <li${anchor('contact')}>${link(ui.partnership, partnership, anchor('partnership'))}</li>

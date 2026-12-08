@@ -28,7 +28,7 @@
       return `<li>
         <div class="route-heading">${destination}
           <span class="route-basis" data-frame-type>${esc(labels[route.basis])}</span></div>
-        <h4 class="route-kind" data-frame-type>${esc(route.kind)}</h4><p data-frame-type>${esc(route.reason)}</p>
+        <h4 class="route-kind eyebrow" data-frame-type>${esc(route.kind)}</h4><p data-frame-type>${esc(route.reason)}</p>
       </li>`;
     }).join('')}</ul>`;
   }
@@ -50,8 +50,7 @@
   }
 
   function regionName(group, place) {
-    if (group === 'practices') return place.market;
-    return group === 'pilot' ? [place.name, place.city].join(' · ') : place.name;
+    return group === 'practices' ? place.market : place.name;
   }
 
   function regionContext(roadmap, group, place) {
@@ -66,7 +65,7 @@
 
   function atlasDetail(roadmap, group, place, lang) {
     return `<p class="atlas-context mono">${esc(regionContext(roadmap, group, place))}</p>
-      <h3><a class="atlas-region-link" href="${regionHref(place, lang)}" data-frame-type>${esc(regionName(group, place))}</a></h3>
+      <h3 class="eyebrow"><a class="atlas-region-link" href="${regionHref(place, lang)}" data-frame-type>${esc(regionName(group, place))}</a></h3>
       <p class="atlas-description" data-frame-type>${esc(place.text)}</p>`;
   }
 
@@ -79,11 +78,11 @@
     return `<article class="atlas-project-frame atlas-track-card" data-projects-market="${esc(placeId)}" aria-labelledby="atlas-project-title-${id}">
       <div class="related-title">
         <img src="${standalone ? '../' : ''}${esc(project.thumb)}" alt="" width="${project.width}" height="${project.height}">
-        <h3 id="atlas-project-title-${id}"><a id="atlas-project-link-${id}" class="atlas-project-link"
+        <h3 id="atlas-project-title-${id}" class="eyebrow"><a id="atlas-project-link-${id}" class="atlas-project-link"
           href="${projectUrl}" ${trigger}="${id}" aria-haspopup="dialog" data-frame-type>${esc(project.title)}</a></h3>
       </div>
       <p class="route-basis" data-frame-type>${esc(labels[route.basis])}</p>
-      <h4 class="route-kind" data-frame-type>${esc(route.kind)}</h4>
+      <h4 class="route-kind eyebrow" data-frame-type>${esc(route.kind)}</h4>
       <p class="atlas-project-description" data-frame-type>${esc(route.reason)}</p>
     </article>`;
   }
@@ -125,7 +124,7 @@
     const back = ru ? 'К проекту' : 'Back to project';
     return `<dialog id="region-project-dialog" class="region-project-dialog" aria-labelledby="region-project-dialog-title">
         <div class="dialog-header">
-          <h2 id="region-project-dialog-title" data-frame-type></h2>
+          <h2 id="region-project-dialog-title" class="eyebrow" data-frame-type></h2>
           <button type="button" class="button" data-region-project-close autofocus>${close} ${arrow('×')}</button>
         </div>
         <div data-region-project-body></div>
@@ -134,13 +133,13 @@
         const id = esc(project.id);
         const poster = '../' + esc(project.image);
         return `<article id="project-${id}" class="project-fallback" data-region-project-detail>
-        <h2>${esc(project.title)}</h2>
+        <h2 class="eyebrow">${esc(project.title)}</h2>
         <div class="project-layout">
           <a href="${poster}" class="project-art" target="_blank" rel="noopener" aria-label="${labels.full}">
             <img src="${poster}" width="${project.width}" height="${project.height}" alt="${esc(project.title)}" loading="lazy">
           </a>
           <div class="project-distribution">
-            <h3 data-frame-type>${labels.routes}</h3>
+            <h3 class="eyebrow" data-frame-type>${labels.routes}</h3>
             ${projectRoutes(roadmap, project.routes, lang, place.id)}
           </div>
         </div>
@@ -158,13 +157,13 @@
       <header class="region-heading">
         <div class="region-copy">
           <p class="atlas-context mono">${esc(regionContext(roadmap, group, place))}</p>
-          <h1>${esc(regionName(group, place))}</h1>
+          <h1 class="eyebrow">${esc(regionName(group, place))}</h1>
           <p class="region-description">${esc(place.text)}</p>
         </div>
         ${regionMap(group, place, lang)}
       </header>
       ${linked.length ? `<section class="region-projects" aria-labelledby="region-projects-title">
-        <h2 id="region-projects-title">${projectLabels[lang].related}</h2>
+        <h2 id="region-projects-title" class="eyebrow">${projectLabels[lang].related}</h2>
         <div class="region-project-grid">${linked.map(project => relatedFrame(project, place.id, lang, true)).join('')}</div>
       </section>
       ${regionProjectDetails(roadmap, place, linked, lang)}` : ''}
@@ -216,7 +215,7 @@
       ['necessary', ru ? 'Необходимые' : 'Necessary', 'M6 4v16l14-8z'],
       ['none', ru ? 'Никакие' : 'None', 'M5 4h5v16H5z M14 4h5v16h-5z']
     ];
-    return `<h2 id="cookie-title" tabindex="-1" autofocus>${ru ? 'Настройки cookies' : 'Cookie preferences'}</h2>
+    return `<h2 id="cookie-title" tabindex="-1" autofocus>${ru ? 'Настройки Cookies' : 'Cookie preferences'}</h2>
       <p id="cookie-description">${ru ? 'Для запуска выберите «Все» или «Необходимые». «Никакие» ставит загрузку на паузу.' : 'Choose All or Necessary to start. None pauses loading.'}</p>${showPolicy
         ? `\n      <a class="cookie-policy-link" href="${prefix}privacy.html?lang=${lang}">${ru ? 'Политика обработки персональных данных' : 'Personal data policy'}</a>`
         : ''}
@@ -254,7 +253,7 @@
     <header class="site-header">
       <div class="nav-row wrap">
         <a class="small-brand" href="#top" aria-label="${ui.home}">${logo()}</a>
-        <a class="header-cta" href="${partnership}">${cta}</a>
+        <a class="header-cta eyebrow" href="${partnership}">${cta}</a>
         <div class="controls mono">
           <div class="languages" role="group" aria-label="${ui.languages}">
             <button data-lang="ru" lang="ru" aria-label="Русский" aria-pressed="${ru}">RU</button>
@@ -280,7 +279,7 @@
           <div class="intro-logo" aria-hidden="true">${logo()}</div>
           <canvas class="intro-pixels" aria-hidden="true"></canvas>
           <div class="intro-copy">
-            <span class="intro-extra eyebrow mono">${esc(hero.eyebrow)}</span>
+            <span class="intro-extra eyebrow">${esc(hero.eyebrow)}</span>
             <h1 id="intro-title" data-intro-type>${esc(hero.title)}</h1>
             <p data-intro-type>${esc(hero.lead)}</p>
             <a class="button primary" href="${partnership}">${cta} ${arrow('↗')}</a>
@@ -292,7 +291,7 @@
     </main>
     <dialog id="poster-dialog" aria-labelledby="dialog-title">
       <div class="dialog-header">
-        <h2 id="dialog-title" data-frame-type></h2>
+        <h2 id="dialog-title" class="eyebrow" data-frame-type></h2>
         <button data-action="close" class="button" autofocus>${ui.close} ×</button>
       </div>
       <div class="project-layout">
@@ -300,7 +299,7 @@
           <img id="full-poster" alt="">
         </a>
         <div class="project-distribution">
-          <h3 data-frame-type>${projectLabels[lang].routes}</h3>
+          <h3 class="eyebrow" data-frame-type>${projectLabels[lang].routes}</h3>
           <div id="project-routes"></div>
         </div>
       </div>
@@ -311,10 +310,10 @@
       </div>
     </dialog>
     <noscript>${c.projects.items.map(p => `<article id="project-${esc(p.id)}" class="project-fallback wrap">
-      <h2>${esc(p.title)}</h2>
+      <h2 class="eyebrow">${esc(p.title)}</h2>
       <div class="project-layout"><a href="${esc(p.image)}" class="project-art" aria-label="${projectLabels[lang].full}">
         <img src="${esc(p.thumb)}" width="${p.width}" height="${p.height}" alt="${esc(p.title)}" loading="lazy"></a>
-        <div class="project-distribution"><h3>${projectLabels[lang].routes}</h3>${projectRoutes(roadmap, p.routes, lang)}</div>
+        <div class="project-distribution"><h3 class="eyebrow">${projectLabels[lang].routes}</h3>${projectRoutes(roadmap, p.routes, lang)}</div>
       </div>
       <a href="#projects">${projectLabels[lang].back} ${arrow('↑')}</a>
     </article>`).join('')}</noscript>`;

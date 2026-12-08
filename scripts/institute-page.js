@@ -18,7 +18,7 @@
   function bibliography(sources, lang) {
     return `<footer class="institute-footer">
       <details class="institute-sources" id="institute-sources">
-        <summary>${labels[lang].sources}</summary>
+        <summary class="eyebrow">${labels[lang].sources}</summary>
         <ol>${sources.map((source, index) => {
           const attribution = source.organization ? ' // ' + esc(source.organization) : '';
           const date = source.publicationDate || source.year;
@@ -38,7 +38,7 @@
         .map(paragraph => `<p>${richText(paragraph.text)}${notes(paragraph.refs)}</p>`);
       const items = (section.items || []).map(item =>
         `<li><strong>${esc(item.title)}</strong> ${richText(item.text)}${notes(item.refs)}</li>`);
-      const elements = [`<h2>${esc(section.title)}</h2>`, ...paragraphs];
+      const elements = [`<h2 class="eyebrow">${esc(section.title)}</h2>`, ...paragraphs];
       if (items.length) elements.push(`<ul>${items.join('')}</ul>`);
       return `<section class="institute-section">
           ${elements.join('\n          ')}

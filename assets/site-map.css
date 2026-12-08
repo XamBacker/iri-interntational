@@ -14,9 +14,7 @@
   min-height: 44px;
   margin: 0;
   border-bottom: 1px solid var(--line);
-  color: var(--g);
-  font-size: clamp(1rem, 1.65vw, 1.25rem);
-  font-weight: 600;
+  font-size: 1rem;
 }
 .site-map ul {
   margin: 8px 0 0;
@@ -34,11 +32,11 @@
   max-width: 100%;
   min-height: 40px;
   padding-block: 4px;
-  color: var(--bone);
   overflow-wrap: anywhere;
   text-align: start;
   text-decoration: none;
 }
+.site-map-link:not(.eyebrow) { color: var(--bone); }
 .site-map-link:hover,
 .site-map-link[aria-current='page'] {
   color: var(--g);

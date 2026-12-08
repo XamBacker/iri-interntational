@@ -194,7 +194,7 @@ for(const lang of ['ru','en']) {
   }
   const navBar=html.slice(html.indexOf('<div class="nav-row wrap">'),html.indexOf('</header>'));
   const partnershipLink = `href="partnership.html?lang=${lang}"`;
-  assert.ok(navBar.includes(`<a class="header-cta" ${partnershipLink}>`),`${lang}: the main bar opens the partnership terminal`);
+  assert.ok(navBar.includes(`<a class="header-cta eyebrow" ${partnershipLink}>`),`${lang}: the partnership link shares the intro heading style`);
   assert.doesNotMatch(html, /class="cities\b/, `${lang}: the cities strip is removed`);
   assert.doesNotMatch(navBar,/href="#(?:projects|pilot|markets)"|data-action="menu"/,`${lang}: section navigation removed from the main bar`);
   for (const control of ['data-lang="ru"', 'data-lang="en"', 'data-action="effects"']) {
@@ -213,7 +213,7 @@ for(const lang of ['ru','en']) {
   const siteMap=html.slice(sections[2],html.indexOf('</main>',sections[2]));
   assert.match(siteMap,/<nav id="site-map"[^>]+aria-label="[^"]+"[\s\S]*?<ul class="site-map-projects"[\s\S]*?<ul class="site-map-regions"[\s\S]*?<ul class="site-map-structure"/,
     `${lang}: navigation has three visible lists`);
-  assert.equal((siteMap.match(/<h2 class="site-map-label">/g) || []).length, 3, `${lang}: all three columns have headings`);
+  assert.equal((siteMap.match(/<h2 class="site-map-label eyebrow">/g) || []).length, 3, `${lang}: all three columns use the shared heading style`);
   assert.doesNotMatch(siteMap, /<(?:details|summary)\b/, `${lang}: site-map columns stay open`);
   assert.ok(siteMap.slice(siteMap.indexOf('class="site-map-structure"')).includes(`href="privacy.html?lang=${lang}"`),
     `${lang}: the policy appears under Structure`);
@@ -229,7 +229,8 @@ for(const lang of ['ru','en']) {
   assert.equal(pilot.id,'abkhazia',`${lang}: the initial pilot is Abkhazia`);
   const detail=atlas.match(/<article\b[^>]*\bid="atlas-detail"[^>]*>([\s\S]*?)<\/article>/);
   assert.ok(detail && !/\bhidden\b/.test(detail[0].split('>')[0]),`${lang}: default pilot article is available before JS`);
-  assert.ok(detail[1].includes(render.esc(pilot.text)) && detail[1].includes(render.esc(pilot.city)),`${lang}: initial card shows the pilot description and Sukhum`);
+  assert.ok(detail[1].includes(render.esc(pilot.text)) && detail[1].includes(`>${render.esc(pilot.name)}</a>`),
+    `${lang}: the initial card retains the pilot description and uses the short region title`);
   assert.equal(html.split(render.esc(pilot.text)).length-1,1,`${lang}: the full pilot description appears exactly once`);
   assert.ok(detail[1].includes(`href="regions/${pilot.id}.html?lang=${lang}"`),`${lang}: the default pilot title links to its full page`);
   const buttons=Array.from(atlas.matchAll(/<button\b[^>]*\bdata-atlas-group="([^"]+)"[^>]*>/g));
@@ -263,7 +264,12 @@ for(const lang of ['ru','en']) {
   }
   assert.doesNotMatch(atlas,/<img\b[^>]*src="assets\/pilot-/,`${lang}: globe is the only map in the pilot`);
   assert.match(html,/<dialog[^>]+aria-labelledby="dialog-title"/,`${lang}: named native modal`);
-  assert.match(html, /<h2 id="dialog-title" data-frame-type>/, `${lang}: project titles type in the modal`);
+  assert.match(html, /<h2 id="dialog-title" class="eyebrow" data-frame-type>/, `${lang}: project titles type in the modal with the shared heading style`);
+  if (lang === 'ru') {
+    assert.ok(siteMap.includes('>Настройки Cookies</button>') && consentMarkup.includes('>Настройки Cookies</h2>'),
+      'The Russian settings label matches in the footer and dialog');
+    assert.doesNotMatch(html, /Абхазия · Сухум/, 'The displayed pilot name is Abkhazia');
+  }
   const fallback=html.match(/<noscript>([\s\S]*?)<\/noscript>/)?.[1];
   assert.ok(fallback,`${lang}: project cards are available without JavaScript`);
   const destinations=new Map([...c.roadmap.pilot,...c.roadmap.markets].map(place=>[place.id,place]));
@@ -304,7 +310,7 @@ for(const lang of ['ru','en']) {
       const label = `${lang}/${place.id}`;
       const file = `regions/${place.id}.html`;
       const heading = render.atlasDetail(c.roadmap, group, place, lang);
-      assert.match(heading, /<h3><a class="atlas-region-link" href="[^"]+" data-frame-type>/, `${label}: title is a real link`);
+      assert.match(heading, /<h3 class="eyebrow"><a class="atlas-region-link" href="[^"]+" data-frame-type>/, `${label}: title is a real link in the shared heading style`);
       assert.ok(heading.includes(`href="${file}?lang=${lang}"`), `${label}: link preserves the language`);
       const profile = render.regionPage(c.roadmap, group, place, c.projects.items, lang);
       const built = localFile(file).toString('utf8');

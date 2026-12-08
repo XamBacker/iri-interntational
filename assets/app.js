@@ -307,7 +307,7 @@
     if (manual) $('#atlas-announcement').textContent = place.market || place.name;
     framesPending = true;
     revealAtlasFrames();
-    $('#market-globe').setAttribute('aria-label', roadmap.globe.label + ' · ' + (place.city ? place.name + ' · ' + place.city : place.market || place.name));
+    $('#market-globe').setAttribute('aria-label', roadmap.globe.label + ' · ' + (place.market || place.name));
     if (manual) {
       globe.select(id, {animate});
       scheduleTour();
