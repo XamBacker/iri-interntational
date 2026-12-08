@@ -6,8 +6,8 @@ import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const context = vm.createContext({window: {}});
-for (const file of ['assets/content.js', 'assets/world.js', 'assets/site-map.js', 'assets/render.js', 'assets/terminal-art.js',
-  'assets/partnership.js', 'assets/institutes.js', 'assets/institute-art.js', 'scripts/region-map.js', 'scripts/institute-page.js']) {
+for (const file of ['assets/content.js', 'assets/site-map.js', 'assets/render.js', 'assets/terminal-art.js',
+  'assets/partnership.js', 'assets/institutes.js', 'assets/institute-art.js', 'scripts/institute-page.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, {filename: file});
 }
 const {IRI_CONTENT, IRI_RENDER} = context.window;
@@ -111,6 +111,7 @@ const regionDir = path.join(root, 'regions');
 fs.mkdirSync(regionDir, {recursive: true});
 for (const group of IRI_RENDER.atlasGroups) {
   for (const place of IRI_CONTENT.ru.roadmap[group]) {
+    fs.accessSync(path.join(root, 'assets', 'region-maps', place.id + '.svg'), fs.constants.R_OK);
     const institute = group === 'practices' ? context.window.IRI_INSTITUTES[place.id] : null;
     const pageStyles = institute ? instituteStyles : regionStyles;
     const filename = place.id + '.html';

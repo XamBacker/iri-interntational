@@ -1,0 +1,19 @@
+<svg class="region-map" data-region-map="imda" viewBox="0 0 400 260" color="#d0f254" role="img" aria-label="imda" xmlns="http://www.w3.org/2000/svg">
+      <metadata>Natural Earth 1:10m Admin 0 Countries v5.1.1</metadata>
+      <style>
+      .region-map-outline, .region-map-pin circle {
+        stroke: currentColor;
+        stroke-width: 1;
+        stroke-linejoin: round;
+        vector-effect: non-scaling-stroke;
+      }
+      .region-map-outline { stroke-opacity: .83; }
+      .region-map-local .region-map-outline { stroke-opacity: .64; }
+      .region-map-stripe { fill: none; stroke: currentColor; stroke-opacity: .48; stroke-width: 1; }
+      .region-map-dot { fill: currentColor; opacity: .58; }
+      .region-map-pin circle:first-child { fill: none; }
+      .region-map-pin .region-map-dot { opacity: 1; }</style>
+      <defs><pattern id="region-map-imda-ink" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1" class="region-map-dot"/></pattern></defs>
+      <g><path class="region-map-outline" data-country="SGP" d="M340.77 94.89L366.02 100.62L380.04 105.82L384 112.05L372.29 131.56L355.05 152.32L334.26 168.9L311.49 175.63L286.5 178.39L266.7 185.99L231.23 210.29L225.37 215.73L222.48 219.2L217.2 221.47L204.17 223.45L179.42 222.95L167.21 219.82L162.01 213.75L153.35 199.85L132.32 190.19L106.99 184.29L85.29 181.94L41.24 183.09L23.34 178.72L16 164.69L20.37 148.68L50.65 105.82L55.02 86.63L60.06 75.82L71.44 64.23L84.89 56.06L94.62 54.45L116.73 57.34L139.5 54.46L167.71 40.97L182.8 36.55L209.78 38.12L235.76 46.62L312.07 84.74Z" fill="url(#region-map-imda-ink)" fill-rule="evenodd"/></g>
+
+    </svg>

@@ -106,7 +106,9 @@
 
   function regionMap(group, place, lang) {
     const label = (lang === 'ru' ? 'Карта · ' : 'Map · ') + regionName(group, place);
-    return `<figure class="region-map-figure">${window.IRI_REGION_MAP.render(place.id, label)}</figure>`;
+    const id = encodeURIComponent(place.id);
+    return `<figure class="region-map-figure"><img class="region-map" data-region-map="${id}" src="../assets/region-maps/${id}.svg"
+      width="400" height="260" alt="${esc(label)}"></figure>`;
   }
 
   function regionPage(roadmap, group, place, items, lang) {

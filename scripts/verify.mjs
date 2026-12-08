@@ -13,7 +13,7 @@ const context=vm.createContext({window:{}});
 for(const file of ['content.js','geometry.js','intro-geometry.js','world.js','globe.js','render.js','terminal-art.js','partnership.js']) {
   vm.runInContext(read('assets/'+file),context,{filename:file});
 }
-for (const file of ['assets/site-map.js', 'assets/institutes.js', 'assets/institute-art.js', 'scripts/region-map.js', 'scripts/institute-page.js']) {
+for (const file of ['assets/site-map.js', 'assets/institutes.js', 'assets/institute-art.js', 'scripts/institute-page.js']) {
   vm.runInContext(read(file), context, {filename: file});
 }
 for (const script of ['app.js','consent.js','intro.js','interface-reveal.js','region.js']) {
@@ -124,6 +124,35 @@ for(const [id,place] of Object.entries(places)) {
     ringContains(outer,longitude,latitude) && !holes.some(hole=>ringContains(hole,longitude,latitude))
   ));
   assert.ok(centerOnLand,`${id}: globe focuses inside a highlighted country`);
+}
+
+// Region pages use a separate, higher-resolution geometry than the globe.
+for (const {id} of mapEntries) {
+  const svg = localFile(`assets/region-maps/${id}.svg`).toString('utf8');
+  assert.match(svg, /<svg\b[^>]*\bviewBox="0 0 400 260"/, `${id}: scalable regional map`);
+  assert.doesNotMatch(svg, /<(?:image|canvas|foreignObject)\b/i, `${id}: map geometry is native vector artwork`);
+  const outlines = new Map();
+  for (const [tag] of svg.matchAll(/<path\b[^>]*\bclass="region-map-outline"[^>]*>/g)) {
+    const iso = tag.match(/\bdata-country="([A-Z]{3})"/)?.[1];
+    const data = tag.match(/\bd="([^"]+)"/)?.[1];
+    assert.ok(iso && data && !outlines.has(iso), `${id}: each outline has its own country code and path`);
+    assert.match(data, /^M[\dMLZ\s.,+-]+$/i, `${id}/${iso}: finite vector coordinates`);
+    const vertices = (data.match(/[ML]/gi) || []).length;
+    assert.ok(vertices >= 2, `${id}/${iso}: nonempty outline`);
+    outlines.set(iso, vertices);
+  }
+  const vertices = [...outlines.values()].reduce((sum, count) => sum + count, 0);
+  if (id === 'abkhazia') {
+    assert.match(svg, /\bclass="region-map-pin"/, 'The pilot retains the Sukhumi marker');
+    assert.ok(vertices > 60, 'The Sukhumi close-up includes detailed coastal contours');
+  } else {
+    const countries = Array.from(places[id].countries);
+    assert.deepEqual([...outlines.keys()].sort(), countries.slice().sort(),
+      `${id}: profile map covers the same countries as the globe`);
+    const globeVertices = countries.flatMap(iso => world[iso]).flatMap(polygon => polygon)
+      .reduce((sum, ring) => sum + ring.length, 0);
+    assert.ok(vertices > globeVertices * 2, `${id}: regional outline has substantially more detail than the globe`);
+  }
 }
 
 for(const lang of ['ru','en']) {
@@ -281,7 +310,11 @@ for(const lang of ['ru','en']) {
       assert.ok(profile.includes(`href="../index.html?lang=${lang}#${fragment}"`) && ids.includes(fragment),
         `${label}: return link selects the same location on the globe`);
       assert.match(profile, /class="region-back"[^>]+><span aria-hidden="true">←<\/span> (?:Назад|Back)<\/a>/, `${label}: concise Back label`);
-      assert.match(profile, /<figure class="region-map-figure">\s*<svg\b[^>]*\bclass="region-map"[^>]*>[\s\S]*?<path\b/, `${label}: a flat map is in the profile header`);
+      const map = profile.match(/<figure class="region-map-figure">\s*(<img\b[^>]*\bclass="region-map"[^>]*>)\s*<\/figure>/)?.[1];
+      assert.ok(map && map.includes(`data-region-map="${place.id}"`) && map.includes(`src="../assets/region-maps/${place.id}.svg`),
+        `${label}: the profile references its bundled vector map`);
+      assert.match(map, /\balt="[^"]+"/, `${label}: the map has alternative text`);
+      assert.ok(map.includes('width="400"') && map.includes('height="260"'), `${label}: the map has intrinsic dimensions`);
       if (group === 'practices') {
         const {sources} = context.window.IRI_INSTITUTES[place.id];
         const profileData = context.window.IRI_INSTITUTES[place.id][lang];
@@ -778,5 +811,5 @@ console.log(`PASS: current static build and local runtime assets (${(totalBytes/
 console.log('PASS: exact wall projection from distinct depths, perspective scaling and visible gaps across ten viewports.');
 console.log('PASS: Moscow approach, moving wordmark and wall handoffs, continuous zoom and first scroll frame at ten viewport sizes.');
 console.log(`PASS: default Sukhum pilot, ${mapEntries.length} bilingual globe destinations, ${checkedCountries.size} distinct country boundaries, market stripes and institute dots.`);
-console.log(`PASS: ${mapEntries.length} bilingual region pages with complete project lists and return links to the globe.`);
+console.log(`PASS: ${mapEntries.length} high-resolution SVG maps and bilingual region pages with links to the globe.`);
 console.log('Scope: source/geometry/asset verification; browser rendering and interactive behaviour still require browser inspection.');
