@@ -10,13 +10,13 @@ import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const context=vm.createContext({window:{}});
-for(const file of ['content.js','geometry.js','intro-geometry.js','world.js','globe.js','render.js']) {
+for(const file of ['content.js','geometry.js','intro-geometry.js','world.js','globe.js','render.js','terminal-robot.js','partnership.js']) {
   vm.runInContext(read('assets/'+file),context,{filename:file});
 }
 for (const script of ['app.js','consent.js','intro.js','interface-reveal.js']) {
   new vm.Script(read('assets/'+script),{filename:script});
 }
-const {IRI_CONTENT:content,IRI_INTRO_GEOMETRY:cinema,IRI_RENDER:render}=context.window;
+const {IRI_CONTENT:content,IRI_INTRO_GEOMETRY:cinema,IRI_RENDER:render,IRI_PARTNERSHIP:terminal}=context.window;
 const near=(a,b,label,tolerance=1e-7)=>assert.ok(Math.abs(a-b)<=tolerance,`${label}: ${a} != ${b}`);
 const files=new Set();
 
@@ -161,7 +161,8 @@ for(const lang of ['ru','en']) {
     assert.match(canvas,/aria-hidden="true"/,`${lang}: decorative cinema canvas does not duplicate accessible links`);
   }
   const navBar=html.slice(html.indexOf('<div class="nav-row wrap">'),html.indexOf('</header>'));
-  assert.match(navBar,/<a class="header-cta" href="#contact">/,`${lang}: the main bar provides a partnership link`);
+  const partnershipLink = `href="partnership.html?lang=${lang}"`;
+  assert.ok(navBar.includes(`<a class="header-cta" ${partnershipLink}>`),`${lang}: the main bar opens the partnership terminal`);
   assert.doesNotMatch(navBar,/href="#(?:projects|pilot|markets)"|data-action="menu"/,`${lang}: section navigation removed from the main bar`);
   for (const control of ['data-lang="ru"', 'data-lang="en"', 'data-action="effects"']) {
     assert.ok(navBar.includes(control),`${lang}: main bar retains ${control}`);
@@ -171,9 +172,8 @@ for(const lang of ['ru','en']) {
   const consentMarkup = render.cookieChoices(lang);
   assert.deepEqual(Array.from(consentMarkup.matchAll(/data-cookie-choice="([^"]+)"/g), match => match[1]),
     ['all', 'necessary', 'none'], `${lang}: three explicit cookie choices`);
-  assert.match(html,/<a class="button primary" href="#contact">/,`${lang}: hero CTA takes partners to contact`);
+  assert.equal(html.split(partnershipLink).length - 1, 3,`${lang}: all partnership links open the terminal in the current language`);
   const email = context.window.IRI_CONTACT.email;
-  assert.ok(html.includes(`href="mailto:${email}?subject=${encodeURIComponent(c.contact.subject)}&amp;body=${encodeURIComponent(c.contact.body)}"`),`${lang}: localised email subject and template`);
   assert.ok(html.includes(`>${email}</span>`),`${lang}: copyable address even without JavaScript`);
   assert.equal(html.split(render.esc(c.contact.cta)).length-1,3,`${lang}: same CTA in header, hero and close`);
   assert.match(html,/<details class="market-practices">/,`${lang}: study details are optional`);
@@ -558,6 +558,17 @@ assert.equal(drawCity({lon:moscow.lon - 180, lat:-moscow.lat}).visible, false,
   'The city mark is hidden on the far hemisphere');
 
 const index=read('index.html');
+const partnership=read('partnership.html');
+const contactEmail=context.window.IRI_CONTACT.email;
+assert.ok(partnership.includes(`<div id="app"><noscript>${terminal.page('ru',contactEmail)}</noscript></div>`),
+  'Rebuild partnership.html after editing the terminal');
+for (const lang of ['ru', 'en']) {
+  const cli=terminal.page(lang,contactEmail,true);
+  assert.equal((cli.match(/<textarea\b/g) || []).length,1,`${lang}: one terminal prompt`);
+  assert.doesNotMatch(cli,/<(?:button|input|select|a)\b/,`${lang}: no separate terminal controls`);
+  assert.match(cli, /class="terminal-cursor"/);
+  assert.ok(cli.includes(context.window.IRI_TERMINAL_LOGO) && context.window.IRI_TERMINAL_LOGO,`${lang}: IRI character art`);
+}
 const siteManifest=index.match(/<template id="site-resources">([\s\S]*?)<\/template>/)?.[1];
 assert.ok(siteManifest,'Site resources are inert until a playback choice');
 const scriptOrder=Array.from(siteManifest.matchAll(/<script\b[^>]*src="assets\/([^"?]+)/g),m=>m[1]);
@@ -603,7 +614,7 @@ for (const savedChoice of [null,'none']) {
   choose(savedChoice?'all':'necessary');
   assert.equal(requested.length,1,'Playback can resume after pause');
 }
-for (const [,tag,asset] of index.matchAll(/<((?:script|link)\b[^>]*?)(?:src|href)="([^"]+)"/g)) {
+for (const [,tag,asset] of (index+partnership).matchAll(/<((?:script|link)\b[^>]*?)(?:src|href)="([^"]+)"/g)) {
   if (tag.includes('rel="canonical"')) continue;
   const bytes=localFile(asset);
   const query=asset.split('?')[1];

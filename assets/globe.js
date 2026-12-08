@@ -4,6 +4,7 @@
   const rad = Math.PI / 180;
   const tau = Math.PI * 2;
   const atlasWidth = 3072, atlasHeight = atlasWidth / 2;
+  const globeRadiusFraction = .432;
   const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
   const wrap = degrees => ((degrees + 180) % 360 + 360) % 360 - 180;
 
@@ -361,24 +362,65 @@
     };
   }
 
-  function trackingTargets(place) {
-    const [lon, lat] = place.center, correction = Math.cos(lat * rad);
-    let halfWidth = 3.5, halfHeight = 2.8;
+  function ringContains(ring, lon, lat) {
+    let inside = false, previous = ring[ring.length - 1];
+    let x = wrap(previous[0] - lon);
+    for (const point of ring) {
+      const next = x + wrap(point[0] - previous[0]);
+      if ((previous[1] > lat) !== (point[1] > lat) &&
+          x + (next - x) * (lat - previous[1]) / (point[1] - previous[1]) > 0) inside = !inside;
+      previous = point;
+      x = next;
+    }
+    return inside;
+  }
+
+  function containsPoint([exterior, ...holes], lon, lat) {
+    return ringContains(exterior, lon, lat) && !holes.some(ring => ringContains(ring, lon, lat));
+  }
+
+  function inspectionScale(place) {
+    const axes = cameraAxes(...place.center);
+    let minDepth = 1, halfExtent = 0;
     for (const code of place.countries) {
-      for (const polygon of window.IRI_WORLD[code]) {
-        for (const [px, py] of polygon[0]) {
-          const east = Math.abs(wrap(px - lon)) * correction, north = Math.abs(py - lat);
-          if (Math.hypot(east, north) > 24) continue; // Exclude remote islands and territories.
-          halfWidth = Math.max(halfWidth, east + 1);
-          halfHeight = Math.max(halfHeight, north + 1);
+      for (const [outline] of window.IRI_WORLD[code]) {
+        for (const vertex of outline) {
+          const [x, y, depth] = project(vector(vertex), axes, 1, 0, 0);
+          if (depth < .7071) continue; // Exclude distant overseas territories from the local view.
+          minDepth = Math.min(minDepth, depth);
+          halfExtent = Math.max(halfExtent, Math.abs(x), Math.abs(y));
         }
       }
     }
-    halfWidth = Math.min(halfWidth, 12);
-    halfHeight = Math.min(halfHeight, 9);
+    const degrees = Math.acos(clamp(minDepth, -1, 1)) / rad;
+    const zoom = 1.035 + .785 / (1 + (degrees / 11) ** 2);
+    // Keep the representative outline within the central 88% of the shorter viewport side.
+    return Math.min(zoom, .44 / (globeRadiusFraction * (halfExtent || 1e-6)));
+  }
+
+  function trackingTargets(place) {
+    const [lon, lat] = place.center, correction = Math.cos(lat * rad);
+    // Both endpoints belong to the same landmass, even in an archipelago or
+    // a multinational programme. A point-only pilot uses its city for both.
+    let polygon;
+    for (const code of place.countries) {
+      polygon = window.IRI_WORLD[code].find(component => containsPoint(component, lon, lat));
+      if (polygon) break;
+    }
+    let halfWidth = 0, halfHeight = 0, projectPoint = place.center;
+    if (polygon) {
+      for (const [px, py] of polygon[0]) {
+        halfWidth = Math.max(halfWidth, Math.abs(wrap(px - lon)) * correction);
+        halfHeight = Math.max(halfHeight, Math.abs(py - lat));
+      }
+      for (let offset = Math.min(3, halfWidth * .42, halfHeight * .42); offset > .0001; offset *= .5) {
+        const x = wrap(lon + offset / correction), y = lat + offset * .45;
+        if (containsPoint(polygon, x, y)) { projectPoint = [x, y]; break; }
+      }
+    }
     return {
-      region:trackingBox(lon, lat, halfWidth, halfHeight, 96, 72),
-      projects:trackingBox(lon + (halfWidth + 4) / correction, lat + halfHeight * .55, 2.8, 2.2, 32, 24)
+      region:trackingBox(lon, lat, clamp(halfWidth + 1, 3.5, 12), clamp(halfHeight + 1, 2.8, 9), 96, 72),
+      projects:trackingBox(...projectPoint, 2.8, 2.2, 32, 24)
     };
   }
 
@@ -405,10 +447,17 @@
     const insets = new Map();
     const targets = new Map();
     const pilot = places.find(place => place.group === 'pilot');
-    let world = [-34, 18], scale = .95, selected, flight, pending, pointer, frame = 0;
+    let world = [-34, 18], scale = .95, selected, flight, leg, pending, pointer, frame = 0;
+    const transitScale = .79;
+    const inspectionScales = new Map();
     let inView = false, disposed = false, width = 0, height = 0, density = 1;
     let maskSize = 0, maskImage, normals, surfaceIds;
-    const globeSize = () => Math.min(width, height) * .432;
+    const globeSize = () => Math.min(width, height) * globeRadiusFraction;
+
+    function zoomFor(place) {
+      if (!inspectionScales.has(place.id)) inspectionScales.set(place.id, inspectionScale(place));
+      return inspectionScales.get(place.id);
+    }
 
     function prepareMask(size) {
       if (size === maskSize) return;
@@ -426,8 +475,11 @@
     }
     function paintCountries(radius, cl, sl, moving) {
       const diameter = radius * 2;
-      const budget = moving ? 320 : 680;
-      const size = Math.max(32, Math.round(Math.min(2 * globeSize() * density, budget)));
+      // Discrete tiers preserve the narrow borders at close range and reuse the
+      // projection buffers, including during a continuous change of optical scale.
+      const tier = scale > 1.48 ? 1.85 : scale > 1.1 ? 1.48 : 1.1;
+      const budget = moving ? (tier > 1.5 ? 512 : tier > 1.1 ? 416 : 320) : 760;
+      const size = Math.max(32, Math.round(Math.min(2 * globeSize() * density * tier, budget)));
       prepareMask(size);
       const data = maskImage.data;
       const offset = (world[0] * rad / tau + 1.5) * atlasWidth;
@@ -478,12 +530,13 @@
 
     function draw() {
       if (!width || !height || !selected) return;
+      if (!atlas) updateHighlight();
       const radius = globeSize() * scale, cx = width / 2, cy = height / 2;
       const axes = cameraAxes(...world), [, , cl, sl] = axes;
       ctx.setTransform(density, 0, 0, density, 0, 0);
       ctx.clearRect(0, 0, width, height);
       drawOcean(ctx, cx, cy, radius, axes);
-      paintCountries(radius, cl, sl, Boolean(flight || pointer?.dragged));
+      paintCountries(radius, cl, sl, Boolean(flight || leg || pointer?.dragged));
       ctx.restore();
       drawRim(ctx, cx, cy, radius);
       // A hollow site marker remains visible and selectable on the near side,
@@ -555,6 +608,30 @@
     function requestDraw() {
       if (!frame && !disposed && inView && !document.hidden) frame = requestAnimationFrame(tick);
     }
+    function advanceLeg(time) {
+      if (!leg.from) {
+        leg.from = world.slice(); leg.fromScale = scale;
+        leg.yaw = ((leg.to[0] - world[0]) % 360 + 360) % 360;
+        if (leg.yaw < 1e-8 && Math.abs(leg.to[1] - world[1]) < 1e-8) leg.yaw = 360;
+      }
+      leg.elapsed += Math.max(0, time - (leg.lastTick ?? time));
+      leg.lastTick = time;
+      const t = clamp(leg.elapsed / leg.duration, 0, 1), eased = t * t * (3 - 2 * t);
+      // Share a gentle eastward velocity across the join. The rest of the
+      // sweep absorbs the difference between neighbouring longitudes.
+      const coast = Math.min(leg.yaw, .0002 * leg.duration);
+      world = [wrap(leg.from[0] + coast * t + (leg.yaw - coast) * eased),
+        leg.from[1] + (leg.to[1] - leg.from[1]) * eased];
+      // Interpolating log magnification gives equal optical speed per octave.
+      const near = Math.log(leg.fromScale) * (1 - eased) + Math.log(leg.toScale) * eased;
+      const transit = Math.sin(Math.PI * t) ** 2;
+      scale = Math.exp(near + (Math.log(transitScale) - near) * transit);
+      if (t === 1) {
+        const {id, to, toScale, onArrival} = leg;
+        leg = null; world = to.slice(); scale = toScale;
+        onArrival?.(id);
+      }
+    }
     function tick(time) {
       frame = 0;
       if (flight) {
@@ -563,18 +640,18 @@
         const t = clamp(flight.elapsed / flight.duration, 0, 1);
         const eased = t * t * (3 - 2 * t);
         world = flight.point(eased);
-        if (!flight.tour) scale = flight.fromScale + (1 - flight.fromScale) * eased - .07 * Math.sin(Math.PI * eased);
+        scale = flight.fromScale + (flight.toScale - flight.fromScale) * eased - .1 * Math.sin(Math.PI * eased);
         if (t === 1) {
-          const arrived = flight;
           flight = null;
-          arrived.onArrival?.(arrived.id);
+          if (leg) leg.lastTick = time;
         }
       }
+      if (leg && !flight) advanceLeg(time);
       if (disposed) return;
       draw();
-      if (flight) requestDraw();
+      if (flight || leg) requestDraw();
     }
-    function fly(animate) {
+    function updateHighlight() {
       if (!atlas) {
         atlas = worldAtlas();
         groups = new Uint8Array(atlas.index.size + 1);
@@ -586,44 +663,54 @@
       }
       active.fill(0);
       for (const code of selected.countries) active[atlas.index.get(code)] = 1;
-      const to = selected.center;
+    }
+    function fly(animate) {
+      const to = selected.center, toScale = zoomFor(selected);
       if (!animate || reducedMotion.matches) {
-        flight = null; world = to.slice(); scale = 1;
+        flight = null; world = to.slice(); scale = toScale;
       } else {
         const point = journey(world, to);
         const a = vector(world), b = vector(to);
         const distance = Math.acos(clamp(a.reduce((sum, n, i) => sum + n * b[i], 0), -1, 1));
-        flight = {point, elapsed:0, lastTick:performance.now(), duration:700 + distance * 220, fromScale:scale};
+        flight = {point, elapsed:0, lastTick:document.hidden ? undefined : performance.now(), duration:700 + distance * 220, fromScale:scale, toScale};
       }
       requestDraw();
     }
-    function select(id, {animate = true} = {}) {
-      if (!byId.has(id)) return;
-      selected = byId.get(id);
+    function follow(id) {
+      const place = byId.get(id);
+      if (disposed || !place) return false;
+      if (selected === place) return true;
+      selected = place;
       if (onTrack) {
         if (!targets.has(id)) targets.set(id, trackingTargets(selected));
       } else if (!insets.has(id)) insets.set(id, outlineInset(selected));
+      if (atlas) updateHighlight();
+      requestDraw();
+      return true;
+    }
+    function select(id, {animate = true} = {}) {
+      if (!follow(id)) return;
+      stop();
       if (inView) { pending = null; fly(animate); }
       else { flight = null; pending = animate; }
     }
-    function glide(id, {duration = 15000, onArrival} = {}) {
+    function travel(id, {duration = 12000, onArrival} = {}) {
       const destination = byId.get(id);
-      if (disposed || !destination || !selected || reducedMotion.matches || !(duration > 0) || !Number.isFinite(duration)) return false;
-      if (!atlas) fly(false);
-      pending = null;
-      flight = {tour:true, id, point:journey(world, destination.center), elapsed:0,
-        lastTick:inView && !document.hidden ? performance.now() : undefined, duration, onArrival};
+      if (disposed || !destination || !selected || pointer || reducedMotion.matches || !Number.isFinite(duration)) return false;
+      leg = {id, to:destination.center, toScale:zoomFor(destination), duration:Math.max(12000, duration), onArrival,
+        elapsed:0, lastTick:!flight && inView && !document.hidden ? performance.now() : undefined};
       requestDraw();
       return true;
     }
     function stop() {
-      if (!flight?.tour) return;
-      flight = null;
+      if (!leg) return;
+      leg = null;
       requestDraw();
     }
     function suspend() {
       cancelAnimationFrame(frame); frame = 0;
       if (flight) flight.lastTick = undefined;
+      if (leg) leg.lastTick = undefined;
     }
     function resize() {
       const rect = canvas.getBoundingClientRect();
@@ -642,7 +729,9 @@
     }, {threshold: 0});
     io.observe(canvas);
     function motionChange() {
-      if (selected && reducedMotion.matches) select(selected.id, {animate: false});
+      if (!reducedMotion.matches) return;
+      stop();
+      if (flight && selected) select(selected.id, {animate: false});
     }
     function visibilityChange() {
       if (document.hidden) suspend(); else requestDraw();
@@ -709,8 +798,8 @@
     document.addEventListener('visibilitychange', visibilityChange);
     reducedMotion.addEventListener('change', motionChange);
     resize();
-    return {select, glide, stop, destroy() {
-      flight = null; disposed = true; cancelAnimationFrame(frame); ro.disconnect(); io.disconnect();
+    return {select, follow, travel, stop, destroy() {
+      flight = null; leg = null; disposed = true; cancelAnimationFrame(frame); ro.disconnect(); io.disconnect();
       canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move);
       canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up);
       canvas.removeEventListener('lostpointercapture', up);

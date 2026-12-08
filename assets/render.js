@@ -199,7 +199,7 @@
       effects: 'Analogue effects', posters: 'Projects supported by IRI'
     };
     const cta = esc(contact.cta);
-    const mailto = `mailto:${email}?subject=${encodeURIComponent(contact.subject)}&body=${encodeURIComponent(contact.body)}`;
+    const partnership = `partnership.html?lang=${lang}`;
     const cities = c.cities.map((city, index) => `<a href="#${city.place ? `market-${esc(city.place)}` : esc(city.target)}" title="${esc(city.status)}">
       ${arrow(index < 2 ? '✳' : '+')} ${esc(city.name)}<span class="sr-only"> · ${esc(city.status)}</span>
     </a>`).join('');
@@ -213,7 +213,7 @@
       <div class="cities wrap mono">${cities}</div>
       <div class="nav-row wrap">
         <a class="small-brand" href="#top" aria-label="${ui.home}">${logo()}</a>
-        <a class="header-cta" href="#contact">${cta}</a>
+        <a class="header-cta" href="${partnership}">${cta}</a>
         <div class="controls mono">
           <div class="languages" role="group" aria-label="${ui.languages}">
             <button data-lang="ru" lang="ru" aria-label="Русский" aria-pressed="${ru}">RU</button>
@@ -242,7 +242,7 @@
             <span class="intro-extra eyebrow mono">${esc(hero.eyebrow)}</span>
             <h1 id="intro-title" data-intro-type>${esc(hero.title)}</h1>
             <p data-intro-type>${esc(hero.lead)}</p>
-            <a class="button primary" href="#contact">${cta} ${arrow('↘')}</a>
+            <a class="button primary" href="${partnership}">${cta} ${arrow('↗')}</a>
           </div>
         </div>
       </section>
@@ -259,7 +259,7 @@
               <p data-type-reveal>${esc(contact.intro)}</p>
             </div>
             <div class="contact-actions">
-              <a class="button primary" href="${esc(mailto)}">${cta} ${arrow('↗')}</a>
+              <a class="button primary" href="${partnership}">${cta} ${arrow('↗')}</a>
               <div class="contact-address">
                 <span class="sr-only">${esc(contact.label)}</span>
                 <span id="contact-email" class="mono">${email}</span>

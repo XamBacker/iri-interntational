@@ -240,19 +240,18 @@ svg { display: block; }
 @media screen and (max-width: 960px) {
   .atlas-ready #market-globe { width: min(100%, 26rem, max(320px, 66svh)); }
   .atlas-ready .atlas-region, .atlas-ready .atlas-projects-tracker { width: calc(100% - 8px); margin-block: 0; }
-  .atlas-ready .atlas-region { grid-area: 3 / 1 / 4 / 7; justify-self: start; }
-  .atlas-ready .atlas-projects-tracker { grid-area: 3 / 7 / 4 / -1; justify-self: end; align-self: start; }
-  .atlas-ready .atlas-navigate { grid-row: 4; margin-top: 14px; }
+  .atlas-ready .atlas-region { grid-area: 4 / 1 / 5 / 7; justify-self: start; }
+  .atlas-ready .atlas-projects-tracker { grid-area: 4 / 7 / 5 / -1; justify-self: end; align-self: start; }
+  .atlas-ready .atlas-navigate { grid-row: 3; margin: 0 0 16px; }
   .atlas-ready .atlas-note { grid-row: 5; }
 }
 @media screen and (max-width: 640px) {
   .atlas-ready .atlas-region { grid-column: 1 / -1; width: min(calc(100% - 26px), 25rem); }
   .atlas-ready .atlas-projects-tracker {
-    grid-area: 4 / 1 / 5 / -1;
+    grid-area: 5 / 1 / 6 / -1;
     width: min(calc(100% - 36px), 24rem);
     margin-top: 12px;
   }
-  .atlas-ready .atlas-navigate { grid-row: 5; }
   .atlas-ready .atlas-note { grid-row: 6; }
 }
 #market-globe:active { cursor: grabbing; }

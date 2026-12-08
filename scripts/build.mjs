@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const context = vm.createContext({window: {}});
-for (const file of ['content.js', 'render.js']) {
+for (const file of ['content.js', 'render.js', 'terminal-robot.js', 'partnership.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, 'assets', file), 'utf8'), context);
 }
 const {IRI_CONTENT, IRI_RENDER} = context.window;
@@ -31,11 +31,27 @@ const asset = file => {
   return file + '?v=' + hash.slice(0, 10);
 };
 
-const styles = ['intro.css', 'reveal.css', 'crt.css', 'logo-crt.css']
-  .map(file => `<link rel="stylesheet" href="${asset('assets/' + file)}">`).join('\n    ');
-const scripts = ['content.js', 'geometry.js', 'intro-geometry.js', 'intro.js', 'interface-reveal.js',
-  'world.js', 'globe.js', 'render.js', 'app.js']
-  .map(file => `<script src="${asset('assets/' + file)}"></script>`).join('\n    ');
+const stylesFor = files => files.map(file => `<link rel="stylesheet" href="${asset('assets/' + file)}">`).join('\n    ');
+const scriptsFor = files => files.map(file => `<script src="${asset('assets/' + file)}"></script>`).join('\n    ');
+const styles = stylesFor(['intro.css', 'reveal.css', 'crt.css', 'logo-crt.css']);
+const scripts = scriptsFor(['content.js', 'geometry.js', 'intro-geometry.js', 'intro.js', 'interface-reveal.js',
+  'world.js', 'globe.js', 'render.js', 'app.js']);
+
+function gateHead(pageStyles) {
+  return `<script>document.documentElement.classList.add('consent-pending');</script>
+  <link rel="stylesheet" href="${asset('assets/site.css')}">
+  <noscript>${pageStyles}</noscript>
+  <script defer src="${asset('assets/consent.js')}"></script>`;
+}
+
+function gateBody(pageStyles, pageScripts, pageMarkup) {
+  return `<dialog id="cookie-dialog" aria-labelledby="cookie-title" aria-describedby="cookie-description">${cookieChoices('ru')}</dialog>
+  <template id="cookie-en">${cookieChoices('en')}</template>
+  <template id="site-resources">${pageStyles}
+    ${pageScripts}
+  </template>
+  <div id="app"><noscript>${pageMarkup.replace(/<\/?noscript>/g, '')}</noscript></div>`;
+}
 
 fs.writeFileSync(path.join(root, 'index.html'), `<!doctype html>
 <html lang="ru">
@@ -56,18 +72,10 @@ fs.writeFileSync(path.join(root, 'index.html'), `<!doctype html>
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="${esc(imageAlt)}">
   ${canonical}
-  <script>document.documentElement.classList.add('consent-pending');</script>
-  <link rel="stylesheet" href="${asset('assets/site.css')}">
-  <noscript>${styles}</noscript>
-  <script defer src="${asset('assets/consent.js')}"></script>
+  ${gateHead(styles)}
 </head>
 <body class="quiet">
-  <dialog id="cookie-dialog" aria-labelledby="cookie-title" aria-describedby="cookie-description">${cookieChoices('ru')}</dialog>
-  <template id="cookie-en">${cookieChoices('en')}</template>
-  <template id="site-resources">${styles}
-    ${scripts}
-  </template>
-  <div id="app"><noscript>${page('ru').replace(/<\/?noscript>/g, '')}</noscript></div>
+  ${gateBody(styles, scripts, page('ru'))}
   <noscript><style>
     .controls{display:none}
     .site-header{position:relative}
@@ -76,4 +84,23 @@ fs.writeFileSync(path.join(root, 'index.html'), `<!doctype html>
 </body>
 </html>
 `);
-console.log(publicUrl ? 'Built site/index.html with absolute social preview URLs.' : 'Built site/index.html for local preview.');
+const {IRI_CONTACT, IRI_PARTNERSHIP} = context.window;
+const partnerStyles = stylesFor(['partnership.css']);
+const partnerScripts = scriptsFor(['terminal-robot.js', 'partnership.js']);
+const partnerSubject = IRI_CONTENT.ru.contact.subject;
+const partnerPage = IRI_PARTNERSHIP.page('ru', IRI_CONTACT.email);
+fs.writeFileSync(path.join(root, 'partnership.html'), `<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#121311">
+  <title>${esc(IRI_PARTNERSHIP.labels.ru.title)} · ИРИ</title>
+  ${gateHead(partnerStyles)}
+</head>
+<body class="partnership-page" data-contact-email="${esc(IRI_CONTACT.email)}" data-subject-ru="${esc(partnerSubject)}" data-subject-en="${esc(IRI_CONTENT.en.contact.subject)}">
+  ${gateBody(partnerStyles, partnerScripts, partnerPage)}
+</body>
+</html>
+`);
+console.log(publicUrl ? 'Built index.html with absolute social preview URLs, and partnership.html.' : 'Built index.html and partnership.html for local preview.');

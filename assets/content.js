@@ -618,7 +618,7 @@ window.IRI_CONTENT = {
     "contact": {
       "cta": "Обсудить партнёрство",
       "title": "Обсудим запуск на вашем рынке",
-      "intro": "В письме укажите вашу организацию, рынок и интересующий формат участия.",
+      "intro": "Укажите в форме страну, платформу и предложение.",
       "label": "Общая почта ИРИ",
       "subject": "Партнёрство по международной дистрибуции",
       "body": "Здравствуйте!\n\nОрганизация — \nРынок — \nФормат участия — ",
@@ -1245,7 +1245,7 @@ window.IRI_CONTENT = {
     "contact": {
       "cta": "Discuss a partnership",
       "title": "Let’s discuss a launch in your market",
-      "intro": "Include your organisation, target market and preferred way to partner.",
+      "intro": "Enter your country, platform and proposal in the form.",
       "label": "IRI general enquiries",
       "subject": "International distribution partnership",
       "body": "Hello,\n\nOrganisation — \nMarket — \nHow we’d like to partner — ",

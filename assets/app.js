@@ -9,9 +9,9 @@
   let globe = null, atlasGroup = 'pilot';
   const atlasGroups = window.IRI_RENDER.atlasGroups;
   const atlasSelection = {};
-  const tourInterval = 15000;
-  const tourTravel = 9000;
-  let tourTimer, tourGroup, tourPlaces = [], tourPaused = false, atlasVisible = false, draggingGlobe = false;
+  const tourDuration = 12000;
+  const cardOffsets = new WeakMap();
+  let tourPlaces = [], tourPaused = false, atlasVisible = false, draggingGlobe = false;
   let latestTrack;
   let linked = [], frameIndex = 0, finishTyping;
   const atlasView = new IntersectionObserver(([entry]) => {
@@ -32,21 +32,25 @@
   });
 
   function stopTour() {
-    clearTimeout(tourTimer);
     globe?.stop();
+  }
+
+  function adjacentPlace(direction) {
+    const index = tourPlaces.indexOf(atlasSelection[atlasGroup]);
+    return tourPlaces[(index + direction + tourPlaces.length) % tourPlaces.length];
   }
 
   function scheduleTour() {
     stopTour();
     if (!globe || !atlasVisible || tourPaused || draggingGlobe || document.hidden || !effects || reduce.matches ||
-        opened || $('#cookie-dialog[open]') || $('#atlas-detail.drawer-open') || document.activeElement?.closest('#atlas-detail')) return;
-    const candidates = tourGroup ? tourPlaces.filter(place => place.group === tourGroup) : tourPlaces;
-    const index = candidates.findIndex(place => place.id === atlasSelection[atlasGroup]);
-    const next = candidates[(index + 1) % candidates.length];
-    if (!next || next.id === atlasSelection[atlasGroup]) return;
-    tourTimer = setTimeout(() => {
-      globe.glide(next.id, {duration:tourTravel, onArrival:id => selectPlace(id, false, false)});
-    }, tourInterval - tourTravel);
+        opened || $('#cookie-dialog[open]') || $('#atlas-detail.drawer-open')) return;
+    globe.travel(adjacentPlace(1), {
+      duration: tourDuration,
+      onArrival(id) {
+        selectPlace(id, false, false);
+        scheduleTour();
+      }
+    });
   }
 
   function updateTourButton() {
@@ -61,7 +65,7 @@
 
   function trackAtlas(frame) {
     latestTrack = frame;
-    const {region, projects} = frame;
+    const {region, projects, center, radius} = frame;
     const svg = $('.atlas-tracking');
     const scene = svg.getBoundingClientRect();
     if (!scene.width || !scene.height) return;
@@ -72,9 +76,22 @@
       ['region', region, '.atlas-region'], ['projects', projects, '.atlas-projects-tracker']
     ]) {
       const marker = svg.querySelector('.track-' + kind);
-      const card = $(selector)?.getBoundingClientRect();
-      const visible = card && point.depth > .04;
+      const card = $(selector);
+      const visible = card && point?.depth > .04 &&
+        point.x > 0 && point.x < map.width && point.y > 0 && point.y < map.height;
       marker.setAttribute('visibility', visible ? 'visible' : 'hidden');
+      if (!card || !point || !radius) continue;
+      const compact = scene.width < 950;
+      const move = effects && !reduce.matches;
+      const dx = move ? (point.x - center.x) / radius * (compact ? 4 : 30) : 0;
+      const dy = move ? (point.y - center.y) / radius * (compact ? 8 : 26) : 0;
+      const previous = cardOffsets.get(card) || [0, 0];
+      const cardBox = card.getBoundingClientRect();
+      const cardLeft = cardBox.left + dx - previous[0];
+      const cardRight = cardBox.right + dx - previous[0];
+      const cardTop = cardBox.top + dy - previous[1];
+      card.style.translate = `${dx}px ${dy}px`;
+      cardOffsets.set(card, [dx, dy]);
       if (!visible) continue;
       const [leader, outline, dot] = marker.children;
       const x = map.left - scene.left + point.x, y = map.top - scene.top + point.y;
@@ -86,17 +103,16 @@
       dot.setAttribute('cx', x);
       dot.setAttribute('cy', y);
       const projectTrack = kind === 'projects';
-      if (card.top >= map.bottom - 64) {
+      if (cardTop >= map.bottom - 64) {
         const rail = projectTrack ? scene.width - 6 : 8;
-        const end = (projectTrack ? card.right - 14 : card.left + 14) - scene.left;
-        const endY = card.top - scene.top + 10;
-        leader.setAttribute('points', `${projectTrack ? right : left},${y} ${rail},${y + 22} ${rail},${endY} ${end},${endY}`);
+        const end = (projectTrack ? cardRight - 14 : cardLeft + 14) - scene.left;
+        const endY = cardTop - scene.top + 10;
+        leader.setAttribute('points', `${x},${y} ${rail},${y + 22} ${rail},${endY} ${end},${endY}`);
       } else {
-        const end = (projectTrack ? card.left : card.right) - scene.left;
-        const endY = card.top - scene.top + Math.min(card.height * .5, 76);
-        const start = projectTrack ? right : left;
-        const elbow = end + (start - end) * .32;
-        leader.setAttribute('points', `${start},${y} ${elbow},${endY} ${end},${endY}`);
+        const end = (projectTrack ? cardLeft : cardRight) - scene.left;
+        const endY = cardTop - scene.top + Math.min(cardBox.height * .5, 76);
+        const elbow = end + (x - end) * .32;
+        leader.setAttribute('points', `${x},${y} ${elbow},${endY} ${end},${endY}`);
       }
     }
   }
@@ -160,7 +176,7 @@
     }
   }
 
-  function selectPlace(id, animate = true, announce = true) {
+  function selectPlace(id, animate = true, manual = true) {
     const roadmap = data[lang].roadmap;
     const group = atlasGroups.find(key => roadmap[key].some(place => place.id === id));
     if (!group || !globe) return;
@@ -169,7 +185,7 @@
     atlasGroup = group;
     atlasSelection[group] = id;
     for (const step of document.querySelectorAll('[data-atlas-step]')) {
-      step.disabled = places.length < 2;
+      step.disabled = tourPlaces.length < 2;
     }
     $('#atlas-intro').hidden = id !== 'abkhazia';
     for (const button of document.querySelectorAll('[data-atlas-group]')) {
@@ -178,17 +194,24 @@
     linked = group === 'practices' ? [] : window.IRI_RENDER.linkedProjects(data[lang].projects.items, id);
     frameIndex = 0;
     const detail = $('#atlas-detail');
+    const restoreFocus = detail.contains(document.activeElement);
     latestTrack = null;
     for (const track of document.querySelectorAll('.atlas-tracking g')) track.setAttribute('visibility', 'hidden');
     detail.querySelectorAll('.atlas-track-card').forEach(card => atlasArrival.unobserve(card));
     detail.classList.remove('drawer-open');
     detail.innerHTML = window.IRI_RENDER.interactiveDetail(roadmap, group, place, linked, lang);
-    if (announce) $('#atlas-announcement').textContent = place.market || place.name;
+    if (restoreFocus && !manual) {
+      const focus = detail.querySelector('[data-related-open]') || $('[data-atlas-group][aria-pressed="true"]');
+      focus.focus({preventScroll:true});
+    }
+    if (manual) $('#atlas-announcement').textContent = place.market || place.name;
     typeAtlasFrame(detail.querySelector('.atlas-front'));
     detail.querySelectorAll('.atlas-track-card').forEach(card => atlasArrival.observe(card));
     $('#market-globe').setAttribute('aria-label', roadmap.globe.label + ' · ' + (place.city ? place.name + ' · ' + place.city : place.market || place.name));
-    globe.select(id, {animate});
-    scheduleTour();
+    if (manual) {
+      globe.select(id, {animate});
+      scheduleTour();
+    } else globe.follow(id);
   }
 
   function mountAtlas(restoring) {
@@ -205,7 +228,7 @@
     });
     if (!globe) { stage.hidden = true; return; }
     $('#roadmap').classList.add('atlas-ready');
-    tourPlaces = places.slice().sort((a, b) => a.center[0] - b.center[0]);
+    tourPlaces = places.slice().sort((a, b) => a.center[0] - b.center[0]).map(place => place.id);
     atlasView.observe(canvas);
     canvas.addEventListener('pointerdown', () => { draggingGlobe = true; stopTour(); });
     for (const button of document.querySelectorAll('[data-atlas-card]')) {
@@ -395,14 +418,11 @@
     }
     if (globe && el.dataset.atlasGroup) {
       const group = el.dataset.atlasGroup;
-      tourGroup = group === 'pilot' ? null : group;
       selectPlace(atlasSelection[group] || data[lang].roadmap[group][0].id);
       return;
     }
     if (globe && el.dataset.atlasStep) {
-      const places = data[lang].roadmap[atlasGroup];
-      const index = places.findIndex(place => place.id === atlasSelection[atlasGroup]);
-      selectPlace(places[(index + Number(el.dataset.atlasStep) + places.length) % places.length].id);
+      selectPlace(adjacentPlace(Number(el.dataset.atlasStep)));
       return;
     }
     if (globe && el.hasAttribute('data-atlas-reset')) {
@@ -479,10 +499,6 @@
       scheduleTour();
     });
   }
-  root.addEventListener('focusin', event => { if (event.target.closest('#atlas-detail')) stopTour(); });
-  root.addEventListener('focusout', event => {
-    if (event.target.closest('#atlas-detail') && !event.relatedTarget?.closest('#atlas-detail')) queueMicrotask(scheduleTour);
-  });
   document.addEventListener('visibilitychange', scheduleTour);
   $('#cookie-dialog').addEventListener('close', scheduleTour);
   reduce.addEventListener('change', syncEffects);
