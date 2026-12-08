@@ -10,7 +10,7 @@ for (const file of ['content.js', 'render.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, 'assets', file), 'utf8'), context);
 }
 const {IRI_CONTENT, IRI_RENDER} = context.window;
-const {esc, page} = IRI_RENDER;
+const {esc, page, cookieChoices} = IRI_RENDER;
 const {title, description, imageAlt} = IRI_CONTENT.ru.meta;
 
 const publicUrl = process.env.IRI_PUBLIC_URL ? new URL(process.env.IRI_PUBLIC_URL) : null;
@@ -51,6 +51,12 @@ fs.writeFileSync(path.join(root, 'index.html'), `<!doctype html>
   <meta property="og:image:alt" content="${esc(imageAlt)}">
   ${canonical}
   <script>
+    if (window.HTMLDialogElement?.prototype.showModal) {
+      document.documentElement.classList.add('consent-pending');
+      window.addEventListener('load', () => {
+        if (!document.querySelector('#cookie-dialog[open]')) document.documentElement.classList.remove('consent-pending');
+      }, {once:true});
+    }
     if (window.matchMedia && window.IntersectionObserver && window.ResizeObserver &&
         !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       document.documentElement.classList.add('intro-pending');
@@ -73,6 +79,7 @@ fs.writeFileSync(path.join(root, 'index.html'), `<!doctype html>
   <script defer src="${asset('assets/app.js')}"></script>
 </head>
 <body class="quiet">
+  <dialog id="cookie-dialog" aria-labelledby="cookie-title" aria-describedby="cookie-description">${cookieChoices('ru')}</dialog>
   <div id="app">${page('ru')}</div>
   <noscript><style>
     .controls{display:none}

@@ -166,6 +166,11 @@ for(const lang of ['ru','en']) {
   for (const control of ['data-lang="ru"', 'data-lang="en"', 'data-action="effects"']) {
     assert.ok(navBar.includes(control),`${lang}: main bar retains ${control}`);
   }
+  assert.match(navBar, /data-action="effects"[^>]*>\s*<svg\b/, `${lang}: the VHS switch has a cassette pictogram`);
+  assert.match(html, /data-action="cookie-settings" aria-haspopup="dialog"/, `${lang}: cookie preferences can be reopened`);
+  const consentMarkup = render.cookieChoices(lang);
+  assert.deepEqual(Array.from(consentMarkup.matchAll(/data-cookie-choice="([^"]+)"/g), match => match[1]),
+    ['all', 'necessary', 'none'], `${lang}: three explicit cookie choices`);
   assert.match(html,/<a class="button primary" href="#contact">/,`${lang}: hero CTA takes partners to contact`);
   const email = context.window.IRI_CONTACT.email;
   assert.ok(html.includes(`href="mailto:${email}?subject=${encodeURIComponent(c.contact.subject)}&amp;body=${encodeURIComponent(c.contact.body)}"`),`${lang}: localised email subject and template`);
@@ -552,21 +557,27 @@ for(const source of ['geometry.js','world.js','globe.js','intro-geometry.js','in
   assert.ok(scriptOrder.includes(source) && scriptOrder.indexOf(source)<scriptOrder.indexOf('app.js'),`The built page loads ${source} before initialising the page`);
 }
 assert.ok(index.includes(`<div id="app">${render.page('ru')}</div>`),'Rebuild index.html after changing content/render');
+assert.ok(index.includes(`<dialog id="cookie-dialog" aria-labelledby="cookie-title" aria-describedby="cookie-description">${render.cookieChoices('ru')}</dialog>`),
+  'The consent dialog is rendered separately from the page it blocks');
 assert.match(index,/<html lang="ru">/);
 const noScript=index.match(/<noscript>\s*<style>([\s\S]*?)<\/style>\s*<\/noscript>/)?.[1]||'';
 assert.match(noScript,/\.controls\s*\{\s*display\s*:\s*none\b/,'No-JS hides the unavailable language and VHS controls');
 assert.ok(!/[^{}]*\.(?:intro-posters|scene-poster|intro-copy)\b[^{}]*\{[^}]*display\s*:\s*none/.test(noScript),'No-JS hero copy and image links remain visible');
 const firstPaintScript=index.match(/<head>[\s\S]*?<script>([\s\S]*?)<\/script>/)?.[1];
 assert.ok(firstPaintScript,'The intro first-paint bootstrap is in the head');
-for(const [matches,observers,expectCinematic] of [[false,true,true],[true,true,false],[false,false,false]]) {
-  const classNames=new Set(), events=new Map();
+for(const [matches,observers,gateOpen,expectCinematic] of [[false,true,true,true],[true,true,false,false],[false,false,false,false]]) {
+  const classNames=new Set(), onLoad=[];
   const window={matchMedia:()=>({matches}),IntersectionObserver:observers,ResizeObserver:observers,
-    addEventListener:(name,callback)=>events.set(name,callback)};
+    HTMLDialogElement: {prototype:{showModal(){}}},
+    addEventListener:(name,callback)=>onLoad.push(callback)};
   const classList={add:name=>classNames.add(name),remove:name=>classNames.delete(name)};
-  vm.runInNewContext(firstPaintScript,{window,document:{documentElement:{classList}},matchMedia:window.matchMedia});
+  const document={documentElement:{classList},querySelector:()=>gateOpen};
+  vm.runInNewContext(firstPaintScript,{window,document,matchMedia:window.matchMedia});
   assert.equal(classNames.has('intro-pending'),expectCinematic,'The cinematic first paint requires motion and observer support');
-  events.get('load')?.();
+  assert.ok(classNames.has('consent-pending'),'First paint hides the site before consent is ready');
+  onLoad.forEach(callback=>callback());
   assert.ok(!classNames.has('intro-pending'),'Loading or failed enhancement releases the temporary first-paint state');
+  assert.equal(classNames.has('consent-pending'),gateOpen,'Loading keeps the page blocked only while the consent dialog is open');
 }
 for (const [,tag,asset] of index.matchAll(/<((?:script|link)\b[^>]*?)(?:src|href)="([^"]+)"/g)) {
   if (tag.includes('rel="canonical"')) continue;

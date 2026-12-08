@@ -18,13 +18,19 @@
   <meta property="og:image:alt" content="ИРИ. Международная дистрибуция">
   
   <script>
+    if (window.HTMLDialogElement?.prototype.showModal) {
+      document.documentElement.classList.add('consent-pending');
+      window.addEventListener('load', () => {
+        if (!document.querySelector('#cookie-dialog[open]')) document.documentElement.classList.remove('consent-pending');
+      }, {once:true});
+    }
     if (window.matchMedia && window.IntersectionObserver && window.ResizeObserver &&
         !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       document.documentElement.classList.add('intro-pending');
       window.addEventListener('load', () => document.documentElement.classList.remove('intro-pending'), {once:true});
     }
   </script>
-  <link rel="stylesheet" href="assets/site.css?v=143aa3bf6d">
+  <link rel="stylesheet" href="assets/site.css?v=d56f3955dd">
   <link rel="stylesheet" href="assets/intro.css?v=b5d24251dc">
   <link rel="stylesheet" href="assets/reveal.css?v=c9f839edcb">
   <link rel="stylesheet" href="assets/crt.css?v=3e3274d2ac">
@@ -36,10 +42,24 @@
   <script defer src="assets/interface-reveal.js?v=b405119b5f"></script>
   <script defer src="assets/world.js?v=d500a6531b"></script>
   <script defer src="assets/globe.js?v=984ddce880"></script>
-  <script defer src="assets/render.js?v=3f02aff223"></script>
-  <script defer src="assets/app.js?v=991a617724"></script>
+  <script defer src="assets/render.js?v=970ddeb554"></script>
+  <script defer src="assets/app.js?v=5639e8ade6"></script>
 </head>
 <body class="quiet">
+  <dialog id="cookie-dialog" aria-labelledby="cookie-title" aria-describedby="cookie-description"><h2 id="cookie-title" tabindex="-1" autofocus>Настройки cookies</h2>
+      <p id="cookie-description">Выберите, какие cookies разрешить. Сайт запомнит ваш выбор в этом браузере.</p>
+      <div class="cookie-choices">
+        <button type="button" data-cookie-choice="all">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M11 5v14L1 12z M23 5v14l-10-7z"/></svg>
+          <span>Все</span>
+        </button><button type="button" data-cookie-choice="necessary">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M6 4v16l14-8z"/></svg>
+          <span>Необходимые</span>
+        </button><button type="button" data-cookie-choice="none">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M5 4h5v16H5z M14 4h5v16h-5z"/></svg>
+          <span>Никакие</span>
+        </button>
+      </div></dialog>
   <div id="app"><a href="#roadmap" class="skip">Пропустить заставку</a>
     <header class="site-header">
       <div class="cities wrap mono"><a href="#top" title="Координация">
@@ -67,7 +87,14 @@
             <button data-lang="ru" lang="ru" aria-label="Русский" aria-pressed="true">RU</button>
             <button data-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
           </div>
-          <button data-action="effects" class="fx-switch" aria-pressed="true" aria-label="Аналоговые эффекты">VHS <span class="fx-state">ON</span></button>
+          <button type="button" data-action="effects" class="fx-switch" aria-pressed="true" aria-label="Аналоговые эффекты" title="Аналоговые эффекты">
+            <svg width="32" height="22" viewBox="0 0 32 22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <rect x="1" y="1.5" width="30" height="19" rx="1.5"/>
+              <rect x="4" y="4.5" width="24" height="10" rx="1"/>
+              <circle cx="8.5" cy="9.5" r="2.5"/><circle cx="23.5" cy="9.5" r="2.5"/>
+              <path d="M12.5 6v7m7-7v7M4 20.5l2-3h20l2 3"/>
+            </svg>
+          </button>
         </div>
       </div>
     </header>
@@ -331,6 +358,7 @@
     <footer class="wrap footer">
       <span>АНО «Институт развития интернета»</span>
       <a href="https://ири.рф/about/">Официальный сайт ИРИ <span aria-hidden="true">↗</span></a>
+      <button type="button" class="cookie-settings" data-action="cookie-settings" aria-haspopup="dialog" hidden>Настройки cookies</button>
       <a href="#top"><span aria-hidden="true">↑</span> Наверх</a>
     </footer>
     <dialog id="poster-dialog" aria-labelledby="dialog-title">

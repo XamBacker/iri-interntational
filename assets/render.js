@@ -159,6 +159,23 @@
       </section>`;
   }
 
+  function cookieChoices(lang) {
+    const ru = lang === 'ru';
+    const options = [
+      ['all', ru ? 'Все' : 'All', 'M11 5v14L1 12z M23 5v14l-10-7z'],
+      ['necessary', ru ? 'Необходимые' : 'Necessary', 'M6 4v16l14-8z'],
+      ['none', ru ? 'Никакие' : 'None', 'M5 4h5v16H5z M14 4h5v16h-5z']
+    ];
+    return `<h2 id="cookie-title" tabindex="-1" autofocus>${ru ? 'Настройки cookies' : 'Cookie preferences'}</h2>
+      <p id="cookie-description">${ru ? 'Выберите, какие cookies разрешить. Сайт запомнит ваш выбор в этом браузере.' : 'Choose which cookies to allow. The site remembers your choice in this browser.'}</p>
+      <div class="cookie-choices">
+        ${options.map(([value, label, icon]) => `<button type="button" data-cookie-choice="${value}">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="${icon}"/></svg>
+          <span>${label}</span>
+        </button>`).join('')}
+      </div>`;
+  }
+
   function page(lang = 'ru') {
     const c = window.IRI_CONTENT[lang];
     const {email, site} = window.IRI_CONTACT;
@@ -194,7 +211,14 @@
             <button data-lang="ru" lang="ru" aria-label="Русский" aria-pressed="${ru}">RU</button>
             <button data-lang="en" lang="en" aria-label="English" aria-pressed="${!ru}">EN</button>
           </div>
-          <button data-action="effects" class="fx-switch" aria-pressed="true" aria-label="${ui.effects}">VHS <span class="fx-state">ON</span></button>
+          <button type="button" data-action="effects" class="fx-switch" aria-pressed="true" aria-label="${ui.effects}" title="${ui.effects}">
+            <svg width="32" height="22" viewBox="0 0 32 22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <rect x="1" y="1.5" width="30" height="19" rx="1.5"/>
+              <rect x="4" y="4.5" width="24" height="10" rx="1"/>
+              <circle cx="8.5" cy="9.5" r="2.5"/><circle cx="23.5" cy="9.5" r="2.5"/>
+              <path d="M12.5 6v7m7-7v7M4 20.5l2-3h20l2 3"/>
+            </svg>
+          </button>
         </div>
       </div>
     </header>
@@ -242,6 +266,7 @@
     <footer class="wrap footer">
       <span>${esc(footer.credit)}</span>
       <a href="${esc(site)}">${esc(footer.site)} ${arrow('↗')}</a>
+      <button type="button" class="cookie-settings" data-action="cookie-settings" aria-haspopup="dialog" hidden>${ru ? 'Настройки cookies' : 'Cookie preferences'}</button>
       <a href="#top">${arrow('↑')} ${esc(footer.top)}</a>
     </footer>
     <dialog id="poster-dialog" aria-labelledby="dialog-title">
@@ -274,5 +299,5 @@
     </article>`).join('')}</noscript>`;
   }
 
-  window.IRI_RENDER = {page, esc, atlasGroups, atlasDetail, projectList, projectRoutes, linkedProjects, relatedProjects, relatedFrame, interactiveDetail};
+  window.IRI_RENDER = {page, cookieChoices, esc, atlasGroups, atlasDetail, projectList, projectRoutes, linkedProjects, relatedProjects, relatedFrame, interactiveDetail};
 })();
