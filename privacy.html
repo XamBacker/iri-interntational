@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#121311">
+  <title>Политика обработки персональных данных · ИРИ</title>
+  <meta name="description" content="В этой версии описано, как прототип сайта ИРИ запоминает выбор в настройках кукис.">
+  <meta property="og:title" content="Политика обработки персональных данных · ИРИ">
+  <meta property="og:description" content="В этой версии описано, как прототип сайта ИРИ запоминает выбор в настройках кукис.">
+  <meta property="og:locale" content="ru_RU">
+  <link rel="stylesheet" href="assets/site.css?v=638b9b457f">
+  <link rel="stylesheet" href="assets/partnership.css?v=90e37f558f">
+    <link rel="stylesheet" href="assets/institute.css?v=920548cc6b">
+    <link rel="stylesheet" href="assets/site-map.css?v=33c6e523b1">
+  <script defer src="assets/consent.js?v=41edfeb499"></script>
+  <script defer src="assets/region.js?v=5dbd452696"></script>
+</head>
+<body class="partnership-page institute-page">
+  <dialog id="cookie-dialog" aria-labelledby="cookie-title" aria-describedby="cookie-description"><h2 id="cookie-title" tabindex="-1" autofocus>Настройки cookies</h2>
+      <p id="cookie-description">Для запуска выберите «Все» или «Необходимые». «Никакие» ставит загрузку на паузу.</p>
+      <p data-cookie-paused role="status" hidden>Загрузка на паузе.</p>
+      <p data-cookie-error role="alert" hidden>Не удалось загрузить сайт. Нажмите «Все» или «Необходимые», чтобы повторить.</p>
+      <div class="cookie-choices">
+        <button type="button" data-cookie-choice="all">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M11 5v14L1 12z M23 5v14l-10-7z"/></svg>
+          <span>Все</span>
+        </button><button type="button" data-cookie-choice="necessary">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M6 4v16l14-8z"/></svg>
+          <span>Необходимые</span>
+        </button><button type="button" data-cookie-choice="none">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M5 4h5v16H5z M14 4h5v16h-5z"/></svg>
+          <span>Никакие</span>
+        </button>
+      </div></dialog>
+  <template id="cookie-en"><h2 id="cookie-title" tabindex="-1" autofocus>Cookie preferences</h2>
+      <p id="cookie-description">Choose All or Necessary to start. None pauses loading.</p>
+      <p data-cookie-paused role="status" hidden>Loading paused.</p>
+      <p data-cookie-error role="alert" hidden>The site could not load. Select All or Necessary to retry.</p>
+      <div class="cookie-choices">
+        <button type="button" data-cookie-choice="all">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M11 5v14L1 12z M23 5v14l-10-7z"/></svg>
+          <span>All</span>
+        </button><button type="button" data-cookie-choice="necessary">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M6 4v16l14-8z"/></svg>
+          <span>Necessary</span>
+        </button><button type="button" data-cookie-choice="none">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M5 4h5v16H5z M14 4h5v16h-5z"/></svg>
+          <span>None</span>
+        </button>
+      </div></template>
+  <div id="app"><main class="institute-shell">
+      <article class="institute-screen" aria-labelledby="privacy-title">
+        <nav class="region-nav" aria-label="Навигация">
+        <a class="region-back" href="index.html?lang=ru#site-map"><span aria-hidden="true">←</span> Назад</a>
+        <div class="region-languages" role="group" aria-label="Язык">
+          <a href="?lang=ru" lang="ru" hreflang="ru" aria-label="Русский" aria-current="page">RU</a> <a href="?lang=en" lang="en" hreflang="en" aria-label="English">EN</a>
+        </div>
+      </nav>
+        <header class="institute-hero privacy-hero">
+          <div class="institute-title">
+            <p class="privacy-draft">Черновик для прототипа</p>
+            <h1 id="privacy-title">Политика обработки персональных данных</h1>
+            <p class="privacy-intro">В этой версии описано, как прототип сайта ИРИ запоминает выбор в настройках кукис.</p>
+          </div>
+        </header>
+        <div class="institute-content">
+          <section class="institute-section">
+            <h2>Оператор</h2>
+            <p>Оператор сайта — [полное наименование и адрес оператора]. Контакт для обращений — [электронная почта оператора].</p>
+          </section>
+          <section class="institute-section">
+            <h2>Что сохраняется</h2>
+            <p>В локальном хранилище браузера (localStorage) сохраняется ключ iri-cookie-choice со значением «Все», «Необходимые» или «Никакие».</p>
+          </section>
+          <section class="institute-section">
+            <h2>Для чего сохраняется выбор</h2>
+            <p>Сайт читает настройку при повторном посещении, чтобы восстановить выбор. «Все» и «Необходимые» открывают сайт. «Никакие» приостанавливает его загрузку.</p>
+          </section>
+          <section class="institute-section">
+            <h2>Срок хранения</h2>
+            <p>Настройка остаётся в браузере до изменения выбора или удаления данных сайта. У ключа нет установленного срока действия.</p>
+          </section>
+          <section class="institute-section">
+            <h2>Как изменить выбор</h2>
+            <p>Откройте «Настройки кукис» в разделе «Структура». Чтобы сбросить настройку, удалите данные этого сайта в браузере.</p>
+          </section>
+          <section class="institute-section">
+            <h2>Обращения</h2>
+            <p>Вопросы о хранении настройки и запросы, связанные с обработкой персональных данных, можно направить на [электронную почту оператора].</p>
+          </section>
+        </div>
+      </article>
+      <nav id="site-map" class="site-map wrap" aria-label="Карта сайта">
+      <div class="site-map-column">
+      <h2 class="site-map-label">Проекты</h2>
+      <ul class="site-map-projects" role="list"><li><a class="site-map-link" href="index.html?lang=ru#projects">Открыть галерею</a></li><li><a class="site-map-link" href="index.html?lang=ru#project-slovo-patsana">Слово пацана. Кровь на асфальте</a></li><li><a class="site-map-link" href="index.html?lang=ru#project-landyshi">Ландыши. Такая нежная любовь</a></li><li><a class="site-map-link" href="index.html?lang=ru#project-varvara">Любопытная Варвара</a></li><li><a class="site-map-link" href="index.html?lang=ru#project-villi">Дорогой Вилли</a></li><li><a class="site-map-link" href="index.html?lang=ru#project-ocharovannye">Очарованные</a></li><li><a class="site-map-link" href="index.html?lang=ru#project-polden">Полдень</a></li><li><a class="site-map-link" href="index.html?lang=ru#project-knyaz-andrey">Князь Андрей</a></li><li><a class="site-map-link" href="index.html?lang=ru#project-okolotochny">Околоточный</a></li><li><a class="site-map-link" href="index.html?lang=ru#project-asya-vasya">Ася и Вася</a></li><li><a class="site-map-link" href="index.html?lang=ru#project-gromko-chestno">Громко и честно</a></li><li><a class="site-map-link" href="index.html?lang=ru#project-morozko">Цербер</a></li><li><a class="site-map-link" href="index.html?lang=ru#project-mikhailovskoe">Пушкин и… Михайловское</a></li><li><a class="site-map-link" href="index.html?lang=ru#project-chelyuskin">Челюскин. Первые</a></li><li><a class="site-map-link" href="index.html?lang=ru#project-khimiya">Между нами химия</a></li><li><a class="site-map-link" href="index.html?lang=ru#project-gornolyzhka">Горнолыжка</a></li><li><a class="site-map-link" href="index.html?lang=ru#project-podrostki">Трудные подростки</a></li><li><a class="site-map-link" href="index.html?lang=ru#project-amura">Амура</a></li><li><a class="site-map-link" href="index.html?lang=ru#project-trudno-byt-bogom">Трудно быть богом</a></li><li><a class="site-map-link" href="index.html?lang=ru#project-etno">Этно-хроники</a></li><li><a class="site-map-link" href="index.html?lang=ru#project-supergeroi">Супергерои.ру</a></li><li><a class="site-map-link" href="index.html?lang=ru#project-tehnolayk">Технолайк</a></li><li><a class="site-map-link" href="index.html?lang=ru#project-promysly">Народные художественные промыслы</a></li><li><a class="site-map-link" href="index.html?lang=ru#project-prityazhenie">Притяжение</a></li><li><a class="site-map-link" href="index.html?lang=ru#project-gruzchiki">Грузчики</a></li><li><a class="site-map-link" href="index.html?lang=ru#project-abkhazskie-kanikuly">Абхазские каникулы</a></li></ul>
+    </div>
+      <div class="site-map-column">
+      <h2 class="site-map-label">Регионы</h2>
+      <ul class="site-map-regions" role="list"><li><a class="site-map-link" href="regions/abkhazia.html?lang=ru">Абхазия · Сухум</a></li><li><a class="site-map-link" href="regions/belarus.html?lang=ru">Беларусь</a></li><li><a class="site-map-link" href="regions/kazakhstan.html?lang=ru">Казахстан</a></li><li><a class="site-map-link" href="regions/uzbekistan.html?lang=ru">Узбекистан</a></li><li><a class="site-map-link" href="regions/kyrgyzstan.html?lang=ru">Кыргызстан</a></li><li><a class="site-map-link" href="regions/armenia.html?lang=ru">Армения</a></li><li><a class="site-map-link" href="regions/vietnam.html?lang=ru">Вьетнам</a></li><li><a class="site-map-link" href="regions/uae.html?lang=ru">ОАЭ</a></li><li><a class="site-map-link" href="regions/brazil.html?lang=ru">Бразилия</a></li><li><a class="site-map-link" href="regions/kocca.html?lang=ru">KOCCA · Южная Корея</a></li><li><a class="site-map-link" href="regions/cnc.html?lang=ru">CNC · Франция</a></li><li><a class="site-map-link" href="regions/media.html?lang=ru">Creative Europe MEDIA · Европейский союз</a></li><li><a class="site-map-link" href="regions/bfi.html?lang=ru">BFI · Великобритания</a></li><li><a class="site-map-link" href="regions/cmf.html?lang=ru">CMF · Канада</a></li><li><a class="site-map-link" href="regions/screen-australia.html?lang=ru">Screen Australia · Австралия</a></li><li><a class="site-map-link" href="regions/cool-japan.html?lang=ru">Cool Japan · Япония</a></li><li><a class="site-map-link" href="regions/imda.html?lang=ru">IMDA · Сингапур</a></li></ul>
+    </div>
+      <div class="site-map-column">
+        <h2 class="site-map-label">Структура</h2>
+        <ul class="site-map-structure" role="list">
+          <li><a class="site-map-link" href="index.html?lang=ru#top">Главная</a></li>
+          <li><a class="site-map-link" href="partnership.html?lang=ru">Обсудить партнёрство</a></li>
+          <li><a class="site-map-link" href="index.html?lang=ru#roadmap">Карта</a></li>
+          <li><button type="button" class="site-map-link" data-action="cookie-settings"
+            aria-haspopup="dialog" hidden>Настройки кукис</button></li>
+          <li><a class="site-map-link" href="privacy.html?lang=ru" aria-current="page">Политика обработки персональных данных</a></li>
+        </ul>
+      </div>
+    </nav>
+    </main></div>
+  <template id="region-en" data-title="Personal data policy · IRI" data-description="This version explains how the IRI site prototype remembers a visitor’s cookie preference."><main class="institute-shell">
+      <article class="institute-screen" aria-labelledby="privacy-title">
+        <nav class="region-nav" aria-label="Navigation">
+        <a class="region-back" href="index.html?lang=en#site-map"><span aria-hidden="true">←</span> Back</a>
+        <div class="region-languages" role="group" aria-label="Language">
+          <a href="?lang=ru" lang="ru" hreflang="ru" aria-label="Русский">RU</a> <a href="?lang=en" lang="en" hreflang="en" aria-label="English" aria-current="page">EN</a>
+        </div>
+      </nav>
+        <header class="institute-hero privacy-hero">
+          <div class="institute-title">
+            <p class="privacy-draft">Prototype draft</p>
+            <h1 id="privacy-title">Personal data policy</h1>
+            <p class="privacy-intro">This version explains how the IRI site prototype remembers a visitor’s cookie preference.</p>
+          </div>
+        </header>
+        <div class="institute-content">
+          <section class="institute-section">
+            <h2>Data controller</h2>
+            <p>The site controller is [full legal name and postal address]. For requests, write to [controller email address].</p>
+          </section>
+          <section class="institute-section">
+            <h2>What is saved</h2>
+            <p>The browser’s local storage (localStorage) keeps the iri-cookie-choice key with the value “All”, “Necessary” or “None”.</p>
+          </section>
+          <section class="institute-section">
+            <h2>Why the preference is saved</h2>
+            <p>The site reads the saved preference on return visits. “All” and “Necessary” open the site. “None” pauses site loading.</p>
+          </section>
+          <section class="institute-section">
+            <h2>Retention</h2>
+            <p>The preference stays in the browser until you change it or clear the site’s data. The entry has no preset expiry.</p>
+          </section>
+          <section class="institute-section">
+            <h2>Changing your preference</h2>
+            <p>Open “Cookie preferences” under “Structure”. To reset the preference, clear this site’s data in your browser.</p>
+          </section>
+          <section class="institute-section">
+            <h2>Questions and requests</h2>
+            <p>Send questions about the saved preference or personal data requests to [controller email address].</p>
+          </section>
+        </div>
+      </article>
+      <nav id="site-map" class="site-map wrap" aria-label="Site map">
+      <div class="site-map-column">
+      <h2 class="site-map-label">Projects</h2>
+      <ul class="site-map-projects" role="list"><li><a class="site-map-link" href="index.html?lang=en#projects">Open gallery</a></li><li><a class="site-map-link" href="index.html?lang=en#project-slovo-patsana">The Boy’s Word: Blood on the Asphalt</a></li><li><a class="site-map-link" href="index.html?lang=en#project-landyshi">Lily of the Valley: Such Tender Love</a></li><li><a class="site-map-link" href="index.html?lang=en#project-varvara">Curious Varvara</a></li><li><a class="site-map-link" href="index.html?lang=en#project-villi">Dear Willy</a></li><li><a class="site-map-link" href="index.html?lang=en#project-ocharovannye">The Enchanted</a></li><li><a class="site-map-link" href="index.html?lang=en#project-polden">Noon</a></li><li><a class="site-map-link" href="index.html?lang=en#project-knyaz-andrey">Prince Andrey</a></li><li><a class="site-map-link" href="index.html?lang=en#project-okolotochny">The District Officer</a></li><li><a class="site-map-link" href="index.html?lang=en#project-asya-vasya">Asya and Vasya</a></li><li><a class="site-map-link" href="index.html?lang=en#project-gromko-chestno">Loud and Honest</a></li><li><a class="site-map-link" href="index.html?lang=en#project-morozko">Cerberus</a></li><li><a class="site-map-link" href="index.html?lang=en#project-mikhailovskoe">Pushkin and… Mikhailovskoye</a></li><li><a class="site-map-link" href="index.html?lang=en#project-chelyuskin">Chelyuskin: The First</a></li><li><a class="site-map-link" href="index.html?lang=en#project-khimiya">Chemistry Between Us</a></li><li><a class="site-map-link" href="index.html?lang=en#project-gornolyzhka">Ski Resort</a></li><li><a class="site-map-link" href="index.html?lang=en#project-podrostki">Difficult Teens</a></li><li><a class="site-map-link" href="index.html?lang=en#project-amura">Amura</a></li><li><a class="site-map-link" href="index.html?lang=en#project-trudno-byt-bogom">Hard to Be a God</a></li><li><a class="site-map-link" href="index.html?lang=en#project-etno">Ethno Chronicles</a></li><li><a class="site-map-link" href="index.html?lang=en#project-supergeroi">Superheroes.ru</a></li><li><a class="site-map-link" href="index.html?lang=en#project-tehnolayk">Technolike</a></li><li><a class="site-map-link" href="index.html?lang=en#project-promysly">Traditional Folk Crafts</a></li><li><a class="site-map-link" href="index.html?lang=en#project-prityazhenie">Attraction</a></li><li><a class="site-map-link" href="index.html?lang=en#project-gruzchiki">Movers</a></li><li><a class="site-map-link" href="index.html?lang=en#project-abkhazskie-kanikuly">Abkhaz Holidays</a></li></ul>
+    </div>
+      <div class="site-map-column">
+      <h2 class="site-map-label">Regions</h2>
+      <ul class="site-map-regions" role="list"><li><a class="site-map-link" href="regions/abkhazia.html?lang=en">Abkhazia · Sukhum</a></li><li><a class="site-map-link" href="regions/belarus.html?lang=en">Belarus</a></li><li><a class="site-map-link" href="regions/kazakhstan.html?lang=en">Kazakhstan</a></li><li><a class="site-map-link" href="regions/uzbekistan.html?lang=en">Uzbekistan</a></li><li><a class="site-map-link" href="regions/kyrgyzstan.html?lang=en">Kyrgyzstan</a></li><li><a class="site-map-link" href="regions/armenia.html?lang=en">Armenia</a></li><li><a class="site-map-link" href="regions/vietnam.html?lang=en">Vietnam</a></li><li><a class="site-map-link" href="regions/uae.html?lang=en">United Arab Emirates</a></li><li><a class="site-map-link" href="regions/brazil.html?lang=en">Brazil</a></li><li><a class="site-map-link" href="regions/kocca.html?lang=en">KOCCA · South Korea</a></li><li><a class="site-map-link" href="regions/cnc.html?lang=en">CNC · France</a></li><li><a class="site-map-link" href="regions/media.html?lang=en">Creative Europe MEDIA · European Union</a></li><li><a class="site-map-link" href="regions/bfi.html?lang=en">BFI · United Kingdom</a></li><li><a class="site-map-link" href="regions/cmf.html?lang=en">CMF · Canada</a></li><li><a class="site-map-link" href="regions/screen-australia.html?lang=en">Screen Australia · Australia</a></li><li><a class="site-map-link" href="regions/cool-japan.html?lang=en">Cool Japan · Japan</a></li><li><a class="site-map-link" href="regions/imda.html?lang=en">IMDA · Singapore</a></li></ul>
+    </div>
+      <div class="site-map-column">
+        <h2 class="site-map-label">Structure</h2>
+        <ul class="site-map-structure" role="list">
+          <li><a class="site-map-link" href="index.html?lang=en#top">Home</a></li>
+          <li><a class="site-map-link" href="partnership.html?lang=en">Discuss a partnership</a></li>
+          <li><a class="site-map-link" href="index.html?lang=en#roadmap">Map</a></li>
+          <li><button type="button" class="site-map-link" data-action="cookie-settings"
+            aria-haspopup="dialog" hidden>Cookie preferences</button></li>
+          <li><a class="site-map-link" href="privacy.html?lang=en" aria-current="page">Personal data policy</a></li>
+        </ul>
+      </div>
+    </nav>
+    </main></template>
+</body>
+</html>

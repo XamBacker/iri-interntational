@@ -5,12 +5,12 @@
   const dialog = document.getElementById('cookie-dialog');
   const root = document.getElementById('app');
   const english = document.getElementById('cookie-en');
-  const resources = document.getElementById('site-resources').content;
+  const resources = document.getElementById('site-resources')?.content;
   const russian = dialog.innerHTML;
   let lang = new URL(location.href).searchParams.get('lang') === 'en' ? 'en' : 'ru';
   let choice;
   try { choice = localStorage.getItem(key); } catch { /* The gate also works without storage. */ }
-  let active = false;
+  let active = !resources;
   let loading = false;
   let failed = false;
 
@@ -80,13 +80,16 @@
     choice = value;
     try { localStorage.setItem(key, value); } catch { /* Apply the selection for this visit. */ }
     if (value === 'none') {
-      if (active) location.reload();
+      if (active && resources) location.reload();
+      else if (active) close();
       else dialog.querySelector('[data-cookie-paused]').hidden = false;
     } else if (active) close();
     else start();
   });
 
   window.IRI_CONSENT = {open};
+  // The public policy can be read before a visitor makes any choice.
+  if (!resources) return;
   if (choice === 'necessary' || choice === 'all') start();
   else open();
 })();

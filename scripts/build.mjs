@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const context = vm.createContext({window: {}});
 for (const file of ['assets/content.js', 'assets/site-map.js', 'assets/render.js', 'assets/terminal-art.js',
-  'assets/partnership.js', 'assets/institutes.js', 'assets/institute-art.js', 'scripts/institute-page.js']) {
+  'assets/partnership.js', 'assets/institutes.js', 'assets/institute-art.js', 'scripts/institute-page.js', 'scripts/privacy-page.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, {filename: file});
 }
 const {IRI_CONTENT, IRI_RENDER} = context.window;
@@ -45,9 +45,13 @@ function gateHead(pageStyles, prefix = '') {
   <script defer src="${prefix}${asset('assets/consent.js')}"></script>`;
 }
 
-function gateBody(pageStyles, pageScripts, pageMarkup) {
-  return `<dialog id="cookie-dialog" aria-labelledby="cookie-title" aria-describedby="cookie-description">${cookieChoices('ru')}</dialog>
-  <template id="cookie-en">${cookieChoices('en')}</template>
+function consentMarkup(prefix = '', showPolicy = true) {
+  return `<dialog id="cookie-dialog" aria-labelledby="cookie-title" aria-describedby="cookie-description">${cookieChoices('ru', prefix, showPolicy)}</dialog>
+  <template id="cookie-en">${cookieChoices('en', prefix, showPolicy)}</template>`;
+}
+
+function gateBody(pageStyles, pageScripts, pageMarkup, prefix = '') {
+  return `${consentMarkup(prefix)}
   <template id="site-resources">${pageStyles}
     ${pageScripts}
   </template>
@@ -104,6 +108,31 @@ fs.writeFileSync(path.join(root, 'partnership.html'), `<!doctype html>
 </body>
 </html>
 `);
+const privacy = context.window.IRI_PRIVACY;
+const privacyTitle = lang => privacy.copy[lang].title + (lang === 'ru' ? ' · ИРИ' : ' · IRI');
+fs.writeFileSync(path.join(root, 'privacy.html'), `<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#121311">
+  <title>${esc(privacyTitle('ru'))}</title>
+  <meta name="description" content="${esc(privacy.copy.ru.intro)}">
+  <meta property="og:title" content="${esc(privacyTitle('ru'))}">
+  <meta property="og:description" content="${esc(privacy.copy.ru.intro)}">
+  <meta property="og:locale" content="ru_RU">
+  <link rel="stylesheet" href="${asset('assets/site.css')}">
+  ${stylesFor(['partnership.css', 'institute.css', 'site-map.css'])}
+  <script defer src="${asset('assets/consent.js')}"></script>
+  <script defer src="${asset('assets/region.js')}"></script>
+</head>
+<body class="partnership-page institute-page">
+  ${consentMarkup('', false)}
+  <div id="app">${privacy.page('ru')}</div>
+  <template id="region-en" data-title="${esc(privacyTitle('en'))}" data-description="${esc(privacy.copy.en.intro)}">${privacy.page('en')}</template>
+</body>
+</html>
+`);
 const regionScripts = scriptsFor(['interface-reveal.js', 'region.js'], '../');
 const regionStyles = stylesFor(['reveal.css', 'region-map.css'], '../');
 const instituteStyles = stylesFor(['partnership.css', 'institute.css', 'region-map.css', 'site-map.css'], '../');
@@ -143,11 +172,11 @@ for (const group of IRI_RENDER.atlasGroups) {
   ${gateHead(pageStyles, '../')}
 </head>
 <body class="${institute ? 'partnership-page institute-page' : 'region-page'}">
-  ${gateBody(pageStyles, regionScripts, ru.markup)}
+  ${gateBody(pageStyles, regionScripts, ru.markup, '../')}
   ${profiles.map(profile => `<template id="region-${profile.lang}" data-title="${esc(profile.title)}" data-description="${esc(profile.description)}">${profile.markup}</template>`).join('\n  ')}
 </body>
 </html>
 `);
   }
 }
-console.log('Built index.html, partnership.html and the region pages.');
+console.log('Built index.html, partnership.html, privacy.html and the region pages.');

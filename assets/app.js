@@ -77,6 +77,10 @@
     layout.style.removeProperty('--atlas-card-rows');
     layout.style.removeProperty('--atlas-more-row');
     if (!cards.length) return;
+    if (more) {
+      more.style.removeProperty('translate');
+      cardOffsets.delete(more);
+    }
 
     const singleColumn = Number(getComputedStyle(layout).getPropertyValue('--atlas-single-column')) === 1;
     const section = $('#roadmap');
@@ -193,13 +197,16 @@
       ['region', region, '.atlas-region'], ['projects', projects, '.atlas-project-frame']
     ]) {
       const marker = svg.querySelector('.track-' + kind);
+      const projectTrack = kind === 'projects';
       const cards = [...document.querySelectorAll('#atlas-detail ' + selector + ':not([hidden])')];
       const visible = cards.length && point?.depth > .04 && open > 0 &&
         point.x > 0 && point.x < map.width && point.y > 0 && point.y < map.height;
       marker.setAttribute('visibility', visible ? 'visible' : 'hidden');
+      const more = projectTrack && $('#atlas-detail .atlas-more');
+      if (more) cards.push(more);
       if (!cards.length || !point) continue;
 
-      const compact = scene.width < 950, projectTrack = kind === 'projects';
+      const compact = scene.width < 950;
       const dx = move ? (point.x - center.x) / radius * (compact ? 4 : 30) : 0;
       const dy = move ? (point.y - center.y) / radius * (compact ? 8 : 26) : 0;
       const boxes = cards.map(card => card.getBoundingClientRect());
@@ -215,7 +222,7 @@
         const top = box.top + dy - previous[1] - scene.top;
         card.style.translate = `${shiftX}px ${dy}px`;
         cardOffsets.set(card, [shiftX, dy]);
-        if (!visible || !leaders[index]) return;
+        if (!visible || card === more || !leaders[index]) return;
         const rightSide = projectTrack && (left + right) / 2 >= map.left + map.width / 2 - scene.left;
         const rail = rightSide ? scene.width - 8 : 8;
         const edge = rightSide ? left : right;

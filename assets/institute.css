@@ -126,6 +126,15 @@
   background: var(--terminal-screen);
 }
 
+.privacy-hero { grid-template-columns: minmax(0, 1fr); }
+.privacy-draft, .privacy-intro { color: var(--terminal-muted); }
+.privacy-hero h1 {
+  max-width: 24ch;
+  color: var(--terminal-bright);
+  font-size: clamp(1.7rem, 4vw, 3rem);
+  line-height: 1.18;
+}
+
 @media (max-width: 760px) {
   .institute-shell {
     width: calc(100% - 32px);

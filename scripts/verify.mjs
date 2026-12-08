@@ -13,7 +13,7 @@ const context=vm.createContext({window:{}});
 for(const file of ['content.js','geometry.js','intro-geometry.js','world.js','globe.js','render.js','terminal-art.js','partnership.js']) {
   vm.runInContext(read('assets/'+file),context,{filename:file});
 }
-for (const file of ['assets/site-map.js', 'assets/institutes.js', 'assets/institute-art.js', 'scripts/institute-page.js']) {
+for (const file of ['assets/site-map.js', 'assets/institutes.js', 'assets/institute-art.js', 'scripts/institute-page.js', 'scripts/privacy-page.js']) {
   vm.runInContext(read(file), context, {filename: file});
 }
 for (const script of ['app.js','consent.js','intro.js','interface-reveal.js','region.js']) {
@@ -205,12 +205,16 @@ for(const lang of ['ru','en']) {
   const consentMarkup = render.cookieChoices(lang);
   assert.deepEqual(Array.from(consentMarkup.matchAll(/data-cookie-choice="([^"]+)"/g), match => match[1]),
     ['all', 'necessary', 'none'], `${lang}: three explicit cookie choices`);
+  assert.ok(consentMarkup.includes(`href="privacy.html?lang=${lang}"`), `${lang}: policy is accessible before any choice`);
   assert.equal(html.split(partnershipLink).length - 1, 3,`${lang}: all partnership links open the terminal in the current language`);
   const atlas=html.slice(sections[1],sections[2]);
   const siteMap=html.slice(sections[2],html.indexOf('</main>',sections[2]));
-  assert.match(siteMap,/<nav id="site-map"[^>]+aria-label="[^"]+"[\s\S]*?<details class="site-map-column"[\s\S]*?<ul class="site-map-projects"[\s\S]*?<details class="site-map-column"[\s\S]*?<ul class="site-map-regions"[\s\S]*?<ul class="site-map-structure"/,
-    `${lang}: navigation has three columns and two expandable lists`);
-  assert.equal((siteMap.match(/<h2\b/g) || []).length, 1, `${lang}: only Structure has a heading`);
+  assert.match(siteMap,/<nav id="site-map"[^>]+aria-label="[^"]+"[\s\S]*?<ul class="site-map-projects"[\s\S]*?<ul class="site-map-regions"[\s\S]*?<ul class="site-map-structure"/,
+    `${lang}: navigation has three visible lists`);
+  assert.equal((siteMap.match(/<h2 class="site-map-label">/g) || []).length, 3, `${lang}: all three columns have headings`);
+  assert.doesNotMatch(siteMap, /<(?:details|summary)\b/, `${lang}: site-map columns stay open`);
+  assert.ok(siteMap.slice(siteMap.indexOf('class="site-map-structure"')).includes(`href="privacy.html?lang=${lang}"`),
+    `${lang}: the policy appears under Structure`);
   assert.doesNotMatch(html, /class="(?:market-directory|market-practices|next-stage|contact-copy)|id="atlas-intro"/, `${lang}: only the site map follows the globe`);
   assert.ok(atlas.includes('id="pilot"'),`${lang}: previous pilot links target the globe`);
   assert.doesNotMatch(atlas, /id="roadmap-title"|География международной работы ИРИ|IRI’s international work/);
@@ -652,6 +656,15 @@ assert.equal(drawCity({lon:moscow.lon - 180, lat:-moscow.lat}).visible, false,
 
 const index=read('index.html');
 const partnership=read('partnership.html');
+const privacy=read('privacy.html');
+for (const lang of ['ru', 'en']) {
+  const markup = context.window.IRI_PRIVACY.page(lang);
+  assert.ok(privacy.includes(markup), `${lang}: generated policy has localized public copy`);
+  assert.ok(markup.includes('iri-cookie-choice') && markup.includes('localStorage'), `${lang}: the draft describes the actual preference storage`);
+  assert.ok(markup.includes(`href="privacy.html?lang=${lang}" aria-current="page"`), `${lang}: the site map marks the policy as current`);
+}
+assert.ok(privacy.includes(`<div id="app">${context.window.IRI_PRIVACY.page('ru')}</div>`), 'The policy is visible without JavaScript');
+assert.doesNotMatch(privacy, /id="site-resources"|consent-pending/, 'The policy loads before any cookie choice');
 const contactEmail=context.window.IRI_CONTACT.email;
 assert.ok(partnership.includes(`<div id="app"><noscript>${terminal.page('ru',contactEmail)}</noscript></div>`),
   'Rebuild partnership.html after editing the terminal');
@@ -683,7 +696,7 @@ assert.deepEqual(Array.from(initial.matchAll(/<script\b[^>]*src="assets\/([^"?]+
 assert.deepEqual(Array.from(initial.matchAll(/<link rel="stylesheet" href="assets\/([^"?]+)/g), m=>m[1]),['site.css'],
   'Only styles needed for the gate load before playback');
 assert.doesNotMatch(initial,/<img\b|<canvas\b|<video\b/,'No poster or map can load before a playback choice');
-for (const savedChoice of [null,'none']) {
+for (const [savedChoice, publicPage] of [[null,false],['none',false],[null,true],['none',true]]) {
   const events={}, storage=new Map(), requested=[];
   if(savedChoice) storage.set('iri-cookie-choice',savedChoice);
   const paused={hidden:true}, error={hidden:true};
@@ -696,12 +709,22 @@ for (const savedChoice of [null,'none']) {
   };
   const manifest={querySelectorAll:()=>[{localName:'script',getAttribute:()=> 'site-module'}]};
   const classes={add(){},remove(){}};
-  const nodes={'cookie-dialog':dialog, app:{}, 'cookie-en':{innerHTML:''}, 'site-resources':{content:manifest}};
+  const nodes={'cookie-dialog':dialog, app:{}, 'cookie-en':{innerHTML:''}, 'site-resources':publicPage?null:{content:manifest}};
   const document={getElementById:id=>nodes[id],documentElement:{classList:classes},createElement:()=>({}),
     head:{append:el=>requested.push(el)}};
-  vm.runInNewContext(read('assets/consent.js'),{window:{},document,URL,location:{href:'https://example.test/'},
+  const window = {};
+  vm.runInNewContext(read('assets/consent.js'),{window,document,URL,location:{href:'https://example.test/'},
     localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}});
   const choose=value=>events.click({target:{closest:()=>({dataset:{cookieChoice:value}})}});
+  if (publicPage) {
+    assert.ok(!dialog.open && !nodes.app.inert, 'Fresh and paused visitors can read the policy');
+    window.IRI_CONSENT.open('ru');
+    assert.ok(dialog.open, 'Cookie settings can still be opened from the policy');
+    choose('none');
+    assert.ok(!dialog.open && !nodes.app.inert && !requested.length && storage.get('iri-cookie-choice')==='none',
+      'Choosing None from the policy stores the preference and leaves the policy readable');
+    continue;
+  }
   assert.ok(dialog.open && nodes.app.inert && !requested.length,'Fresh visits and a saved pause stay at the gate');
   assert.equal(paused.hidden,savedChoice!=='none','The saved pause is visible on return');
   choose('none');
@@ -709,7 +732,7 @@ for (const savedChoice of [null,'none']) {
   choose(savedChoice?'all':'necessary');
   assert.equal(requested.length,1,'Playback can resume after pause');
 }
-for (const [,tag,asset] of (index+partnership).matchAll(/<((?:script|link)\b[^>]*?)(?:src|href)="([^"]+)"/g)) {
+for (const [,tag,asset] of (index+partnership+privacy).matchAll(/<((?:script|link)\b[^>]*?)(?:src|href)="([^"]+)"/g)) {
   if (tag.includes('rel="canonical"')) continue;
   const bytes=localFile(asset);
   const query=asset.split('?')[1];

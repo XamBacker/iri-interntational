@@ -94,14 +94,18 @@
     return `${front}${more}<div class="atlas-projects-tracker">${linked.map(project => relatedFrame(project, place.id, lang)).join('')}</div>`;
   }
 
-  function regionNav(fragment, lang) {
+  function pageNav(backHref, lang) {
     const ru = lang === 'ru';
     return `<nav class="region-nav" aria-label="${ru ? 'Навигация' : 'Navigation'}">
-        <a class="region-back" href="../index.html?lang=${lang}#${esc(fragment)}">${arrow('←')} ${ru ? 'Назад' : 'Back'}</a>
+        <a class="region-back" href="${esc(backHref)}">${arrow('←')} ${ru ? 'Назад' : 'Back'}</a>
         <div class="region-languages" role="group" aria-label="${ru ? 'Язык' : 'Language'}">
           ${['ru', 'en'].map(code => `<a href="?lang=${code}" lang="${code}" hreflang="${code}" aria-label="${code === 'ru' ? 'Русский' : 'English'}"${code === lang ? ' aria-current="page"' : ''}>${code.toUpperCase()}</a>`).join(' ')}
         </div>
       </nav>`;
+  }
+
+  function regionNav(fragment, lang) {
+    return pageNav(`../index.html?lang=${lang}#${fragment}`, lang);
   }
 
   function regionMap(group, place, lang) {
@@ -170,7 +174,7 @@
       </section>`;
   }
 
-  function cookieChoices(lang) {
+  function cookieChoices(lang, prefix = '', showPolicy = true) {
     const ru = lang === 'ru';
     const options = [
       ['all', ru ? 'Все' : 'All', 'M11 5v14L1 12z M23 5v14l-10-7z'],
@@ -178,7 +182,9 @@
       ['none', ru ? 'Никакие' : 'None', 'M5 4h5v16H5z M14 4h5v16h-5z']
     ];
     return `<h2 id="cookie-title" tabindex="-1" autofocus>${ru ? 'Настройки cookies' : 'Cookie preferences'}</h2>
-      <p id="cookie-description">${ru ? 'Для запуска выберите «Все» или «Необходимые». «Никакие» ставит загрузку на паузу.' : 'Choose All or Necessary to start. None pauses loading.'}</p>
+      <p id="cookie-description">${ru ? 'Для запуска выберите «Все» или «Необходимые». «Никакие» ставит загрузку на паузу.' : 'Choose All or Necessary to start. None pauses loading.'}</p>${showPolicy
+        ? `\n      <a class="cookie-policy-link" href="${prefix}privacy.html?lang=${lang}">${ru ? 'Политика обработки персональных данных' : 'Personal data policy'}</a>`
+        : ''}
       <p data-cookie-paused role="status" hidden>${ru ? 'Загрузка на паузе.' : 'Loading paused.'}</p>
       <p data-cookie-error role="alert" hidden>${ru ? 'Не удалось загрузить сайт. Нажмите «Все» или «Необходимые», чтобы повторить.' : 'The site could not load. Select All or Necessary to retry.'}</p>
       <div class="cookie-choices">
@@ -279,5 +285,5 @@
     </article>`).join('')}</noscript>`;
   }
 
-  window.IRI_RENDER = {page, cookieChoices, esc, atlasGroups, atlasDetail, regionName, regionNav, regionMap, regionPage, projectList, projectRoutes, linkedProjects, relatedProjects, relatedFrame, interactiveDetail};
+  window.IRI_RENDER = {page, cookieChoices, esc, atlasGroups, atlasDetail, regionName, pageNav, regionNav, regionMap, regionPage, projectList, projectRoutes, linkedProjects, relatedProjects, relatedFrame, interactiveDetail};
 })();
