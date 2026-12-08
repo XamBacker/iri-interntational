@@ -552,7 +552,7 @@
       const [x, y, z] = project(vector(selected.center), axes, radius, cx, cy);
       if (onTrack) {
         const target = targets.get(selected.id);
-        onTrack({id:selected.id, center:{x:cx, y:cy}, radius,
+        onTrack({id:selected.id, center:{x:cx, y:cy}, radius, transition:leg && !flight ? leg.elapsed / leg.duration : 0,
           region:projectTrackingBox(target.region, axes, radius, cx, cy),
           projects:projectTrackingBox(target.projects, axes, radius, cx, cy)});
       }

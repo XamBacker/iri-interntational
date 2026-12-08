@@ -10,7 +10,7 @@ import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const context=vm.createContext({window:{}});
-for(const file of ['content.js','geometry.js','intro-geometry.js','world.js','globe.js','render.js','terminal-robot.js','partnership.js']) {
+for(const file of ['content.js','geometry.js','intro-geometry.js','world.js','globe.js','render.js','terminal-art.js','partnership.js']) {
   vm.runInContext(read('assets/'+file),context,{filename:file});
 }
 for (const script of ['app.js','consent.js','intro.js','interface-reveal.js']) {
@@ -182,6 +182,7 @@ for(const lang of ['ru','en']) {
   assert.doesNotMatch(atlas, /id="roadmap-title"|География международной работы ИРИ|IRI’s international work/);
   assert.deepEqual(Array.from(atlas.matchAll(/<g class="track-(region|projects)"/g), match => match[1]),
     ['region', 'projects'], `${lang}: independent region and project trackers`);
+  assert.match(atlas, /<g class="track-projects"[^>]*>\s*<g class="track-project-lines"><\/g>\s*<path\b/, `${lang}: a separate SVG group holds the paths to project cards`);
   assert.match(atlas, /<button[^>]+data-atlas-tour aria-pressed="true"/, `${lang}: automatic rotation can be paused`);
   assert.equal(c.roadmap.pilot.length,1,`${lang}: one existing pilot`);
   const pilot=c.roadmap.pilot[0];
@@ -237,23 +238,28 @@ for(const lang of ['ru','en']) {
     const linked=Array.from(related.matchAll(/href="#project-([^"]+)"/g),m=>m[1]).sort();
     const expected=Array.from(cards.filter(p=>p.routes.some(r=>r.market===market)),p=>p.id).sort();
     assert.deepEqual(linked,expected,`${lang}/${market}: static list links to each relevant project once`);
-    const slides=render.linkedProjects(c.projects.items,market);
-    assert.deepEqual(Array.from(slides,p=>p.id).sort(),expected,`${lang}/${market}: carousel uses the same market-specific selection`);
+    const projects=render.linkedProjects(c.projects.items,market);
+    assert.deepEqual(Array.from(projects,p=>p.id).sort(),expected,`${lang}/${market}: interactive cards use the same market-specific selection`);
     const group=market===pilot.id?'pilot':'markets';
-    const drawer=render.interactiveDetail(c.roadmap,group,place,slides,lang);
-    assert.match(drawer, /class="atlas-region atlas-track-card[^"]*"[^]*class="atlas-projects-tracker atlas-track-card"/,
-      `${lang}/${market}: the region and its projects have separate panels`);
-    assert.match(drawer,/<button\b(?=[^>]*\bdata-related-open\b)(?=[^>]*aria-expanded="false")(?=[^>]*aria-controls="related-drawer")[^>]*>/);
-    assert.match(drawer,/<div\b(?=[^>]*id="related-drawer")(?=[^>]*\binert\b)[^>]*>/,`${lang}/${market}: a closed drawer stays out of the focus order`);
-    assert.match(drawer,/<button\b[^>]*\bdata-related-close\b[^>]*>/);
-    const steps=Array.from(drawer.matchAll(/\bdata-related-step="(-?1)"/g),m=>m[1]);
-    assert.deepEqual(steps,slides.length>1?['-1','1']:[],`${lang}/${market}: paging only when there are multiple projects`);
-    for (const project of slides) {
+    const panel=render.interactiveDetail(c.roadmap,group,place,projects,lang);
+    assert.ok(panel.includes(render.atlasDetail(c.roadmap,group,place)),`${lang}/${market}: the region description accompanies its projects`);
+    assert.doesNotMatch(panel,/\s(?:inert|hidden)(?:\s|>)|related-drawer|data-related-(?:open|step)/,`${lang}/${market}: no extra action is needed to read the cards`);
+    assert.equal((panel.match(/class="atlas-project-frame atlas-track-card"/g)||[]).length,expected.length,`${lang}/${market}: one independently tracked card per project`);
+    for (const project of projects) {
       const frame=render.relatedFrame(project,market,lang);
       const route=project.routes.find(item=>item.market===market);
-      assert.ok(frame.includes(project.thumb) && frame.includes(`href="#project-${project.id}"`),`${lang}/${project.id}: slide shows a poster and links to the full card`);
-      assert.ok(frame.includes(render.esc(route.kind)) && frame.includes(render.esc(route.reason)),`${lang}/${project.id}: slide explains distribution for ${market}`);
+      const label=`${lang}/${market}/${project.id}`;
+      assert.ok(panel.includes(frame) && frame.includes(`data-projects-market="${market}"`),`${label}: the full card is on the map`);
+      assert.ok(frame.includes(project.thumb) && frame.includes(render.esc(project.title)) && frame.includes(`href="#project-${project.id}"`),`${label}: poster, title and details link`);
+      assert.equal(frame.match(/<h3[^>]*><a[^>]*>([^<]*)<\/a><\/h3>/)?.[1],
+        render.esc(project.title), `${label}: the title itself opens the project`);
+      assert.ok(frame.includes(render.esc(route.kind)) && frame.includes(render.esc(route.reason)),`${label}: the distribution format and rationale are present`);
+      assert.match(frame,/<p class="route-basis">[^<]+<\/p>/,`${label}: the evidence status is visible`);
     }
+  }
+  for(const place of c.roadmap.practices) {
+    const panel=render.interactiveDetail(c.roadmap,'practices',place,[],lang);
+    assert.doesNotMatch(panel,/atlas-projects-tracker/,`${lang}/${place.id}: institutions have no empty project panel`);
   }
   for(const [,tag] of html.matchAll(/<(img\b[^>]+)>/g)) assert.match(tag,/\balt="/,`${lang}: image alternative text present`);
   for(const p of c.projects.items) {
@@ -568,6 +574,8 @@ for (const lang of ['ru', 'en']) {
   assert.doesNotMatch(cli,/<(?:button|input|select|a)\b/,`${lang}: no separate terminal controls`);
   assert.match(cli, /class="terminal-cursor"/);
   assert.ok(cli.includes(context.window.IRI_TERMINAL_LOGO) && context.window.IRI_TERMINAL_LOGO,`${lang}: IRI character art`);
+  assert.match(cli, /class="terminal-earth"/, `${lang}: ASCII Earth accompanies the command prompt`);
+  assert.doesNotMatch(cli, /terminal-robot/, `${lang}: the old robot artwork is removed`);
 }
 const siteManifest=index.match(/<template id="site-resources">([\s\S]*?)<\/template>/)?.[1];
 assert.ok(siteManifest,'Site resources are inert until a playback choice');

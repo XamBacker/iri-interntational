@@ -135,21 +135,20 @@
   height: max(2px, .13em);
   background: var(--terminal-bright);
 }
-.partnership-robot { display: none; }
-@media (min-width: 1000px) and (min-height: 540px) {
-  .partnership-layout { grid-template-columns: minmax(0, 1fr) minmax(120px, 25%); align-items: center; gap: 4%; }
-  .partnership-robot {
-    display: grid;
-    justify-items: end;
-    width: 100%;
-    container-type: inline-size;
-    color: #8d9f6b;
-    user-select: none;
-    pointer-events: none;
-  }
-}
-.terminal-robot {
+.partnership-earth {
   display: grid;
+  place-items: center;
+  justify-self: center;
+  width: min(100%, clamp(112px, 34vw, 174px));
+  margin-top: clamp(14px, 3vw, 26px);
+  min-width: 0;
+  container-type: inline-size;
+  color: #a4be78;
+  user-select: none;
+  pointer-events: none;
+}
+.terminal-earth {
+  display: block;
   width: max-content;
   margin: 0;
   padding: 0;
@@ -157,22 +156,19 @@
   background: none;
   border: 0;
   color: inherit;
-  font: 600 9px/1.03 var(--ascii-font);
-  font-size: clamp(4px, 3.8cqi, 11px);
+  font: 500 3px/1.18 var(--ascii-font);
+  font-size: min(2.7cqi, 11.5px);
   font-variant-ligatures: none;
   letter-spacing: 0;
   white-space: pre;
 }
-.robot-frame { grid-area: 1 / 1; }
-.robot-indicator { color: var(--terminal-bright); font-weight: inherit; }
-.robot-blink { opacity: 0; }
+@media (min-width: 800px), (min-width: 650px) and (max-height: 450px) {
+  .partnership-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 28%); align-items: center; column-gap: 4%; }
+  .partnership-earth { width: 100%; margin-top: 0; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .partnership-page:not(.quiet) .terminal-cursor::after { animation: terminal-caret 1.2s step-end infinite; }
-  .partnership-page:not(.quiet) .robot-awake { animation: terminal-awake 5.8s step-end infinite; }
-  .partnership-page:not(.quiet) .robot-blink { animation: terminal-blink 5.8s step-end infinite; }
   @keyframes terminal-caret { 60% { opacity: 0; } }
-  @keyframes terminal-awake { 0%, 74%, 100% { opacity: 1; } 71% { opacity: 0; } }
-  @keyframes terminal-blink { 0%, 74%, 100% { opacity: 0; } 71% { opacity: 1; } }
 }
 @media (max-width: 640px) {
   .partnership-page { background-size: 20px 20px; }

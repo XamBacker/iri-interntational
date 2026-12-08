@@ -8,12 +8,10 @@
   const projectLabels = {
     ru: {
       routes: 'Возможности дистрибуции', related: 'Связанные проекты', full: 'Открыть постер в полном размере',
-      previous: 'Предыдущий проект', next: 'Следующий проект', close: 'Закрыть связанные проекты', open: 'Карточка проекта',
       back: 'К постерам', proposal: 'Предложение из исследования', evidence: 'Данные для исследования', hypothesis: 'Гипотеза для проверки'
     },
     en: {
       routes: 'Distribution opportunities', related: 'Related projects', full: 'Open full-size poster',
-      previous: 'Previous project', next: 'Next project', close: 'Close related projects', open: 'Project details',
       back: 'Back to posters', proposal: 'Research proposal', evidence: 'Research evidence', hypothesis: 'Working hypothesis'
     }
   };
@@ -59,41 +57,23 @@
   function relatedFrame(project, placeId, lang) {
     const labels = projectLabels[lang];
     const route = project.routes.find(item => item.market === placeId);
-    return `<div class="related-title">
+    const id = esc(project.id);
+    return `<article class="atlas-project-frame atlas-track-card" data-projects-market="${esc(placeId)}" aria-labelledby="atlas-project-title-${id}">
+      <div class="related-title">
         <img src="${esc(project.thumb)}" alt="" width="${project.width}" height="${project.height}">
-        <h3 data-frame-type>${esc(project.title)}</h3>
+        <h3 id="atlas-project-title-${id}"><a id="atlas-project-link-${id}" class="atlas-project-link"
+          href="#project-${id}" data-project="${id}" aria-haspopup="dialog" data-frame-type>${esc(project.title)}</a></h3>
       </div>
       <p class="route-basis">${esc(labels[route.basis])}</p>
-      <h4 data-frame-type>${esc(route.kind)}</h4><p data-frame-type>${esc(route.reason)}</p>
-      <a id="related-project-link" href="#project-${esc(project.id)}" data-project="${esc(project.id)}" aria-haspopup="dialog">${labels.open} ${arrow('↗')}</a>`;
+      <h4 class="route-kind" data-frame-type>${esc(route.kind)}</h4>
+      <p class="atlas-project-description" data-frame-type>${esc(route.reason)}</p>
+    </article>`;
   }
 
   function interactiveDetail(roadmap, group, place, linked, lang) {
-    const labels = projectLabels[lang];
     const front = `<div class="atlas-region atlas-track-card atlas-front">${atlasDetail(roadmap, group, place)}</div>`;
     if (!linked.length) return front;
-    return `${front}<div class="atlas-projects-tracker atlas-track-card">
-      <div class="related-overview">
-        <button type="button" class="related-open" data-related-open aria-expanded="false" aria-controls="related-drawer">
-          ${labels.related} (${linked.length}) ${arrow('→')}</button>
-        <div class="related-preview" aria-hidden="true">${linked.slice(0, 3).map(project =>
-          `<img src="${esc(project.thumb)}" alt="" width="${project.width}" height="${project.height}">`).join('')}</div>
-      </div>
-      <div id="related-drawer" class="related-drawer" data-projects-market="${esc(place.id)}" inert>
-        <div class="related-clip"><div class="related-sheet">
-          <div class="related-tools">
-            <span class="atlas-context mono">${esc(place.name)}</span>
-            <button type="button" data-related-close aria-label="${labels.close}" title="${labels.close}">×</button>
-          </div>
-          <div class="related-project-frame"></div>
-          <div class="related-pager">
-            ${linked.length > 1 ? `<button type="button" data-related-step="-1" aria-label="${labels.previous}" title="${labels.previous}">←</button>` : ''}
-            <span data-related-count class="mono"></span>
-            ${linked.length > 1 ? `<button type="button" data-related-step="1" aria-label="${labels.next}" title="${labels.next}">→</button>` : ''}
-          </div>
-        </div></div>
-      </div>
-    </div>`;
+    return `${front}<div class="atlas-projects-tracker">${linked.map(project => relatedFrame(project, place.id, lang)).join('')}</div>`;
   }
 
   function atlas(roadmap, items, lang) {
@@ -107,7 +87,7 @@
         <canvas id="market-globe" role="img" aria-label="${esc(ui.label)}"></canvas>
         <svg class="atlas-tracking" aria-hidden="true" focusable="false">
           <g class="track-region" visibility="hidden"><polyline/><path/><circle r="2"/></g>
-          <g class="track-projects" visibility="hidden"><polyline/><path/><circle r="2"/></g>
+          <g class="track-projects" visibility="hidden"><g class="track-project-lines"></g><path/><circle r="2"/></g>
         </svg>
         <div class="atlas-navigate">
           <button type="button" data-atlas-step="-1" aria-label="${esc(ui.previous)}" title="${esc(ui.previous)}" disabled>←</button>

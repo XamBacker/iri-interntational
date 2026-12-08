@@ -38,14 +38,17 @@
     };
   }
 
-  function typeFrame(container) {
-    let start = 0, frame;
+  function typeFrames(containers) {
+    let end = 0, frame;
     const lines = [];
-    for (const element of container.querySelectorAll('[data-frame-type]')) {
-      const line = typeLine(element, start);
-      if (line) {
+    for (const container of containers) {
+      let start = 0;
+      for (const element of container.querySelectorAll('[data-frame-type]')) {
+        const line = typeLine(element, start);
+        if (!line) continue;
         lines.push(line);
         start = line.end - 60;
+        end = Math.max(end, line.end);
       }
     }
     const entered = performance.now();
@@ -55,7 +58,7 @@
     }
     function draw(now) {
       const elapsed = now - entered;
-      if (elapsed >= start + 60) { finish(); return; }
+      if (elapsed >= end) { finish(); return; }
       lines.forEach(line => line.paint(elapsed));
       frame = requestAnimationFrame(draw);
     }
@@ -129,7 +132,7 @@
       const pixels = pixelCurtain(section);
       const lines = [];
       let start = 120;
-      for (const element of section.querySelectorAll('[data-type-reveal], .atlas-front [data-frame-type]')) {
+      for (const element of section.querySelectorAll('[data-type-reveal]')) {
         const line = typeLine(element, start);
         if (!line) continue;
         lines.push(line);
@@ -220,5 +223,5 @@
     };
   }
 
-  window.IRI_REVEALS = {mount, typeFrame};
+  window.IRI_REVEALS = {mount, typeFrames};
 })();

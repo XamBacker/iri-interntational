@@ -38,7 +38,7 @@
         </div><p class="sr-only terminal-status" role="status"></p>` :
         `<p class="terminal-offline">${t.offline} ${email}</p>`}
       </section>
-      <div class="partnership-robot" aria-hidden="true">${window.IRI_TERMINAL_ROBOT}</div>
+      <div class="partnership-earth" aria-hidden="true">${window.IRI_TERMINAL_EARTH}</div>
     </div></main>`;
   }
 
@@ -52,6 +52,7 @@
   document.documentElement.lang = lang;
   document.title = t.title + (lang === 'en' ? ' · IRI' : ' · ИРИ');
   root.innerHTML = terminal(lang, email, true);
+  window.IRI_TERMINAL_EARTH_MOUNT(root.querySelector('.terminal-earth'));
 
   const input = root.querySelector('#terminal-input');
   const question = root.querySelector('.terminal-question');

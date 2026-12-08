@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const context = vm.createContext({window: {}});
-for (const file of ['content.js', 'render.js', 'terminal-robot.js', 'partnership.js']) {
+for (const file of ['content.js', 'render.js', 'terminal-art.js', 'partnership.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, 'assets', file), 'utf8'), context);
 }
 const {IRI_CONTENT, IRI_RENDER} = context.window;
@@ -86,7 +86,7 @@ fs.writeFileSync(path.join(root, 'index.html'), `<!doctype html>
 `);
 const {IRI_CONTACT, IRI_PARTNERSHIP} = context.window;
 const partnerStyles = stylesFor(['partnership.css']);
-const partnerScripts = scriptsFor(['terminal-robot.js', 'partnership.js']);
+const partnerScripts = scriptsFor(['terminal-art.js', 'partnership.js']);
 const partnerSubject = IRI_CONTENT.ru.contact.subject;
 const partnerPage = IRI_PARTNERSHIP.page('ru', IRI_CONTACT.email);
 fs.writeFileSync(path.join(root, 'partnership.html'), `<!doctype html>
