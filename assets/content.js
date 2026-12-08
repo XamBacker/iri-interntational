@@ -297,47 +297,47 @@ window.IRI_CONTENT = {
       "markets": [
         {
           "id": "belarus", "name": "Беларусь", "regions": ["cis"],
-          "text": "Обсудить подборку сериалов с местным телеканалом или онлайн-платформой."
+          "text": "В 2025 году «Ландыши» заняли второе место в рейтинге сериалов VOKA. Один из вариантов для VOKA — вернуть драмеди «Между нами химия» в тематическую подборку для взрослых."
         },
         {
           "id": "kazakhstan", "name": "Казахстан", "regions": ["cis"],
-          "text": "Уточнить у онлайн-платформы условия размещения и требования к языковой версии."
+          "text": "Freedom Media можно предложить две серии семейного детектива «Любопытная Варвара» с казахской и русской дорожками. Местные авторы могли бы развить этот жанр в сериале о городских загадках Казахстана."
         },
         {
           "id": "uzbekistan", "name": "Узбекистан", "regions": ["cis"],
-          "text": "Проверить интерес дистрибьюторов к семейным проектам и уточнить условия перевода."
+          "text": "«Любопытная Варвара» уже есть в каталоге MobiCinema. Две серии с узбекской озвучкой позволят сравнить, какую версию семьи чаще досматривают — дублированную или с субтитрами."
         },
         {
           "id": "kyrgyzstan", "name": "Кыргызстан", "regions": ["cis"],
-          "text": "Подобрать сериалы для пробного показа вместе с местной площадкой."
+          "text": "Для «Этномедиа» можно адаптировать выпуск «Этно-хроник» об Алтае, сохранив живое исполнение и добавив вступление на кыргызском. Идея местного музыкального цикла — дуэты исполнителей на комузе и молодых битмейкеров."
         },
         {
           "id": "armenia", "name": "Армения", "regions": ["cis"],
-          "text": "Вместе с местной площадкой подобрать фильмы для показов и пригласить авторов на встречи со зрителями."
+          "text": "Для Uplay Premium можно подготовить выпуск «Этно-хроник» о музыке Дагестана с армянскими субтитрами. В местном цикле мастер мог бы показать, как рождается инструмент, а молодой музыкант — сыграть на нём."
         },
         {
           "id": "vietnam", "name": "Вьетнам", "regions": ["sea"],
-          "text": "Проверить интерес местных платформ к анимации и оценить объём локализации."
+          "text": "POPS Kids уже выпускала «Дораэмона» на вьетнамском. Площадке можно предложить две серии мультсериала «Супергерои.ру» в местной озвучке. Идея для совместной разработки — приключения школьников, которые строят лодку на Меконге."
         },
         {
           "id": "uae", "name": "ОАЭ", "regions": ["mena"],
-          "text": "Обсудить с местным дистрибьютором семейные проекты и языковые версии для показа."
+          "text": "Для семейной программы Abu Dhabi Media Network подойдут две серии «Любопытной Варвары» на арабском. Музыкальной редакции можно предложить выпуск «Громко и честно» с субтитрами и идею дуэта эмиратского и российского музыкантов."
         },
         {
           "id": "brazil", "name": "Бразилия", "regions": ["latam", "brics"],
-          "text": "Оценить интерес площадок к анимации и стоимость локализации на португальский."
+          "text": "Cultura Play можно предложить две серии «Технолайка» на бразильском португальском для детей 9–12 лет. Идея для местной команды — короткие научные выпуски с опытами, которые зрители смогут повторить дома."
         }
       ],
       "practicesTitle": "Какие зарубежные практики изучили",
       "practices": [
-        {"id": "kocca", "name": "KOCCA", "market": "Южная Корея", "text": "Через сеть зарубежных офисов агентство помогает корейским авторам находить партнёров за пределами страны."},
-        {"id": "cnc", "name": "CNC", "market": "Франция", "text": "Французский киноцентр поддерживает фильмы, которые местные продюсеры снимают вместе с зарубежными коллегами."},
-        {"id": "media", "name": "Creative Europe MEDIA", "market": "Европейский союз", "text": "Европейская программа поддерживает прокат и перевод фильмов, чтобы они находили зрителей за пределами страны производства."},
-        {"id": "bfi", "name": "BFI", "market": "Великобритания", "text": "Британский институт кино помогает продюсерам знакомить зарубежных покупателей с британскими фильмами."},
-        {"id": "cmf", "name": "CMF", "market": "Канада", "text": "Канадский медиафонд поддерживает совместное производство, в том числе в сфере игр и интерактивных проектов."},
-        {"id": "screen-australia", "name": "Screen Australia", "market": "Австралия", "text": "Агентство помогает австралийским продюсерам работать с иностранными студиями по соглашениям о совместном производстве."},
-        {"id": "cool-japan", "name": "Cool Japan", "market": "Япония", "text": "Японская стратегия продвижения контента за рубежом объединяет анимацию, игры и другие проекты об одних и тех же героях."},
-        {"id": "imda", "name": "IMDA", "market": "Сингапур", "text": "Агентство связывает местных продюсеров с платформами и партнёрами в Юго-Восточной Азии."}
+        {"id": "kocca", "name": "KOCCA", "market": "Южная Корея", "text": "На платформе WelCon покупатели публикуют запросы, а продюсеры предлагают подходящие проекты. ИРИ может использовать этот подход в Сухуме, подбирая для каждой редакции сериалы под её аудиторию и бюджет."},
+        {"id": "cnc", "name": "CNC", "market": "Франция", "text": "Программа COCO-I поддерживает совместную работу авторов над сценарием первой серии. Такой подход подойдёт для семейного сериала в Беларуси или Узбекистане, где местный автор может участвовать уже на этапе замысла."},
+        {"id": "media", "name": "Creative Europe MEDIA", "market": "Европейский союз", "text": "Конкурс TV and Online Content 2025 требовал подтверждения условий лицензии от вещателей или онлайн-сервисов из двух стран программы. Для ИРИ ориентир — письменное предложение покупателя с ценой и сроком показа."},
+        {"id": "bfi", "name": "BFI", "market": "Великобритания", "text": "Витрина ScreenUK объединяет работы разных британских студий, от анимации до игр. Подборка «При поддержке ИРИ» позволила бы проверить, помогает ли знакомый зрителю знак открыть проект другого автора."},
+        {"id": "cmf", "name": "CMF", "market": "Канада", "text": "Канадский медиафонд финансирует прототипы интерактивных проектов. Для детского научного цикла в Бразилии так можно проверить один интерактивный опыт и узнать, сколько детей пройдут его до конца."},
+        {"id": "screen-australia", "name": "Screen Australia", "market": "Австралия", "text": "В официальных копродукциях Австралии творческий вклад партнёра соотносят с его долей финансирования. При работе с коллегами из Армении и Казахстана это помогает заранее согласовать авторство, редакционные решения и права на сериал."},
+        {"id": "cool-japan", "name": "Cool Japan", "market": "Япония", "text": "Стратегия Cool Japan связывает локализацию с продвижением и выбором площадок за рубежом. Для анимационного сериала это означает заранее спланировать озвучку, выпуск и условия использования персонажей."},
+        {"id": "imda", "name": "IMDA", "market": "Сингапур", "text": "International Co-Production Fund поддерживает разработку сериалов сингапурскими компаниями с зарубежными партнёрами. Во Вьетнаме или ОАЭ ИРИ мог бы привлечь местного сопродюсера и обсудить показ с платформой ещё до заказа сезона."}
       ],
       "transition": "На каждом рынке формат работы будет зависеть от местной аудитории и возможностей партнёров."
     },
@@ -664,47 +664,47 @@ window.IRI_CONTENT = {
       "markets": [
         {
           "id": "belarus", "name": "Belarus", "regions": ["cis"],
-          "text": "Discuss a selection of series with a local broadcaster or streaming service."
+          "text": "Lily of the Valley ranked second among series on VOKA in 2025. A new themed collection could bring the dramedy Chemistry Between Us back to the platform’s adult audience."
         },
         {
           "id": "kazakhstan", "name": "Kazakhstan", "regions": ["cis"],
-          "text": "Ask a streaming service about release terms and language requirements."
+          "text": "Freedom Media could try two episodes of Curious Varvara with Kazakh and Russian audio for families to choose from. Local writers could also develop a family detective series about mysteries in Kazakh cities."
         },
         {
           "id": "uzbekistan", "name": "Uzbekistan", "regions": ["cis"],
-          "text": "Gauge distributors’ interest in family content and find out what translation would involve."
+          "text": "MobiCinema already lists Curious Varvara. A two-episode trial could show whether families are more likely to finish an episode with Uzbek audio or with Uzbek subtitles."
         },
         {
           "id": "kyrgyzstan", "name": "Kyrgyzstan", "regions": ["cis"],
-          "text": "Select series for a trial screening together with a local venue."
+          "text": "Ethnomedia could try the Altai episode of Ethno Chronicles with a Kyrgyz introduction and the original live music. A local series could pair komuz players with young beatmakers to record a track together."
         },
         {
           "id": "armenia", "name": "Armenia", "regions": ["cis"],
-          "text": "Work with a local venue to select films for screenings and invite filmmakers to meet the audience."
+          "text": "Uplay Premium could screen the Dagestan music episode of Ethno Chronicles with Armenian subtitles. A local series could follow an instrument from the maker’s workshop to a young musician’s performance."
         },
         {
           "id": "vietnam", "name": "Vietnam", "regions": ["sea"],
-          "text": "Gauge local platforms’ interest in animation and assess the localisation needed."
+          "text": "POPS Kids has experience dubbing Doraemon into Vietnamese. The platform could try two dubbed episodes of Superheroes.ru. Local writers could develop an animated adventure about pupils building a boat on the Mekong."
         },
         {
           "id": "uae", "name": "United Arab Emirates", "regions": ["mena"],
-          "text": "Discuss family content and language versions with a local distributor."
+          "text": "Abu Dhabi Media Network could try two episodes of Curious Varvara dubbed in Arabic for families. Its music editors could preview Loud and Honest with Arabic subtitles and explore a performance pairing an Emirati musician with a Russian artist."
         },
         {
           "id": "brazil", "name": "Brazil", "regions": ["latam", "brics"],
-          "text": "Assess platforms’ interest in animation and the cost of localising it into Portuguese."
+          "text": "Cultura Play could try two episodes of the animated series Tekhnolike in Brazilian Portuguese for children aged 9–12. A local team could also make short science programmes with experiments viewers can repeat at home."
         }
       ],
       "practicesTitle": "International approaches we studied",
       "practices": [
-        {"id": "kocca", "name": "KOCCA", "market": "South Korea", "text": "The agency’s overseas offices help Korean creators find partners abroad."},
-        {"id": "cnc", "name": "CNC", "market": "France", "text": "The French film centre supports films that French producers make with partners abroad."},
-        {"id": "media", "name": "Creative Europe MEDIA", "market": "European Union", "text": "This EU programme supports film distribution and translation so films can reach audiences beyond their country of production."},
-        {"id": "bfi", "name": "BFI", "market": "United Kingdom", "text": "The British Film Institute helps producers introduce British films to international buyers."},
-        {"id": "cmf", "name": "CMF", "market": "Canada", "text": "The Canada Media Fund supports co-production, including games and interactive projects."},
-        {"id": "screen-australia", "name": "Screen Australia", "market": "Australia", "text": "The agency helps Australian producers work with overseas studios through international co-production agreements."},
-        {"id": "cool-japan", "name": "Cool Japan", "market": "Japan", "text": "Japan’s international promotion strategy connects animation, games and other works featuring the same characters."},
-        {"id": "imda", "name": "IMDA", "market": "Singapore", "text": "The agency connects local producers with platforms and partners across Southeast Asia."}
+        {"id": "kocca", "name": "KOCCA", "market": "South Korea", "text": "On KOCCA’s WelCon platform, buyers post briefs and producers offer projects that fit. IRI could use this approach in Sukhum to match a selection of series to each editor’s audience and budget."},
+        {"id": "cnc", "name": "CNC", "market": "France", "text": "The CNC’s COCO-I programme supports writers developing a first episode together for international co-production. A family series in Belarus or Uzbekistan could involve a local writer from the outset."},
+        {"id": "media", "name": "Creative Europe MEDIA", "market": "European Union", "text": "The 2025 TV and Online Content call required broadcasters or streaming services from two participating countries to confirm licence terms. IRI could use a written offer specifying the fee and licence period to assess a proposed release."},
+        {"id": "bfi", "name": "BFI", "market": "United Kingdom", "text": "ScreenUK brings together work from different British studios, including animation and games. A collection of IRI-supported titles could test whether a familiar credit draws viewers to work by another creator."},
+        {"id": "cmf", "name": "CMF", "market": "Canada", "text": "The Canada Media Fund finances prototypes of interactive projects. For a children’s science series in Brazil, IRI could try one interactive experiment and see how many children complete it."},
+        {"id": "screen-australia", "name": "Screen Australia", "market": "Australia", "text": "Australia’s official co-productions link each partner’s creative contribution to its share of financing. For a series in Armenia or Kazakhstan, that approach could help partners agree on authorship, editorial decisions and rights before production."},
+        {"id": "cool-japan", "name": "Cool Japan", "market": "Japan", "text": "The Cool Japan strategy links localisation and promotion to overseas distribution. For an animated series, the release plan would cover the dub, the choice of platform and the rights to use its characters."},
+        {"id": "imda", "name": "IMDA", "market": "Singapore", "text": "The International Co-Production Fund supports Singapore companies developing series with overseas partners. In Vietnam or the UAE, IRI could bring in a local co-producer and discuss a streaming release before commissioning a season."}
       ],
       "transition": "The approach in each market will depend on local audiences and what partners can contribute."
     },

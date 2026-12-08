@@ -154,7 +154,6 @@
       if (key === lastPixelFrame) return;
       lastPixelFrame = key; posterPainted = true;
       const {width:w, height:h} = view;
-      if (!textures) textures = [posterTexture(ctx,images,view,192),posterTexture(ctx,images,view,28)];
       const pitch = Math.max(w,h) * camera.scale;
       const cx = camera.x + w * camera.scale / 2, cy = camera.y + h * camera.scale / 2;
       const units = mark.width / 228 * pitch;
@@ -183,14 +182,21 @@
       ctx.globalAlpha = 1;
       ctx.fillRect(0,0,w,h);
       const pigment = greenExposure(pitch);
-      const texture = textures[pitch > 65 ? 0 : 1];
-      if (texture.pattern && pigment < .999) {
-        const matrix = new DOMMatrix().translate(camera.x,camera.y)
-          .scale(w * camera.scale / texture.width, h * camera.scale / texture.height);
-        texture.pattern.setTransform(matrix);
-        ctx.globalAlpha = 1 - pigment;
-        ctx.fillStyle = texture.pattern;
-        ctx.fillRect(0,0,w,h);
+      if (pigment < .999) {
+        if (!textures) textures = [posterTexture(ctx,images,view,28), posterTexture(ctx,images,view,192)];
+        // Once the green has cleared, resolve the small print into the detailed print
+        // over several frames. Both patterns share the live tile's exact registration.
+        const detail = smooth((pitch - 50) / 35);
+        textures.forEach((texture, i) => {
+          const alpha = i === 0 ? (detail < 1 ? 1 - pigment : 0) : detail;
+          if (!texture.pattern || !alpha) return;
+          const matrix = new DOMMatrix().translate(camera.x,camera.y)
+            .scale(w * camera.scale / texture.width, h * camera.scale / texture.height);
+          texture.pattern.setTransform(matrix);
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = texture.pattern;
+          ctx.fillRect(0,0,w,h);
+        });
       }
       if (signal > 0) {
         // Two lit rows and one dark row. The clip above confines the raster to the mark.
@@ -308,12 +314,12 @@
         openingDone = openingElapsed >= geometry.openingDuration || !effectsEnabled();
         if (!openingDone) {
           const shot = geometry.opening(view, openingElapsed);
-          if (shot.reverseProgress === null) {
+          if (shot.frame === null) {
             paintGeography(shot);
             if (visibility) schedule();
             return;
           }
-          frame = geometry.frame(view, shot.reverseProgress);
+          frame = shot.frame;
           // While the wall opens out, meet the user's current scroll position exactly.
           const scattered = 1 - shot.posterProgress / geometry.wallStop;
           poseProgress = shot.posterProgress + progress * scattered;

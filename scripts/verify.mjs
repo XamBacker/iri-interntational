@@ -350,45 +350,98 @@ assert.deepEqual(cinema.layout(items,390,844).tiles,portrait.tiles,'Orientation 
 const {openingDuration} = cinema;
 assert.ok(Number.isFinite(openingDuration) && openingDuration > 0, 'Opening has a finite duration');
 const moscow = {lon:37.6173, lat:55.7558};
+const noop = () => {};
+const mapCtx = {
+  save:noop, restore:noop, beginPath:noop, closePath:noop, moveTo:noop, lineTo:noop,
+  arc:noop, clip:noop, stroke:noop, fill:noop, setLineDash:noop, rect:noop,
+  fillRect:noop, createRadialGradient:() => ({addColorStop:noop})
+};
+
+function boundaryTime(starts) {
+  let lo = 0, hi = openingDuration;
+  assert.ok(!starts(lo) && starts(hi), 'Both sides of the phase boundary exist');
+  while (hi - lo > 1e-6) {
+    const mid = (lo + hi) / 2;
+    if (starts(mid)) hi = mid;
+    else lo = mid;
+  }
+  return hi;
+}
+
+// Measure the geometry the viewer sees, including the poster layer's outer transform.
+function markBounds(view, shot) {
+  if (!shot.frame) {
+    const city = context.window.IRI_GLOBE.drawIntro(mapCtx, shot.globe);
+    const w = shot.markWidth, h = w * 80/228;
+    return [city.x - w/2, city.y - h/2, w, h];
+  }
+  const {logo, camera, logoOpacity} = shot.frame;
+  if (logoOpacity > 0) return [logo.x, logo.y, logo.width, logo.height];
+  const pitch = Math.max(view.width, view.height) * camera.scale;
+  const w = logo.width * pitch, h = logo.height * pitch;
+  const x = camera.x + view.width * camera.scale/2 - cinema.focus.x * w;
+  const y = camera.y + view.height * camera.scale/2 - cinema.focus.y * h;
+  return [x, y, w, h];
+}
+
+function projectedTiles(view, shot) {
+  const {camera} = shot.frame;
+  return view.tiles.flatMap((_, i) => {
+    const p = cinema.pose(view, i, shot.posterProgress);
+    return [camera.x + p.x * camera.scale, camera.y + p.y * camera.scale,
+      p.width * camera.scale, p.height * camera.scale];
+  });
+}
+
+function checkMovingJoin(sample, time, label) {
+  const displacement = (a,b) => Math.max(...a.map((value,i) => Math.abs(value-b[i])));
+  const before = sample(time - .001), after = sample(time + .001);
+  assert.ok(displacement(before, after) < .02, label + ': subframe handoff has no visible jump');
+  const frameMs = 1000 / 60;
+  assert.ok(displacement(sample(time - frameMs), before) > .1, label + ': motion enters the join');
+  assert.ok(displacement(after, sample(time + frameMs)) > .1, label + ': motion leaves the join');
+  // One-millisecond displacements approximate the signed screen velocity of
+  // each edge. A sharp turn or speed change can be visible even at equal bounds.
+  const left = sample(time - 1), middle = sample(time), right = sample(time + 1);
+  const incoming = middle.map((value,i) => value-left[i]);
+  const outgoing = right.map((value,i) => value-middle[i]);
+  const peak = Math.max(displacement(left,middle), displacement(middle,right));
+  assert.ok(displacement(incoming,outgoing) < peak * .1, label + ': edge velocities agree through the join');
+}
+
 for (const [width, height] of viewports) {
   const view = cinema.layout(items, width, height);
   const label = `${width}×${height}`;
-  const frames = Array.from({length: 241}, (_, i) => cinema.opening(view, openingDuration * i / 240));
-  const split = frames.findIndex(f => f.reverseProgress !== null);
-  assert.ok(split > 0 && split < frames.length - 1, `${label}: the globe precedes the poster zoom`);
-  const approach = frames.slice(0, split);
-  // Locate the actual change of renderer within the sampled time interval.
-  let start = openingDuration * (split - 1) / (frames.length - 1);
-  let end = openingDuration * split / (frames.length - 1);
-  while (end - start > 1e-5) {
-    const mid = (start + end)/2;
-    if (cinema.opening(view, mid).reverseProgress === null) start = mid;
-    else end = mid;
-  }
-  const initial = approach[0], arrival = cinema.opening(view, start), final = frames.at(-1);
+  const at = ms => cinema.opening(view, ms);
+  const frames = Array.from({length: 241}, (_, i) => at(openingDuration * i / 240));
+  const markTime = boundaryTime(ms => at(ms).frame !== null);
+  const wallTime = boundaryTime(ms => at(ms).posterProgress < cinema.wallStop);
+  assert.ok(markTime < wallTime, label + ': geographic approach precedes the assembled wall');
+  const initial = frames[0], arrival = at(markTime - .001), final = frames.at(-1);
   assert.ok(initial.globe.opacity > 0 && initial.globe.radius * 2 <= Math.min(width,height),
     `${label}: the visible opening globe fits the viewport`);
   assert.ok(Math.abs(initial.globe.lon - moscow.lon) > 10, `${label}: a real turn precedes the Moscow close-up`);
   assert.ok(arrival.globe.radius > initial.globe.radius * 2, `${label}: the geographic camera zooms in`);
-  assert.ok(approach.some(f => f.globe.opacity > .1 && f.markOpacity > .1),
+  assert.ok(frames.some(f => f.frame === null && f.globe.opacity > .1 && f.markOpacity > .1),
     `${label}: the city mark becomes visible on the globe`);
   near(arrival.globe.lon, moscow.lon, `${label}: destination longitude`, .01);
   near(arrival.globe.lat, moscow.lat, `${label}: destination latitude`, .01);
-  const handoff = cinema.frame(view, cinema.opening(view, end).reverseProgress);
-  near(arrival.markWidth, handoff.logo.width, `${label}: the city mark meets the identical scroll wordmark`, 1);
-  assert.ok(arrival.markOpacity > .99 && handoff.logoOpacity > .99, `${label}: the mark stays visible at handoff`);
-  let previousScale = 0, passedWall = false;
-  for (const f of frames.slice(split)) {
-    assert.ok(Number.isFinite(f.reverseProgress), `${label}: a single, uninterrupted inverse zoom`);
-    const {camera} = cinema.frame(view, f.reverseProgress);
-    assert.ok(camera.scale >= previousScale - 1e-8, `${label}: the poster pixel only enlarges`);
-    previousScale = camera.scale;
-    if (camera.scale === 1 && cinema.pose(view, 0, f.posterProgress).width === view.tiles[0].width) passedWall = true;
+  assert.ok(arrival.markOpacity > .99, `${label}: city mark is fully visible approaching the handoff`);
+  checkMovingJoin(ms => markBounds(view, at(ms)), markTime, label + ': Moscow to wordmark');
+  let previousPitch = 0;
+  for (const {frame, posterProgress} of frames) {
+    if (!frame || posterProgress < cinema.wallStop) continue;
+    const pitch = frame.camera.scale * Math.max(width,height);
+    assert.ok(pitch > previousPitch, `${label}: the logo pixel enlarges in every sampled zoom frame`);
+    previousPitch = pitch;
   }
-  assert.ok(passedWall, `${label}: the growing pixel becomes the actual tiled viewport`);
+  const tiled = projectedTiles(view, at(wallTime));
+  const wall = view.tiles.flatMap(p => [p.x, p.y, p.width, p.height]);
+  wall.forEach((value,i) => near(tiled[i], value, label + ': the zoom passes through the exact wall', .01));
+  checkMovingJoin(ms => projectedTiles(view, at(ms)), wallTime, label + ': wall to perspective');
+
   near(final.globe.opacity, 0, `${label}: no globe behind the resting posters`);
-  assert.deepEqual(cinema.frame(view, final.reverseProgress), cinema.frame(view, 0),
-    `${label}: the final camera matches the first scroll frame`);
+  assert.deepEqual(final.frame, cinema.frame(view, 0), `${label}: final camera matches the first scroll frame`);
   for (let i = 0; i < items.length; i++) {
     assert.deepEqual(cinema.pose(view, i, final.posterProgress), cinema.pose(view, i, 0),
       `${label}: no jump in the position, size or opacity of poster ${i} on first scroll`);
@@ -397,12 +450,6 @@ for (const [width, height] of viewports) {
 
 // The returned point is what anchors the IRI mark. Use an arbitrary camera centre
 // so an implementation which simply returns the centre of the viewport cannot pass.
-const noop = () => {};
-const mapCtx = {
-  save:noop, restore:noop, beginPath:noop, closePath:noop, moveTo:noop, lineTo:noop,
-  arc:noop, clip:noop, stroke:noop, fill:noop, setLineDash:noop, rect:noop,
-  fillRect:noop, createRadialGradient:() => ({addColorStop:noop})
-};
 const sampleCamera = {width:700,height:350,x:301,y:164,radius:150,lon:moscow.lon,lat:moscow.lat};
 const drawCity = changes => context.window.IRI_GLOBE.drawIntro(mapCtx, {...sampleCamera, ...changes});
 const centeredCity = drawCity({});
@@ -533,6 +580,6 @@ const totalBytes=Array.from(files).reduce((sum,file)=>sum+fs.statSync(path.join(
 console.log(`PASS: RU/EN markup, anchors, static image links, 21 posters/42 WebP assets, dimensions, ${poseSamples} animation poses, and desktop/mobile layouts at 10 sizes (including 375/390px and landscape).`);
 console.log(`PASS: current static build and local runtime assets (${(totalBytes/1024/1024).toFixed(2)} MiB).`);
 console.log('PASS: exact wall projection from distinct depths, perspective scaling and visible gaps across ten viewports.');
-console.log('PASS: opening globe projection, geographic approach to Moscow, continuous wordmark zoom and poster-to-scroll handoff at ten viewport sizes.');
+console.log('PASS: Moscow approach, moving wordmark and wall handoffs, continuous zoom and first scroll frame at ten viewport sizes.');
 console.log(`PASS: default Sukhum pilot, ${mapEntries.length} bilingual globe destinations, ${checkedCountries.size} distinct country boundaries, market stripes and institute dots.`);
 console.log('Scope: source/geometry/asset verification; browser rendering and interactive behaviour still require browser inspection.');

@@ -69,6 +69,12 @@
     };
   }
 
+  function mosaicCamera(view, scale, focusWeight, pixel) {
+    return {scale,
+      x:view.width * (1 - scale) / 2 + (pixel.x - view.width / 2) * focusWeight,
+      y:view.height * (1 - scale) / 2 + (pixel.y - view.height / 2) * focusWeight};
+  }
+
   function frame(view, progress) {
     const {width:w, height:h, portrait} = view;
     const centered = Math.min(w * (portrait ? .86 : .68), h * 1.75, 910);
@@ -86,8 +92,7 @@
     const zoom = smooth(interval(progress, .34, .642));
     const scale = Math.exp(-Math.log(Math.max(w,h,1)) * zoom);
     const pixel = {x:logo.x + logo.width * focus.x, y:logo.y + logo.height * focus.y};
-    const anchorX = mix(w / 2, pixel.x, zoom), anchorY = mix(h / 2, pixel.y, zoom);
-    return {logo, pixel, zoom, camera:{scale, x:anchorX - scale * w / 2, y:anchorY - scale * h / 2},
+    return {logo, pixel, zoom, camera:mosaicCamera(view, scale, zoom, pixel),
       gridOpacity:1 - smooth(interval(progress, .335, .44)),
       logoOpacity:smooth(interval(progress, .642, .665)), copyProgress:interval(progress,.805,.965),
       interfaceVisible:progress >= .968};
@@ -95,34 +100,54 @@
 
   const arrivalAtMark = 2750, arrivalAtWall = 4370, openingDuration = 6080;
 
-  // The geographic camera arrives at the very same centered mark that the
-  // scroll sequence uses. From there we travel its existing scale curve backwards.
+  // Cubic Hermite interpolation in log magnification. Tangents are rates per
+  // millisecond, so consecutive shots can share actual on-screen zoom velocity.
+  function logZoom(elapsed, duration, start, end, rateIn, rateOut) {
+    const t = clamp(elapsed / duration), u = 1 - t;
+    return mix(start, end, smooth(t)) + duration * t * u * (rateIn * u - rateOut * t);
+  }
+
   function opening(view, elapsedMs) {
     const {moscow} = window.IRI_GLOBE;
     const {width, height} = view;
-    const centeredProgress = .665;
-    const centeredWidth = frame(view, centeredProgress).logo.width;
+    const shot = frame(view, wallStop);
     const startingRadius = Math.min(width, height) * .39;
-    const finalRadius = centeredWidth * 6;
-    const turn = smooth(interval(elapsedMs, 0, 2110));
-    const zoom = smooth(interval(elapsedMs, 350, arrivalAtMark));
-    const radius = startingRadius * Math.exp(Math.log(finalRadius / startingRadius) * zoom);
+    const markRadius = shot.logo.width * 6;
+    const markRate = .00135, wallRate = .00065;
+    const approachScale = logZoom(elapsedMs, arrivalAtMark, Math.log(startingRadius / markRadius), 0, .0002, markRate);
+    const radius = markRadius * Math.exp(approachScale);
+    const turn = 1 - (1 - interval(elapsedMs, 0, 2110)) ** 2;
     const globe = {
       x:width / 2, y:height / 2, width, height, radius,
       lon:mix(-57, moscow.lon, turn), lat:mix(13, moscow.lat, turn),
       opacity:1 - smooth(interval(elapsedMs, 2040, arrivalAtMark))
     };
-    const markWidth = centeredWidth * radius / finalRadius;
+    const markWidth = radius / 6;
     const markOpacity = smooth(interval(elapsedMs, 510, 1100));
+    if (elapsedMs < arrivalAtMark) return {globe, markWidth, markOpacity, frame:null, posterProgress:wallStop};
 
-    let reverseProgress = null, posterProgress = wallStop;
-    if (elapsedMs >= arrivalAtWall) {
+    const extent = Math.max(width, height), wallLog = Math.log(extent);
+    let posterProgress = wallStop;
+    if (elapsedMs < arrivalAtWall) {
+      // The exact same centred silhouette changes renderer at a one-pixel pitch.
+      // Keep its centre velocity as well as its size, then move focus into the Р.
+      const logPitch = logZoom(elapsedMs - arrivalAtMark, arrivalAtWall - arrivalAtMark,
+        0, wallLog, markRate, wallRate);
+      const pitch = Math.exp(logPitch);
+      shot.zoom = 1 - logPitch / wallLog;
+      const focusWeight = mix(pitch, shot.zoom, smooth(interval(logPitch, 0, Math.log(3))));
+      shot.camera = mosaicCamera(view, pitch / extent, focusWeight, shot.pixel);
+      shot.gridOpacity = 1 - smooth(interval(shot.zoom, 0, .18));
+    } else {
       posterProgress = wallStop * (1 - interval(elapsedMs, arrivalAtWall, openingDuration));
-      reverseProgress = posterProgress;
-    } else if (elapsedMs >= arrivalAtMark) {
-      reverseProgress = mix(centeredProgress, wallStop, interval(elapsedMs, arrivalAtMark, arrivalAtWall));
+      // Cross the tiled plane at speed. The residual optical zoom dies away
+      // while the physical dolly takes over, with identical motion at the seam.
+      const followThrough = 700;
+      const t = interval(elapsedMs, arrivalAtWall, arrivalAtWall + followThrough);
+      const extraLog = wallRate * followThrough * t * (1 - t) ** 3;
+      shot.camera = mosaicCamera(view, Math.exp(extraLog), -extraLog / wallLog, shot.pixel);
     }
-    return {globe, markWidth, markOpacity, reverseProgress, posterProgress};
+    return {globe, markWidth, markOpacity, frame:shot, posterProgress};
   }
 
   window.IRI_INTRO_GEOMETRY = {layout, pose, posterCamera, frame, focus, wallStop, opening, openingDuration};
