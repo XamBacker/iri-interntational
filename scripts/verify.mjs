@@ -46,10 +46,29 @@ function webpSize(bytes) {
   assert.fail('WebP dimensions missing');
 }
 
-const projectIds=Array.from(content.ru.projects.items,p=>p.id);
-assert.equal(projectIds.length,21,'All 21 provided poster variants must remain available');
-assert.equal(new Set(projectIds).size,21,'Poster IDs must be unique');
-assert.ok(projectIds.includes('polden')&&projectIds.includes('polden-alt'),'Both supplied Noon posters must remain');
+const portfolio=Array.from(content.ru.projects.items);
+const posterIds=portfolio.map(p=>p.id);
+const originals=portfolio.filter(p=>!p.projectId || p.projectId===p.id);
+const requiredPosters=[
+  'slovo-patsana','landyshi','varvara','villi','ocharovannye','polden','knyaz-andrey','okolotochny',
+  'asya-vasya','gromko-chestno','morozko','mikhailovskoe','chelyuskin','khimiya','gornolyzhka',
+  'podrostki','amura','trudno-byt-bogom','etno','supergeroi','polden-alt',
+  'tehnolayk','promysly','prityazhenie','gruzchiki','abkhazskie-kanikuly'
+];
+for(const id of requiredPosters) assert.ok(posterIds.includes(id),`Missing portfolio poster: ${id}`);
+assert.equal(new Set(posterIds).size,posterIds.length,'Poster IDs must be unique');
+assert.equal(new Set(portfolio.map(p=>p.image)).size,portfolio.length,'Each poster variant has its own full cover');
+assert.equal(new Set(portfolio.map(p=>p.thumb)).size,portfolio.length,'Each poster variant has its own thumbnail');
+assert.equal(portfolio.find(p=>p.id==='polden-alt').projectId,'polden','The alternate Noon artwork shares a project');
+
+// These routes are explicit in the study. A festival screening, a clip and a
+// production announcement must remain research evidence, even if they inspire a future release.
+const proposedMarkets={
+  khimiya:['belarus'],varvara:['kazakhstan','uzbekistan','uae'],etno:['kyrgyzstan','armenia'],
+  supergeroi:['vietnam'],'gromko-chestno':['uae'],tehnolayk:['brazil'],promysly:['abkhazia']
+};
+const observedMarkets={prityazhenie:'armenia',gruzchiki:'brazil','abkhazskie-kanikuly':'abkhazia'};
+const routeKeys=routes=>Array.from(routes,r=>[r.market,r.basis]);
 
 const places=context.window.IRI_GLOBE_PLACES;
 const world=context.window.IRI_WORLD;
@@ -106,7 +125,7 @@ for(const [id,place] of Object.entries(places)) {
 
 for(const lang of ['ru','en']) {
   const c=content[lang],html=render.page(lang);
-  assert.deepEqual(Array.from(c.projects.items,p=>p.id),projectIds,`${lang}: same portfolio ordering`);
+  assert.deepEqual(Array.from(c.projects.items,p=>p.id),posterIds,`${lang}: same portfolio ordering`);
   for (const list of ['markets','practices']) {
     assert.deepEqual(Array.from(c.roadmap[list],item=>item.id),Array.from(content.ru.roadmap[list],item=>item.id),`${lang}: matching ${list}`);
     assert.equal(c.roadmap[list].length,8,`${lang}: full list of ${list}`);
@@ -135,9 +154,9 @@ for(const lang of ['ru','en']) {
   assert.match(html,/<a\b[^>]*href="#roadmap"[^>]*class="skip"/,`${lang}: keyboard users can bypass the cinematic intro`);
   const scene = intro.match(/<div\b(?=[^>]*\bid="projects")[^>]*>[\s\S]*?<\/div>/)?.[0];
   assert.ok(scene,`${lang}: the original #projects anchor opens the poster layer of the intro`);
-  assert.equal((scene.match(/<a class="scene-poster"/g)||[]).length,21,`${lang}: every mosaic poster is a real link`);
+  assert.equal((scene.match(/<a class="scene-poster"/g)||[]).length,posterIds.length,`${lang}: every mosaic poster is a real link`);
   assert.ok(!/scene-(?:message|title|header|footer|label|hint|poster-title)|<h[1-6]\b|<button\b/.test(scene),`${lang}: no foreground title, plaque, or control obscures posters`);
-  assert.equal((scene.match(/<a\b/g)||[]).length,21,`${lang}: scene has only unobtrusive poster links`);
+  assert.equal((scene.match(/<a\b/g)||[]).length,posterIds.length,`${lang}: scene has only unobtrusive poster links`);
   for (const canvas of intro.match(/<canvas\b[^>]*>/g) || []) {
     assert.match(canvas,/aria-hidden="true"/,`${lang}: decorative cinema canvas does not duplicate accessible links`);
   }
@@ -157,7 +176,7 @@ for(const lang of ['ru','en']) {
   assert.ok(detail && !/\bhidden\b/.test(detail[0].split('>')[0]),`${lang}: default pilot article is available before JS`);
   assert.ok(detail[1].includes(render.esc(pilot.text)) && detail[1].includes(render.esc(pilot.city)),`${lang}: initial card shows the pilot description and Sukhum`);
   assert.equal(html.split(render.esc(pilot.text)).length-1,1,`${lang}: the full pilot description appears exactly once`);
-  assert.doesNotMatch(detail[1],/<a\b/,`${lang}: pilot copy has no source links`);
+  assert.doesNotMatch(detail[1],/<a\b[^>]*\bhref="(?!#project-)/,`${lang}: pilot copy only links to associated project cards`);
   const buttons=Array.from(atlas.matchAll(/<button\b[^>]*\bdata-atlas-group="([^"]+)"[^>]*>/g));
   assert.deepEqual(buttons.filter(btn=>btn[0].includes('aria-pressed="true"')).map(btn=>btn[1]),['pilot'],`${lang}: pilot is the only initial mode`);
   assert.ok(!/<div\b[^>]*\bid="atlas-view"[^>]*\bhidden\b/.test(atlas),`${lang}: default pilot content is visible without JS`);
@@ -192,22 +211,65 @@ for(const lang of ['ru','en']) {
   }
   assert.doesNotMatch(atlas,/<img\b[^>]*src="assets\/pilot-/,`${lang}: globe is the only map in the pilot`);
   assert.match(html,/<dialog[^>]+aria-labelledby="dialog-title"/,`${lang}: named native modal`);
+  const fallback=html.match(/<noscript>([\s\S]*?)<\/noscript>/)?.[1];
+  assert.ok(fallback,`${lang}: project cards are available without JavaScript`);
+  const destinations=new Map([...c.roadmap.pilot,...c.roadmap.markets].map(place=>[place.id,place]));
+  const cards=c.projects.items.filter(p=>!p.projectId || p.projectId===p.id);
+  for(const market of destinations.keys()) {
+    const related=render.relatedProjects(c.projects.items,market,lang);
+    const linked=Array.from(related.matchAll(/href="#project-([^"]+)"/g),m=>m[1]).sort();
+    const expected=Array.from(cards.filter(p=>p.routes.some(r=>r.market===market)),p=>p.id).sort();
+    assert.deepEqual(linked,expected,`${lang}/${market}: globe links back to each relevant project once`);
+  }
   for(const [,tag] of html.matchAll(/<(img\b[^>]+)>/g)) assert.match(tag,/\balt="/,`${lang}: image alternative text present`);
   for(const p of c.projects.items) {
-    assert.ok(p.title.trim(),`${lang}: project title`);
+    const label=`${lang}/${p.id}`;
+    assert.match(p.id,/^[a-z0-9]+(?:-[a-z0-9]+)*$/,`${label}: stable public fragment`);
+    assert.ok(p.title.trim(),`${label}: project title`);
+    const reference=portfolio.find(item=>item.id===p.id);
+    for (const key of ['projectId','image','thumb','width','height','thumbWidth']) {
+      assert.equal(p[key],reference[key],`${label}: same ${key} across languages`);
+    }
+    const primary=c.projects.items.find(item=>item.id===(p.projectId || p.id));
+    assert.ok(primary && (!primary.projectId || primary.projectId===primary.id),`${label}: project variant belongs to a canonical card`);
+    const routes=primary.routes;
+    assert.ok(Array.isArray(routes) && routes.length>0,`${label}: at least one distribution route`);
+    const primaryRu=portfolio.find(item=>item.id===primary.id);
+    assert.deepEqual(routeKeys(routes),routeKeys(primaryRu.routes),`${label}: published markets and status agree across languages`);
+    assert.equal(new Set(routes.map(route=>route.market)).size,routes.length,`${label}: each destination appears once`);
+    const card=fallback.match(new RegExp(`<article\\b[^>]*id="project-${p.id}"[^>]*>[\\s\\S]*?<\\/article>`))?.[0];
+    assert.ok(card && card.includes(`href="${p.image}"`) && card.includes(render.esc(p.title)),`${label}: static card links to this poster variant`);
+    const routeHtml=render.projectRoutes(c.roadmap,routes,lang);
+    assert.ok(card.includes(routeHtml),`${label}: the static card matches the interactive routes`);
+    for(const route of routes) {
+      assert.ok(destinations.has(route.market),`${label}: destination ${route.market} exists in the programme`);
+      assert.ok(['proposal','evidence','hypothesis'].includes(route.basis),`${label}: route has a documented status`);
+      const target=c.roadmap.markets.some(m=>m.id===route.market) ? `#market-${route.market}` : '#pilot';
+      assert.ok(routeHtml.includes(`href="${target}"`) && routeHtml.includes(render.esc(destinations.get(route.market).name)),`${label}: public link to ${route.market}`);
+      for (const key of ['kind','reason']) {
+        assert.ok(typeof route[key]==='string' && route[key].trim(),`${label}/${route.market}: localised ${key}`);
+        if(lang==='en') assert.doesNotMatch(route[key],/[А-Яа-яЁё]/u,`${label}/${route.market}: English ${key}`);
+        assert.ok(routeHtml.includes(render.esc(route[key])),`${label}/${route.market}: visible ${key}`);
+      }
+    }
+    for (const market of proposedMarkets[primary.id] || []) {
+      assert.ok(routes.some(r=>r.market===market && r.basis==='proposal'),`${label}: the study proposes a release in ${market}`);
+    }
+    const observed=observedMarkets[primary.id];
+    if(observed) assert.ok(routes.some(r=>r.market===observed && r.basis==='evidence'),`${label}: correctly classified case from ${observed}`);
     const full=webpSize(localFile(p.image)),thumb=webpSize(localFile(p.thumb));
     assert.equal(full.width,p.width,`${p.id}: declared image width`);
     assert.equal(full.height,p.height,`${p.id}: declared image height`);
     assert.equal(thumb.width,p.thumbWidth,`${p.id}: actual srcset width`);
     near(thumb.width/thumb.height,full.width/full.height,`${p.id}: thumbnail ratio`,.012);
-    assert.ok(html.includes(`href="${p.image}" data-project="${p.id}"`),`${lang}: usable no-JS image link`);
     const anchor=scene.match(new RegExp(`<a class="scene-poster" id="scene-${p.id}"[\\s\\S]*?<\\/a>`))?.[0];
     assert.ok(anchor,`${lang}/${p.id}: stable scene focus target`);
-    assert.ok(anchor.includes(`href="${p.image}"`)&&anchor.includes(`data-project="${p.id}"`),`${lang}/${p.id}: mosaic opens existing full poster`);
+    assert.ok(anchor.includes(`href="#project-${p.id}"`)&&anchor.includes(`data-project="${p.id}"`),`${label}: mosaic opens project card`);
     assert.ok(anchor.includes(`aria-label="${render.esc(p.title)}"`),`${lang}/${p.id}: accessible project title`);
     assert.ok(anchor.includes(`src="${p.thumb}"`),`${lang}/${p.id}: scene downloads thumbnail only`);
+    assert.ok(anchor.includes(`data-full="${p.image}"`),`${label}: enlarging the cover can load the correct full-size image`);
     assert.ok(anchor.includes(`title="${render.esc(p.title)}"`),`${lang}/${p.id}: native project title without an overlay`);
-    assert.ok(!html.includes(`src="${p.image}"`)&&!html.includes(`srcset="${p.image}`),`${lang}/${p.id}: full poster deferred until opening`);
+    assert.ok(!scene.includes(`src="${p.image}"`)&&!scene.includes(`srcset="${p.image}`),`${lang}/${p.id}: full poster deferred until opening`);
   }
 }
 
@@ -469,7 +531,7 @@ for(const source of ['geometry.js','world.js','globe.js','intro-geometry.js','in
 assert.ok(index.includes(`<div id="app">${render.page('ru')}</div>`),'Rebuild index.html after changing content/render');
 assert.match(index,/<html lang="ru">/);
 assert.match(index,/<noscript>[\s\S]*\.controls,\.menu-toggle\{display:none\}[\s\S]*\.menu-panel,nav\{display:flex/,'No-JS navigation and controls');
-const noScript=index.match(/<noscript>([\s\S]*?)<\/noscript>/)?.[1]||'';
+const noScript=index.match(/<noscript>\s*<style>([\s\S]*?)<\/style>\s*<\/noscript>/)?.[1]||'';
 assert.ok(!/[^{}]*\.(?:intro-posters|scene-poster|intro-copy)\b[^{}]*\{[^}]*display\s*:\s*none/.test(noScript),'No-JS hero copy and image links remain visible');
 const firstPaintScript=index.match(/<head>[\s\S]*?<script>([\s\S]*?)<\/script>/)?.[1];
 assert.ok(firstPaintScript,'The intro first-paint bootstrap is in the head');
@@ -496,6 +558,7 @@ assert.ok(localFile('assets/share.jpg').subarray(0,3).equals(Buffer.from([0xff,0
 assert.match(index,/<meta property="og:image:width" content="1200">/);
 assert.match(index,/<meta property="og:image:height" content="630">/);
 const css=read('assets/site.css'),app=read('assets/app.js');
+assert.match(css,/\.project-fallback:target\s*\{[^}]*display\s*:\s*block/,'A project deep link exposes the selected article without JavaScript');
 const hatchRule=group=>css.match(new RegExp(`\\.hatch-${group}\\s*\\{([^}]+)\\}`))?.[1] || '';
 const marketRule=hatchRule('markets'),practiceRule=hatchRule('practices');
 assert.match(marketRule,/repeating-linear-gradient\(\s*135deg/, 'Market legend uses ascending diagonal lines');
@@ -553,6 +616,7 @@ assert.match(logoCrt,/\b7s\b/, 'The logo glitch follows the seven-second cycle')
 assert.match(logoCrt,/inset\(30%\s+[-\d.px]+\s+40%(?:\s+[-\d.px]+)?\)/,'The glitch preserves the reference horizontal slice');
 assert.match(logoCrt,/prefers-reduced-motion:\s*(?:reduce|no-preference)/,'Logo movement respects reduced motion');
 assert.doesNotMatch(read('assets/intro.js'),/\bstripes\[x\]/,'Zooming never replaces horizontal rows with a vertical colour aperture');
+assert.doesNotMatch(read('assets/intro.js'),/\.srcset\s*=\s*link\.href/,'Enlarging a poster must not request the project-card fragment as an image');
 const {greenExposure,phosphorGreen}=sampleRenderer('intro.js',
   ['greenExposure','phosphorGreen'], {window:{IRI_INTRO_GEOMETRY:cinema}});
 assert.equal(phosphorGreen,accent,'The poster pixel resolves into the same green as the IRI mark');
@@ -577,7 +641,8 @@ for (const width of [390,1280]) {
 assert.ok(/@media\s*\(prefers-reduced-motion:\s*reduce\)/.test(css),'Reduced motion stylesheet');
 assert.doesNotMatch(index+css+app,/#scene-hint|#timecode/,'Obsolete scene hints remain absent');
 const totalBytes=Array.from(files).reduce((sum,file)=>sum+fs.statSync(path.join(root,file)).size,0);
-console.log(`PASS: RU/EN markup, anchors, static image links, 21 posters/42 WebP assets, dimensions, ${poseSamples} animation poses, and desktop/mobile layouts at 10 sizes (including 375/390px and landscape).`);
+console.log(`PASS: RU/EN markup, anchors, ${posterIds.length} posters/${posterIds.length*2} WebP assets, dimensions, ${poseSamples} animation poses, and desktop/mobile layouts at 10 sizes (including 375/390px and landscape).`);
+console.log(`PASS: ${originals.length} distinct bilingual project cards with matching markets, distribution formats and evidence status.`);
 console.log(`PASS: current static build and local runtime assets (${(totalBytes/1024/1024).toFixed(2)} MiB).`);
 console.log('PASS: exact wall projection from distinct depths, perspective scaling and visible gaps across ten viewports.');
 console.log('PASS: Moscow approach, moving wordmark and wall handoffs, continuous zoom and first scroll frame at ten viewport sizes.');

@@ -47,7 +47,8 @@
     for (const button of document.querySelectorAll('[data-atlas-group]')) {
       button.setAttribute('aria-pressed', String(button.dataset.atlasGroup === group));
     }
-    $('#atlas-detail').innerHTML = window.IRI_RENDER.atlasDetail(roadmap, group, place);
+    const related = group === 'practices' ? '' : window.IRI_RENDER.relatedProjects(data[lang].projects.items, id, lang);
+    $('#atlas-detail').innerHTML = window.IRI_RENDER.atlasDetail(roadmap, group, place) + related;
     $('#market-globe').setAttribute('aria-label', roadmap.globe.label + ' · ' + (place.city ? place.name + ' · ' + place.city : place.market || place.name));
     globe.select(id, {animate});
   }
@@ -109,31 +110,54 @@
     });
   }
   function show(id, trigger=null, changeURL=true) {
-    const list = data[lang].projects.items, p = list.find(item => item.id===id);
+    const {projects, roadmap} = data[lang];
+    const p = projects.items.find(item => item.id === id);
     if (!p) return;
+    const list = window.IRI_RENDER.projectList(projects.items);
+    const index = list.findIndex(item => item.id === (p.projectId || id));
+    const project = list[index];
     if (!opened) {
-      opener = trigger || document.getElementById('scene-'+id);
-      returnHash = location.hash.startsWith('#project-') || location.hash === '#portfolio' ? '#projects' : location.hash || '#projects';
+      opener = trigger;
+      const place = trigger?.closest('[data-projects-market]')?.dataset.projectsMarket;
+      if (place) returnHash = roadmap.pilot.some(pilot => pilot.id === place) ? '#pilot' : '#market-' + place;
+      else returnHash = location.hash.startsWith('#project-') || location.hash === '#portfolio' ? '#projects' : location.hash || '#projects';
     }
     opened = id;
-    $('#dialog-title').textContent = p.title;
-    const image = $('#full-poster'); image.src = p.image; image.alt = p.title;
-    $('#poster-count').textContent = (list.indexOf(p)+1)+' / '+list.length;
-    if (!$('#poster-dialog').open) { $('#poster-dialog').showModal(); document.body.style.overflow='hidden'; }
+    $('#dialog-title').textContent = project.title;
+    const image = $('#full-poster');
+    image.src = p.image;
+    image.alt = p.title;
+    $('#full-poster-link').href = p.image;
+    $('#project-routes').innerHTML = window.IRI_RENDER.projectRoutes(roadmap, project.routes, lang);
+    $('#poster-count').textContent = (index + 1) + ' / ' + list.length;
+    const dialog = $('#poster-dialog');
+    if (!dialog.open) { dialog.showModal(); document.body.style.overflow='hidden'; }
+    dialog.scrollTop = 0;
     if (changeURL && location.hash !== '#project-'+id) {
       const url = new URL(location.href); url.hash = 'project-'+id; history.pushState(null,'',url);
     }
   }
   function close(restore=true, rewriteURL=true) {
+    const posterId = opened;
     $('#poster-dialog')?.close(); document.body.style.overflow=''; opened=null;
     if (rewriteURL && location.hash.startsWith('#project-')) {
       const url = new URL(location.href); url.hash=returnHash; history.replaceState(null,'',url);
     }
-    if (restore) (opener?.isConnected ? opener : $('#projects'))?.focus({preventScroll:true});
+    if (restore) {
+      if (returnHash === '#projects' && (!opener || opener.closest('[inert]') || !opener.getClientRects().length)) {
+        intro?.goToPosters({behavior:'instant'});
+        intro?.refresh();
+      }
+      const target = opener?.isConnected ? opener : document.getElementById('scene-' + posterId) || $('#projects');
+      target?.focus({preventScroll:true});
+    }
     opener=null; intro?.refresh();
   }
   function adjacent(direction) {
-    const list=data[lang].projects.items, index=list.findIndex(p=>p.id===opened);
+    const items = data[lang].projects.items;
+    const id = items.find(item => item.id === opened)?.projectId || opened;
+    const list = window.IRI_RENDER.projectList(items);
+    const index = list.findIndex(item => item.id === id);
     show(list[(index+direction+list.length)%list.length].id,null,false);
     const url=new URL(location.href); url.hash='project-'+opened; history.replaceState(null,'',url);
   }
@@ -178,14 +202,29 @@
       return;
     }
     const hash = el.getAttribute('href');
-    const destination = globe && atlasLocation(hash);
-    if (destination && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) {
+    const destination = atlasLocation(hash);
+    if (destination && (globe || el.dataset.projectMarket) && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) {
       event.preventDefault();
+      if (opened) close(false, false);
       if (location.hash !== hash) history.pushState(null, '', hash);
       setMenu(false);
-      selectPlace(destination);
-      $('#pilot').focus({preventScroll:true});
-      $('#roadmap').scrollIntoView({behavior:reduce.matches ? 'instant' : 'smooth'});
+      const behavior = reduce.matches ? 'instant' : 'smooth';
+      if (globe) {
+        selectPlace(destination);
+        const linked = $('#atlas-detail .atlas-projects');
+        if (el.dataset.projectMarket && linked) linked.open = true;
+        $('#pilot').focus({preventScroll:true});
+        $('#roadmap').scrollIntoView({behavior});
+      } else {
+        const target = document.getElementById(hash.slice(1));
+        if (target.closest('.market-directory')) {
+          $('.market-directory').open = true;
+          filterMarkets('all');
+        }
+        target.tabIndex = -1;
+        target.focus({preventScroll:true});
+        target.scrollIntoView({behavior});
+      }
       return;
     }
     if (el.dataset.lang) {

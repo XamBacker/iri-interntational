@@ -235,7 +235,7 @@
           const image = images[i];
           if (inView && p.scale > 1.05 && image.naturalWidth && !image.srcset &&
               p.width * dpr > image.naturalWidth * 1.15 && items[i].width > image.naturalWidth) {
-            image.srcset = link.href;
+            image.srcset = image.dataset.full;
           }
           exposeLink(i, canPick && inView && p.opacity > .15);
         });

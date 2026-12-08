@@ -5,6 +5,42 @@
   const logo = () => `<svg viewBox="0 0 228 80" class="iri-logo" aria-hidden="true"><path fill="currentColor" d="M0 0h23v43L48 0h23v80H48V37L23 80H0zM82 0h38q34 0 34 29t-34 29h-15v22H82zm23 20v18h14q12 0 12-9t-12-9zM157 0h23v43l25-43h23v80h-23V37l-25 43h-23z"/></svg>`;
   const arrow = direction => `<span aria-hidden="true">${direction}</span>`;
   const atlasGroups = ['pilot', 'markets', 'practices'];
+  const projectLabels = {
+    ru: {
+      routes: 'Возможности дистрибуции', related: 'Связанные проекты', full: 'Открыть постер в полном размере',
+      back: 'К постерам', proposal: 'Предложение из исследования', evidence: 'Данные для исследования', hypothesis: 'Гипотеза для проверки'
+    },
+    en: {
+      routes: 'Distribution opportunities', related: 'Related projects', full: 'Open full-size poster',
+      back: 'Back to posters', proposal: 'Research proposal', evidence: 'Research evidence', hypothesis: 'Working hypothesis'
+    }
+  };
+
+  function projectRoutes(roadmap, routes, lang) {
+    const labels = projectLabels[lang];
+    return `<ul class="project-routes" role="list">${routes.map(route => {
+      const market = roadmap.markets.find(item => item.id === route.market);
+      const place = market || roadmap.pilot.find(item => item.id === route.market);
+      const href = market ? '#market-' + market.id : '#pilot';
+      return `<li>
+        <div class="route-heading"><a href="${esc(href)}" data-project-market="${esc(place.id)}">${esc(place.name)} ${arrow('↗')}</a>
+          <span class="route-basis">${esc(labels[route.basis])}</span></div>
+        <h4 class="route-kind">${esc(route.kind)}</h4><p>${esc(route.reason)}</p>
+      </li>`;
+    }).join('')}</ul>`;
+  }
+
+  function projectList(items) {
+    return items.filter(item => !item.projectId || item.projectId === item.id);
+  }
+
+  function relatedProjects(items, placeId, lang) {
+    const linked = projectList(items).filter(item => item.routes.some(route => route.market === placeId));
+    if (!linked.length) return '';
+    return `<details class="atlas-projects" data-projects-market="${esc(placeId)}"><summary>${projectLabels[lang].related} (${linked.length})</summary>
+      <ul role="list">${linked.map(p => `<li><a href="#project-${esc(p.id)}" data-project="${esc(p.id)}" aria-haspopup="dialog">${esc(p.title)} ${arrow('↗')}</a></li>`).join('')}</ul>
+    </details>`;
+  }
 
   function atlasOptions(items) {
     return items.map(item => `<option value="${esc(item.id)}">${esc(item.market || item.name)}</option>`).join('');
@@ -50,7 +86,7 @@
     return `<h3><span class="card-static">${esc(place.name)}</span><button type="button" data-atlas-card="${esc(place.id)}" aria-controls="atlas-view" hidden>${esc(place.name)} ${arrow('↗')}</button></h3>`;
   }
 
-  function marketSection(roadmap, ru) {
+  function marketSection(roadmap, ru, items) {
     const filters = [['all', roadmap.allLabel], ...Object.entries(roadmap.regions)];
     return `<section id="roadmap" class="section wrap" data-interface-reveal aria-labelledby="roadmap-title">
       <div class="atlas-layout" id="pilot" tabindex="-1">
@@ -70,6 +106,7 @@
             <p class="market-region mono">${esc(market.regions.map(id => roadmap.regions[id]).join(' · '))}</p>
             ${cardTitle(market)}
             <p>${esc(market.text)}</p>
+            ${relatedProjects(items, market.id, ru ? 'ru' : 'en')}
           </li>`).join('')}
         </ul>
         </details>
@@ -107,8 +144,8 @@
       ${arrow(index < 2 ? '✳' : '+')} ${esc(city.name)}<span class="sr-only"> · ${esc(city.status)}</span>
     </a>`).join('');
     const posters = c.projects.items.map((item, index) => `
-      <a class="scene-poster" id="scene-${item.id}" href="${item.image}" data-project="${item.id}"
-        aria-label="${esc(item.title)}" title="${esc(item.title)}"><img src="${item.thumb}" alt=""
+      <a class="scene-poster" id="scene-${item.id}" href="#project-${item.id}" data-project="${item.id}" aria-haspopup="dialog"
+        aria-label="${esc(item.title)}" title="${esc(item.title)}"><img src="${item.thumb}" data-full="${esc(item.image)}" alt=""
         width="${item.width}" height="${item.height}" decoding="async" loading="${index < 9 ? 'eager' : 'lazy'}"></a>`).join('');
 
     return `<a href="#roadmap" class="skip">${ui.skip}</a>
@@ -150,7 +187,7 @@
           </div>
         </div>
       </section>
-      ${marketSection(roadmap, ru)}
+      ${marketSection(roadmap, ru, c.projects.items)}
       <section id="model" class="next-stage wrap" data-interface-reveal aria-labelledby="next-stage-title">
         <h2 id="next-stage-title" data-type-reveal>${esc(nextStage.title)}</h2>
         <p data-type-reveal>${esc(nextStage.text)}</p>
@@ -185,14 +222,30 @@
         <h2 id="dialog-title"></h2>
         <button data-action="close" class="button" autofocus>${ui.close} ×</button>
       </div>
-      <img id="full-poster" alt="">
+      <div class="project-layout">
+        <a id="full-poster-link" class="project-art" target="_blank" rel="noopener" aria-label="${projectLabels[lang].full}" title="${projectLabels[lang].full}">
+          <img id="full-poster" alt="">
+        </a>
+        <div class="project-distribution">
+          <h3>${projectLabels[lang].routes}</h3>
+          <div id="project-routes"></div>
+        </div>
+      </div>
       <div class="dialog-controls">
         <button class="button" data-action="previous">← ${ui.prev}</button>
         <span id="poster-count" class="mono" aria-live="polite"></span>
         <button class="button" data-action="next">${ui.next} →</button>
       </div>
-    </dialog>`;
+    </dialog>
+    <noscript>${c.projects.items.map(p => `<article id="project-${esc(p.id)}" class="project-fallback wrap">
+      <h2>${esc(p.title)}</h2>
+      <div class="project-layout"><a href="${esc(p.image)}" class="project-art" aria-label="${projectLabels[lang].full}">
+        <img src="${esc(p.thumb)}" width="${p.width}" height="${p.height}" alt="${esc(p.title)}" loading="lazy"></a>
+        <div class="project-distribution"><h3>${projectLabels[lang].routes}</h3>${projectRoutes(roadmap, p.routes, lang)}</div>
+      </div>
+      <a href="#projects">${projectLabels[lang].back} ${arrow('↑')}</a>
+    </article>`).join('')}</noscript>`;
   }
 
-  window.IRI_RENDER = {page, esc, atlasGroups, atlasOptions, atlasDetail};
+  window.IRI_RENDER = {page, esc, atlasGroups, atlasOptions, atlasDetail, projectList, projectRoutes, relatedProjects};
 })();

@@ -268,6 +268,11 @@ nav .partner-nav { display: none; }
 }
 .atlas-context { color: var(--g); }
 .atlas-description { color: var(--bone); }
+.atlas-projects { border-top: 1px solid var(--line); margin-top: 4px; }
+.atlas-projects summary { width: fit-content; padding-block: 10px; cursor: pointer; color: var(--g); }
+.atlas-projects ul { list-style: none; margin: 0; padding: 0; }
+.atlas-projects a { display: inline-block; padding-block: 6px; }
+.atlas-projects a span { color: var(--g); }
 .market-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .market-filters button {
   min-height: 44px;
@@ -344,18 +349,42 @@ nav .partner-nav { display: none; }
 .footer a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 
 dialog {
-  width: min(1100px, calc(100% - 24px));
+  width: min(1000px, calc(100% - 24px));
   max-height: calc(100dvh - 24px);
-  padding: 20px;
+  padding: 0;
+  overscroll-behavior: contain;
   border: 1px solid var(--g-dim);
   background: var(--ink);
   color: var(--bone);
 }
 dialog::backdrop { background: rgba(5, 6, 4, .91); }
 .dialog-header, .dialog-controls { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.dialog-header, .dialog-controls, .project-layout { padding: clamp(16px, 2.4vw, 28px); }
+.dialog-header { border-bottom: 1px solid var(--line); }
 .dialog-header .button { flex: none; }
-#full-poster { width: 100%; height: 65dvh; object-fit: contain; margin-block: 18px; }
+.project-layout {
+  display: grid;
+  grid-template-columns: minmax(0, .74fr) minmax(0, 1.26fr);
+  gap: clamp(18px, 3vw, 40px);
+  align-items: start;
+}
+.project-art { display: block; min-width: 0; cursor: zoom-in; }
+.project-art img { width: 100%; max-height: 60dvh; object-fit: contain; object-position: center top; }
+.project-distribution { min-width: 0; }
+.project-distribution h3 { margin-bottom: 14px; }
+.project-routes { list-style: none; margin: 0; padding: 0; }
+.project-routes li { border-top: 1px solid var(--line); padding-block: 14px; }
+.project-routes li:last-child { padding-bottom: 0; }
+.route-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.route-heading a { color: var(--g); font-weight: bold; }
+.route-basis { color: var(--sand); }
+.route-kind { margin: 8px 0 3px; font-size: 1rem; line-height: 1.4; }
+.project-routes p { color: var(--sand); }
+.dialog-controls { border-top: 1px solid var(--line); }
 .dialog-controls .button { min-width: 130px; }
+.project-fallback { display: none; max-width: 1000px; padding-block: 24px; }
+.project-fallback:target { display: block; }
+.project-fallback .project-layout { padding-inline: 0; }
 
 @media (max-width: 1140px), (max-height: 500px) {
   :root { --header-h: 60px; }
@@ -387,6 +416,7 @@ dialog::backdrop { background: rgba(5, 6, 4, .91); }
   .next-stage, .contact { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
+  .project-layout { grid-template-columns: minmax(0, .6fr) minmax(0, 1.4fr); }
   .atlas {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
@@ -401,6 +431,11 @@ dialog::backdrop { background: rgba(5, 6, 4, .91); }
   .atlas-detail { grid-row: 5; margin-top: 12px; min-height: 0; }
   .atlas-underlay { gap: 8px; }
 }
+@media (max-width: 600px) {
+  .project-layout { grid-template-columns: 1fr; gap: 16px; }
+  .project-art { justify-self: center; max-width: 100%; }
+  .project-art img { width: auto; height: auto; max-height: min(27dvh, 220px); }
+}
 @media (max-width: 480px) {
   :root { --gutter: 16px; }
   .atlas-modes { gap: 6px; }
@@ -412,7 +447,6 @@ dialog::backdrop { background: rgba(5, 6, 4, .91); }
   .dialog-controls { flex-wrap: wrap; gap: 10px; }
   #poster-count { order: -1; width: 100%; text-align: center; }
   .dialog-controls .button { min-width: 0; flex: 1; }
-  #full-poster { height: 56dvh; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

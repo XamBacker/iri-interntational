@@ -79,7 +79,21 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/slovo-patsana-thumb.webp",
           "width": 800,
           "height": 1200,
-          "thumbWidth": 280
+          "thumbWidth": 280,
+          "routes": [
+            {
+              "market": "kazakhstan",
+              "basis": "evidence",
+              "kind": "Через агрегатора в видеотеку оператора",
+              "reason": "Сериал уже был в пакете START у Казахтелекома. Перед продлением окна стоит узнать, сколько зрителей, пришедших на первую серию, досмотрели сезон."
+            },
+            {
+              "market": "kyrgyzstan",
+              "basis": "evidence",
+              "kind": "Через агрегатора в видеотеку оператора",
+              "reason": "MegaTV включала восемь серий в пакет START. Данные оператора покажут, сколько зрителей действительно начали смотреть сериал на волне поискового интереса."
+            }
+          ]
         },
         {
           "id": "landyshi",
@@ -88,7 +102,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/landyshi-thumb.webp",
           "width": 840,
           "height": 1200,
-          "thumbWidth": 294
+          "thumbWidth": 294,
+          "routes": [
+            {
+              "market": "belarus",
+              "basis": "evidence",
+              "kind": "Повторный показ в онлайн-подборке",
+              "reason": "В 2025 году сериал занял второе место в рейтинге сериалов VOKA. Для повторного показа можно собрать подборку мелодрам и проверить, выберут ли зрители следующий проект."
+            }
+          ]
         },
         {
           "id": "varvara",
@@ -97,7 +119,33 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/varvara-thumb.webp",
           "width": 840,
           "height": 1200,
-          "thumbWidth": 294
+          "thumbWidth": 294,
+          "routes": [
+            {
+              "market": "kazakhstan",
+              "basis": "proposal",
+              "kind": "Тест двух серий с казахской озвучкой",
+              "reason": "Предложить Freedom Media две серии семейного детектива. Выбор между казахской и русской дорожками и возврат ко второй серии помогут решить, озвучивать ли сезон."
+            },
+            {
+              "market": "uzbekistan",
+              "basis": "proposal",
+              "kind": "Локализация для онлайн-кинотеатра",
+              "reason": "MobiCinema уже указывала сериал в пакете Wink. Предложить две серии и сравнить досмотры с узбекской озвучкой и субтитрами при одинаковом продвижении."
+            },
+            {
+              "market": "uae",
+              "basis": "proposal",
+              "kind": "Семейный онлайн-показ с арабской озвучкой",
+              "reason": "Предложить семейной редакции Abu Dhabi Media Network две серии. Интерес к приключениям перед Рамаданом даёт повод проверить, возвращаются ли семьи ко второй серии."
+            },
+            {
+              "market": "armenia",
+              "basis": "evidence",
+              "kind": "Повторное окно у местного оператора",
+              "reason": "Wink Armenia включала сериал в каталог. Для переговоров о повторном окне стоит запросить у оператора данные о языке просмотра и возврате ко второй серии."
+            }
+          ]
         },
         {
           "id": "villi",
@@ -106,7 +154,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/villi-thumb.webp",
           "width": 765,
           "height": 955,
-          "thumbWidth": 320
+          "thumbWidth": 320,
+          "routes": [
+            {
+              "market": "kazakhstan",
+              "basis": "hypothesis",
+              "kind": "Закрытый показ для редактора видеотеки",
+              "reason": "Для шпионской драмы можно обратиться к Казахтелекому, у которого есть опыт показа российских сериалов через START. Редактор сможет сопоставить первую серию с зарубежными триллерами для взрослых."
+            }
+          ]
         },
         {
           "id": "ocharovannye",
@@ -115,7 +171,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/ocharovannye-thumb.webp",
           "width": 800,
           "height": 1200,
-          "thumbWidth": 280
+          "thumbWidth": 280,
+          "routes": [
+            {
+              "market": "kazakhstan",
+              "basis": "hypothesis",
+              "kind": "Тест трейлера на стриминге",
+              "reason": "Freedom Media могла бы показать трейлер фэнтези зрителям приключенческих сериалов 16+. Сравнение отклика на русскую и казахскую версии поможет оценить смысл озвучки."
+            }
+          ]
         },
         {
           "id": "polden",
@@ -124,7 +188,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/polden-thumb.webp",
           "width": 1000,
           "height": 563,
-          "thumbWidth": 320
+          "thumbWidth": 320,
+          "routes": [
+            {
+              "market": "kazakhstan",
+              "basis": "hypothesis",
+              "kind": "Показ редактору перед онлайн-лицензией",
+              "reason": "Казахтелекому можно предложить первую серию фантастического детектива по Стругацким. Досмотры сопоставимой фантастики в каталоге помогут оценить аудиторию до покупки сезона."
+            }
+          ]
         },
         {
           "id": "knyaz-andrey",
@@ -133,7 +205,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/knyaz-andrey-thumb.webp",
           "width": 840,
           "height": 1200,
-          "thumbWidth": 294
+          "thumbWidth": 294,
+          "routes": [
+            {
+              "market": "belarus",
+              "basis": "hypothesis",
+              "kind": "Редакторский показ исторического сериала",
+              "reason": "У VOKA есть аудитория русскоязычных сериалов. Предложить редактору эпизод о князе Андрее Боголюбском и сверить интерес с историческими драмами той же длительности."
+            }
+          ]
         },
         {
           "id": "okolotochny",
@@ -142,7 +222,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/okolotochny-thumb.webp",
           "width": 1000,
           "height": 707,
-          "thumbWidth": 320
+          "thumbWidth": 320,
+          "routes": [
+            {
+              "market": "kazakhstan",
+              "basis": "hypothesis",
+              "kind": "Короткое окно в операторской видеотеке",
+              "reason": "Для исторического детектива стоит проверить взрослую аудиторию Казахтелекома. Предложить первую серию в оригинале, если у оператора детективы близкой длины удерживают зрителя."
+            }
+          ]
         },
         {
           "id": "asya-vasya",
@@ -151,7 +239,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/asya-vasya-thumb.webp",
           "width": 1000,
           "height": 562,
-          "thumbWidth": 320
+          "thumbWidth": 320,
+          "routes": [
+            {
+              "market": "brazil",
+              "basis": "proposal",
+              "kind": "Лицензия на дошкольную анимацию",
+              "reason": "Резерв для дошкольной подборки. Globosat уже приобретала другие сериалы у производителя «Рики». С местным дистрибьютором можно обсудить пробную озвучку на бразильском португальском."
+            }
+          ]
         },
         {
           "id": "gromko-chestno",
@@ -160,25 +256,49 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/gromko-chestno-thumb.webp",
           "width": 848,
           "height": 1200,
-          "thumbWidth": 297
+          "thumbWidth": 297,
+          "routes": [
+            {
+              "market": "uae",
+              "basis": "proposal",
+              "kind": "Закрытый показ с арабскими субтитрами",
+              "reason": "Предложить музыкальному редактору Abu Dhabi Media Network выпуск о группе «Бонд с кнопкой». Интерес к сценическим выступлениям даёт основание обсудить цифровой показ."
+            }
+          ]
         },
         {
           "id": "morozko",
-          "title": "Морозко",
+          "title": "Цербер",
           "image": "assets/portfolio/morozko.webp",
           "thumb": "assets/portfolio/morozko-thumb.webp",
           "width": 1000,
           "height": 500,
-          "thumbWidth": 320
+          "thumbWidth": 320,
+          "routes": [
+            {
+              "market": "kazakhstan",
+              "basis": "hypothesis",
+              "kind": "Редакторский показ исторического триллера",
+              "reason": "Казахтелекому можно предложить скринер триллера о расследовании после восстания декабристов. Для решения о показе нужны данные по взрослой аудитории исторических детективов."
+            }
+          ]
         },
         {
           "id": "mikhailovskoe",
-          "title": "И… Михайловское",
+          "title": "Пушкин и… Михайловское",
           "image": "assets/portfolio/mikhailovskoe.webp",
           "thumb": "assets/portfolio/mikhailovskoe-thumb.webp",
           "width": 782,
           "height": 1200,
-          "thumbWidth": 274
+          "thumbWidth": 274,
+          "routes": [
+            {
+              "market": "brazil",
+              "basis": "hypothesis",
+              "kind": "Тест фрагмента с португальской озвучкой",
+              "reason": "Посмотреть с редакцией Cultura Play, понятна ли детям история о Пушкине без знания русской литературы. Для пробы достаточно одной сцены с бразильской озвучкой."
+            }
+          ]
         },
         {
           "id": "chelyuskin",
@@ -187,7 +307,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/chelyuskin-thumb.webp",
           "width": 1000,
           "height": 500,
-          "thumbWidth": 320
+          "thumbWidth": 320,
+          "routes": [
+            {
+              "market": "kazakhstan",
+              "basis": "hypothesis",
+              "kind": "Редакторский показ приключенческого сериала",
+              "reason": "Предложить Freedom Media эпизод об арктической экспедиции. Данные о просмотрах исторических приключений помогут выбрать между ограниченным показом и закупкой сезона."
+            }
+          ]
         },
         {
           "id": "khimiya",
@@ -196,7 +324,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/khimiya-thumb.webp",
           "width": 849,
           "height": 1200,
-          "thumbWidth": 297
+          "thumbWidth": 297,
+          "routes": [
+            {
+              "market": "belarus",
+              "basis": "proposal",
+              "kind": "Повторная выкладка в онлайн-кинотеатре",
+              "reason": "VOKA уже анонсировала драмеди. Предложить две первые серии в оригинале на четыре недели в подборке для взрослых и сравнить возврат зрителей с предыдущим показом."
+            }
+          ]
         },
         {
           "id": "gornolyzhka",
@@ -205,7 +341,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/gornolyzhka-thumb.webp",
           "width": 1000,
           "height": 561,
-          "thumbWidth": 320
+          "thumbWidth": 320,
+          "routes": [
+            {
+              "market": "belarus",
+              "basis": "hypothesis",
+              "kind": "Тестовое окно в подборке комедий",
+              "reason": "В 2025 году рейтинг сериалов VOKA возглавила комедия «Жуки». Для «Горнолыжки» можно предложить две серии и сравнить досмотр с комедиями на той же полке."
+            }
+          ]
         },
         {
           "id": "podrostki",
@@ -214,7 +358,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/podrostki-thumb.webp",
           "width": 845,
           "height": 1200,
-          "thumbWidth": 296
+          "thumbWidth": 296,
+          "routes": [
+            {
+              "market": "brazil",
+              "basis": "evidence",
+              "kind": "От фестивального показа к онлайн-лицензии",
+              "reason": "Владимир Гарцунов получил на Rio Webfest 2023 приз за роль в четвёртом сезоне. У участников рынка можно запросить отклики после фестиваля и предложить заинтересованному покупателю эпизод с португальскими субтитрами."
+            }
+          ]
         },
         {
           "id": "amura",
@@ -223,7 +375,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/amura-thumb.webp",
           "width": 1000,
           "height": 563,
-          "thumbWidth": 320
+          "thumbWidth": 320,
+          "routes": [
+            {
+              "market": "kazakhstan",
+              "basis": "hypothesis",
+              "kind": "Закрытый показ для стриминга",
+              "reason": "Криминальную драму можно представить редактору взрослой линейки Казахтелекома. По досмотрам схожих сериалов редактор сможет оценить, стоит ли брать короткое окно."
+            }
+          ]
         },
         {
           "id": "trudno-byt-bogom",
@@ -232,16 +392,38 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/trudno-byt-bogom-thumb.webp",
           "width": 806,
           "height": 1200,
-          "thumbWidth": 282
+          "thumbWidth": 282,
+          "routes": [
+            {
+              "market": "brazil",
+              "basis": "hypothesis",
+              "kind": "Скринер через местного дистрибьютора",
+              "reason": "Box Brazil уже работала с российскими сериалами для Claro TV+. Можно предложить фрагмент экранизации Стругацких с португальскими субтитрами и запросить отклик редактора фантастики."
+            }
+          ]
         },
         {
           "id": "etno",
-          "title": "Этно Хроники",
+          "title": "Этно-хроники",
           "image": "assets/portfolio/etno.webp",
           "thumb": "assets/portfolio/etno-thumb.webp",
           "width": 600,
           "height": 900,
-          "thumbWidth": 280
+          "thumbWidth": 280,
+          "routes": [
+            {
+              "market": "kyrgyzstan",
+              "basis": "proposal",
+              "kind": "Локализованный выпуск в открытом канале и видеотеке",
+              "reason": "Предложить «Этномедиа» выпуск «Сила Алтая» с кыргызским вступлением и переводом рассказа. Оригинальное исполнение сохранит звучание музыки для местной аудитории."
+            },
+            {
+              "market": "armenia",
+              "basis": "proposal",
+              "kind": "Онлайн-показ с армянскими субтитрами",
+              "reason": "Предложить Uplay Premium выпуск о музыке Дагестана. Армянские субтитры и вступление местного музыканта познакомят зрителя с исполнителями перед концертом."
+            }
+          ]
         },
         {
           "id": "supergeroi",
@@ -250,7 +432,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/supergeroi-thumb.webp",
           "width": 800,
           "height": 1200,
-          "thumbWidth": 280
+          "thumbWidth": 280,
+          "routes": [
+            {
+              "market": "vietnam",
+              "basis": "proposal",
+              "kind": "Две серии с вьетнамской озвучкой",
+              "reason": "Предложить POPS Kids две серии первого сезона по 22 минуты. Приключения детей можно проверить на смартфонах и сравнить досмотр с другой импортной анимацией."
+            }
+          ]
         },
         {
           "id": "polden-alt",
@@ -259,7 +449,93 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/polden-alt-thumb.webp",
           "width": 1000,
           "height": 563,
-          "thumbWidth": 320
+          "thumbWidth": 320,
+          "projectId": "polden"
+        },
+        {
+          "id": "tehnolayk",
+          "title": "Технолайк",
+          "image": "assets/portfolio/tehnolayk.webp",
+          "thumb": "assets/portfolio/tehnolayk-thumb.webp",
+          "width": 847,
+          "height": 1200,
+          "thumbWidth": 296,
+          "routes": [
+            {
+              "market": "brazil",
+              "basis": "proposal",
+              "kind": "Детская онлайн-подборка с бразильской озвучкой",
+              "reason": "Предложить Cultura Play две серии по 11 минут зрителям 9–12 лет. Местный редактор адаптирует диалоги о жизни в интернете, а площадка сможет сравнить досмотры с другой анимацией."
+            }
+          ]
+        },
+        {
+          "id": "promysly",
+          "title": "Народные художественные промыслы",
+          "image": "assets/portfolio/promysly.webp",
+          "thumb": "assets/portfolio/promysly-thumb.webp",
+          "width": 1000,
+          "height": 615,
+          "thumbWidth": 320,
+          "routes": [
+            {
+              "market": "abkhazia",
+              "basis": "proposal",
+              "kind": "Онлайн-показ с абхазскими субтитрами",
+              "reason": "Предложить цифровой редакции «Абаза-ТВ» один выпуск о ремёслах. Местные истории о мастерах дают ориентир для сравнения досмотров и выбора языка в Сухуме."
+            }
+          ]
+        },
+        {
+          "id": "prityazhenie",
+          "title": "Притяжение",
+          "image": "assets/portfolio/prityazhenie.webp",
+          "thumb": "assets/portfolio/prityazhenie-thumb.webp",
+          "width": 1000,
+          "height": 563,
+          "thumbWidth": 320,
+          "routes": [
+            {
+              "market": "armenia",
+              "basis": "evidence",
+              "kind": "Совместный онлайн-показ музыкального клипа",
+              "reason": "В клипе «О, Земля армян» участвовал армянский хор Hover. Авторам можно предложить повторную публикацию с армянским медиапартнёром, опираясь на досмотры из Армении."
+            }
+          ]
+        },
+        {
+          "id": "gruzchiki",
+          "title": "Грузчики",
+          "image": "assets/portfolio/gruzchiki.webp",
+          "thumb": "assets/portfolio/gruzchiki-thumb.webp",
+          "width": 800,
+          "height": 1200,
+          "thumbWidth": 280,
+          "routes": [
+            {
+              "market": "brazil",
+              "basis": "evidence",
+              "kind": "Фестивальный показ и закрытый просмотр для покупателя",
+              "reason": "В 2023 году сериал получил на Rio Webfest приз за сценарий. По запросам покупателей после фестиваля можно выбрать, кому предложить эпизод с субтитрами на бразильском португальском и обсудить онлайн-показ."
+            }
+          ]
+        },
+        {
+          "id": "abkhazskie-kanikuly",
+          "title": "Абхазские каникулы",
+          "image": "assets/portfolio/abkhazskie-kanikuly.webp",
+          "thumb": "assets/portfolio/abkhazskie-kanikuly-thumb.webp",
+          "width": 1000,
+          "height": 667,
+          "thumbWidth": 320,
+          "routes": [
+            {
+              "market": "abkhazia",
+              "basis": "evidence",
+              "kind": "Предпремьерный просмотр для местной редакции",
+              "reason": "В исследовании зафиксировано начало съёмок. Когда появится готовый фрагмент, представительство в Сухуме сможет обсудить с продюсером и местной редакцией язык и условия первого показа."
+            }
+          ]
         }
       ]
     },
@@ -446,7 +722,21 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/slovo-patsana-thumb.webp",
           "width": 800,
           "height": 1200,
-          "thumbWidth": 280
+          "thumbWidth": 280,
+          "routes": [
+            {
+              "market": "kazakhstan",
+              "basis": "evidence",
+              "kind": "Aggregator-led streaming licence",
+              "reason": "Kazakhtelecom carried the series in its START package. Season completion among viewers who started episode one would help price a renewal."
+            },
+            {
+              "market": "kyrgyzstan",
+              "basis": "evidence",
+              "kind": "Aggregator-led streaming licence",
+              "reason": "MegaTV listed eight episodes in its START package. Viewing figures for that period could show how many people actually started the series as searches rose."
+            }
+          ]
         },
         {
           "id": "landyshi",
@@ -455,7 +745,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/landyshi-thumb.webp",
           "width": 840,
           "height": 1200,
-          "thumbWidth": 294
+          "thumbWidth": 294,
+          "routes": [
+            {
+              "market": "belarus",
+              "basis": "evidence",
+              "kind": "Repeat streaming window",
+              "reason": "The series ranked second on VOKA in 2025. A new romance collection could test whether its viewers go on to choose another title."
+            }
+          ]
         },
         {
           "id": "varvara",
@@ -464,7 +762,33 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/varvara-thumb.webp",
           "width": 840,
           "height": 1200,
-          "thumbWidth": 294
+          "thumbWidth": 294,
+          "routes": [
+            {
+              "market": "kazakhstan",
+              "basis": "proposal",
+              "kind": "Two-episode Kazakh audio trial",
+              "reason": "Offer Freedom Media two episodes of the family mystery in Kazakh and Russian. Language choice and returns for episode two would guide a season dub."
+            },
+            {
+              "market": "uzbekistan",
+              "basis": "proposal",
+              "kind": "Localised streaming window",
+              "reason": "MobiCinema has listed the series in its Wink package. With equal promotion for two episodes, compare completion with Uzbek audio and Uzbek subtitles."
+            },
+            {
+              "market": "uae",
+              "basis": "proposal",
+              "kind": "Arabic-dubbed family streaming window",
+              "reason": "Offer Abu Dhabi Media Network two episodes. Interest in adventure ahead of Ramadan gives the family team a reason to test whether viewers return for episode two."
+            },
+            {
+              "market": "armenia",
+              "basis": "evidence",
+              "kind": "Repeat operator streaming window",
+              "reason": "Wink Armenia listed the series. Playback language and returns for episode two would inform talks about another window."
+            }
+          ]
         },
         {
           "id": "villi",
@@ -473,7 +797,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/villi-thumb.webp",
           "width": 765,
           "height": 955,
-          "thumbWidth": 320
+          "thumbWidth": 320,
+          "routes": [
+            {
+              "market": "kazakhstan",
+              "basis": "hypothesis",
+              "kind": "Private screening for an operator",
+              "reason": "Kazakhtelecom has carried Russian series through START. Its editor could screen episode one of this spy drama alongside imported thrillers for adults."
+            }
+          ]
         },
         {
           "id": "ocharovannye",
@@ -482,7 +814,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/ocharovannye-thumb.webp",
           "width": 800,
           "height": 1200,
-          "thumbWidth": 280
+          "thumbWidth": 280,
+          "routes": [
+            {
+              "market": "kazakhstan",
+              "basis": "hypothesis",
+              "kind": "Streaming trailer test",
+              "reason": "Freedom Media could show this fantasy trailer to adventure viewers aged 16 and up. Comparing Russian and Kazakh versions would help assess the case for dubbing."
+            }
+          ]
         },
         {
           "id": "polden",
@@ -491,7 +831,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/polden-thumb.webp",
           "width": 1000,
           "height": 563,
-          "thumbWidth": 320
+          "thumbWidth": 320,
+          "routes": [
+            {
+              "market": "kazakhstan",
+              "basis": "hypothesis",
+              "kind": "Buyer screening for a streaming licence",
+              "reason": "Kazakhtelecom could screen the first episode of this Strugatsky-inspired sci-fi mystery. Completion figures for similar titles would help gauge the audience before a season purchase."
+            }
+          ]
         },
         {
           "id": "knyaz-andrey",
@@ -500,7 +848,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/knyaz-andrey-thumb.webp",
           "width": 840,
           "height": 1200,
-          "thumbWidth": 294
+          "thumbWidth": 294,
+          "routes": [
+            {
+              "market": "belarus",
+              "basis": "hypothesis",
+              "kind": "Buyer screening of a period series",
+              "reason": "VOKA already reaches viewers of Russian-language series. Its editor could screen an episode about Prince Andrey Bogolyubsky and compare it with historical dramas of similar length."
+            }
+          ]
         },
         {
           "id": "okolotochny",
@@ -509,7 +865,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/okolotochny-thumb.webp",
           "width": 1000,
           "height": 707,
-          "thumbWidth": 320
+          "thumbWidth": 320,
+          "routes": [
+            {
+              "market": "kazakhstan",
+              "basis": "hypothesis",
+              "kind": "Short operator streaming window",
+              "reason": "Kazakhtelecom could test the period mystery with adults. Offer episode one in Russian if comparable mysteries on the service hold viewers through the credits."
+            }
+          ]
         },
         {
           "id": "asya-vasya",
@@ -518,7 +882,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/asya-vasya-thumb.webp",
           "width": 1000,
           "height": 562,
-          "thumbWidth": 320
+          "thumbWidth": 320,
+          "routes": [
+            {
+              "market": "brazil",
+              "basis": "proposal",
+              "kind": "Preschool animation licence",
+              "reason": "A reserve title for a preschool collection. Globosat previously bought other series from producer Riki. A local distributor could assess a trial dub in Brazilian Portuguese."
+            }
+          ]
         },
         {
           "id": "gromko-chestno",
@@ -527,25 +899,49 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/gromko-chestno-thumb.webp",
           "width": 848,
           "height": 1200,
-          "thumbWidth": 297
+          "thumbWidth": 297,
+          "routes": [
+            {
+              "market": "uae",
+              "basis": "proposal",
+              "kind": "Private screening with Arabic subtitles",
+              "reason": "Offer Abu Dhabi Media Network’s music editor the episode about Bond s Knopkoy. Local interest in stage performances provides an opening to discuss streaming rights."
+            }
+          ]
         },
         {
           "id": "morozko",
-          "title": "Morozko",
+          "title": "Cerberus",
           "image": "assets/portfolio/morozko.webp",
           "thumb": "assets/portfolio/morozko-thumb.webp",
           "width": 1000,
           "height": 500,
-          "thumbWidth": 320
+          "thumbWidth": 320,
+          "routes": [
+            {
+              "market": "kazakhstan",
+              "basis": "hypothesis",
+              "kind": "Buyer screening of a period thriller",
+              "reason": "Kazakhtelecom could screen this thriller set after the Decembrist revolt. Viewing figures for adult period mysteries would help decide whether to offer a streaming window."
+            }
+          ]
         },
         {
           "id": "mikhailovskoe",
-          "title": "And… Mikhailovskoye",
+          "title": "Pushkin and… Mikhailovskoye",
           "image": "assets/portfolio/mikhailovskoe.webp",
           "thumb": "assets/portfolio/mikhailovskoe-thumb.webp",
           "width": 782,
           "height": 1200,
-          "thumbWidth": 274
+          "thumbWidth": 274,
+          "routes": [
+            {
+              "market": "brazil",
+              "basis": "hypothesis",
+              "kind": "Brazilian Portuguese clip test",
+              "reason": "Cultura Play’s editors could screen one dubbed scene with children to see whether the animated story about Pushkin works without prior knowledge of Russian literature."
+            }
+          ]
         },
         {
           "id": "chelyuskin",
@@ -554,7 +950,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/chelyuskin-thumb.webp",
           "width": 1000,
           "height": 500,
-          "thumbWidth": 320
+          "thumbWidth": 320,
+          "routes": [
+            {
+              "market": "kazakhstan",
+              "basis": "hypothesis",
+              "kind": "Adventure series buyer screening",
+              "reason": "Offer Freedom Media an episode about the Arctic expedition. Viewing figures for historical adventures could help choose between a limited window and a season licence."
+            }
+          ]
         },
         {
           "id": "khimiya",
@@ -563,7 +967,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/khimiya-thumb.webp",
           "width": 849,
           "height": 1200,
-          "thumbWidth": 297
+          "thumbWidth": 297,
+          "routes": [
+            {
+              "market": "belarus",
+              "basis": "proposal",
+              "kind": "Themed streaming re-release",
+              "reason": "VOKA previously announced the dramedy. Offer the first two episodes in Russian in an adult collection for four weeks and compare returning viewers with the earlier run."
+            }
+          ]
         },
         {
           "id": "gornolyzhka",
@@ -572,7 +984,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/gornolyzhka-thumb.webp",
           "width": 1000,
           "height": 561,
-          "thumbWidth": 320
+          "thumbWidth": 320,
+          "routes": [
+            {
+              "market": "belarus",
+              "basis": "hypothesis",
+              "kind": "Trial window in a comedy collection",
+              "reason": "The comedy Zhuki led VOKA’s 2025 series ranking. Offer two episodes of Ski Resort and compare completion with comedies in the same collection."
+            }
+          ]
         },
         {
           "id": "podrostki",
@@ -581,7 +1001,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/podrostki-thumb.webp",
           "width": 845,
           "height": 1200,
-          "thumbWidth": 296
+          "thumbWidth": 296,
+          "routes": [
+            {
+              "market": "brazil",
+              "basis": "evidence",
+              "kind": "Festival follow-up for a streaming licence",
+              "reason": "Vladimir Gartsunov won a Rio Webfest acting award in 2023 for his role in season four. Follow up with interested buyers and offer an episode with Brazilian Portuguese subtitles."
+            }
+          ]
         },
         {
           "id": "amura",
@@ -590,7 +1018,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/amura-thumb.webp",
           "width": 1000,
           "height": 563,
-          "thumbWidth": 320
+          "thumbWidth": 320,
+          "routes": [
+            {
+              "market": "kazakhstan",
+              "basis": "hypothesis",
+              "kind": "Private streaming buyer screening",
+              "reason": "Kazakhtelecom’s adult programming editor could screen the crime drama. Completion figures for similar series would help judge whether a short streaming window is worthwhile."
+            }
+          ]
         },
         {
           "id": "trudno-byt-bogom",
@@ -599,7 +1035,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/trudno-byt-bogom-thumb.webp",
           "width": 806,
           "height": 1200,
-          "thumbWidth": 282
+          "thumbWidth": 282,
+          "routes": [
+            {
+              "market": "brazil",
+              "basis": "hypothesis",
+              "kind": "Screening through a local distributor",
+              "reason": "Box Brazil has handled Russian series for Claro TV+. A clip of the Strugatsky adaptation with Portuguese subtitles could help gauge interest from a science-fiction buyer."
+            }
+          ]
         },
         {
           "id": "etno",
@@ -608,7 +1052,21 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/etno-thumb.webp",
           "width": 600,
           "height": 900,
-          "thumbWidth": 280
+          "thumbWidth": 280,
+          "routes": [
+            {
+              "market": "kyrgyzstan",
+              "basis": "proposal",
+              "kind": "Localised episode on an open channel and on demand",
+              "reason": "Offer Ethnomedia The Power of Altai with a Kyrgyz introduction and translated narration. Keeping the original performance lets viewers hear the music as recorded."
+            },
+            {
+              "market": "armenia",
+              "basis": "proposal",
+              "kind": "Streaming window with Armenian subtitles",
+              "reason": "Offer Uplay Premium the episode on Dagestani music. Armenian subtitles and an introduction by a local musician would introduce the performers before the live performance."
+            }
+          ]
         },
         {
           "id": "supergeroi",
@@ -617,7 +1075,15 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/supergeroi-thumb.webp",
           "width": 800,
           "height": 1200,
-          "thumbWidth": 280
+          "thumbWidth": 280,
+          "routes": [
+            {
+              "market": "vietnam",
+              "basis": "proposal",
+              "kind": "Two-episode Vietnamese dub",
+              "reason": "Offer POPS Kids two 22-minute episodes from season one. Test the children’s adventures on smartphones and compare completion with other imported animation."
+            }
+          ]
         },
         {
           "id": "polden-alt",
@@ -626,7 +1092,93 @@ window.IRI_CONTENT = {
           "thumb": "assets/portfolio/polden-alt-thumb.webp",
           "width": 1000,
           "height": 563,
-          "thumbWidth": 320
+          "thumbWidth": 320,
+          "projectId": "polden"
+        },
+        {
+          "id": "tehnolayk",
+          "title": "Technolike",
+          "image": "assets/portfolio/tehnolayk.webp",
+          "thumb": "assets/portfolio/tehnolayk-thumb.webp",
+          "width": 847,
+          "height": 1200,
+          "thumbWidth": 296,
+          "routes": [
+            {
+              "market": "brazil",
+              "basis": "proposal",
+              "kind": "Dubbed children’s streaming collection",
+              "reason": "Offer Cultura Play two 11-minute episodes for ages 9–12. A Brazilian editor could adapt the dialogue about life online, then the platform could compare completion with similar animation."
+            }
+          ]
+        },
+        {
+          "id": "promysly",
+          "title": "Traditional Folk Crafts",
+          "image": "assets/portfolio/promysly.webp",
+          "thumb": "assets/portfolio/promysly-thumb.webp",
+          "width": 1000,
+          "height": 615,
+          "thumbWidth": 320,
+          "routes": [
+            {
+              "market": "abkhazia",
+              "basis": "proposal",
+              "kind": "Digital screening with Abkhaz subtitles",
+              "reason": "Offer Abaza-TV’s digital editors one episode on traditional crafts. Their local portraits of artisans provide a benchmark for completion and language choice in Sukhum."
+            }
+          ]
+        },
+        {
+          "id": "prityazhenie",
+          "title": "Attraction",
+          "image": "assets/portfolio/prityazhenie.webp",
+          "thumb": "assets/portfolio/prityazhenie-thumb.webp",
+          "width": 1000,
+          "height": 563,
+          "thumbWidth": 320,
+          "routes": [
+            {
+              "market": "armenia",
+              "basis": "evidence",
+              "kind": "Joint online music video release",
+              "reason": "Armenia’s Hover choir performed in O, Land of Armenia. Local completion figures from that video could guide a repeat release with an Armenian media partner."
+            }
+          ]
+        },
+        {
+          "id": "gruzchiki",
+          "title": "Movers",
+          "image": "assets/portfolio/gruzchiki.webp",
+          "thumb": "assets/portfolio/gruzchiki-thumb.webp",
+          "width": 800,
+          "height": 1200,
+          "thumbWidth": 280,
+          "routes": [
+            {
+              "market": "brazil",
+              "basis": "evidence",
+              "kind": "Festival follow-up and private buyer screening",
+              "reason": "The series won a writing award at Rio Webfest in 2023. Post-festival enquiries could identify buyers to approach with an episode subtitled in Brazilian Portuguese and an offer of streaming rights."
+            }
+          ]
+        },
+        {
+          "id": "abkhazskie-kanikuly",
+          "title": "Abkhaz Holidays",
+          "image": "assets/portfolio/abkhazskie-kanikuly.webp",
+          "thumb": "assets/portfolio/abkhazskie-kanikuly-thumb.webp",
+          "width": 1000,
+          "height": 667,
+          "thumbWidth": 320,
+          "routes": [
+            {
+              "market": "abkhazia",
+              "basis": "evidence",
+              "kind": "Local editorial preview",
+              "reason": "The study records the start of filming. Once footage is ready, the Sukhum office could discuss language and first screening rights with the producer and a local editor."
+            }
+          ]
         }
       ]
     },
@@ -764,3 +1316,9 @@ window.IRI_GLOBE_PLACES = {
   "cool-japan": {countries: ["JPN"], center: [137.8, 36.2]},
   imda: {countries: ["SGP"], center: [103.83, 1.35]}
 };
+
+for (const {projects} of Object.values(window.IRI_CONTENT)) {
+  for (const poster of projects.items.filter(item => item.projectId)) {
+    poster.routes = projects.items.find(item => item.id === poster.projectId).routes;
+  }
+}
