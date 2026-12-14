@@ -16,7 +16,15 @@
     }
   };
 
-  function projectRoutes(roadmap, routes, lang, currentRegion = null) {
+  function screeningLink(lang, region, project, from) {
+    const href = (from ? '../' : '') + 'partnership.html?lang=' + lang +
+      '&region=' + encodeURIComponent(region) + (project ? '&project=' + encodeURIComponent(project) : '') +
+      (from ? '&from=' + encodeURIComponent(from) : '');
+    return `<a class="screening-link" href="${esc(href)}">${lang === 'ru' ? 'Обсудить показ' : 'Discuss a screening'} ${arrow('↗')}</a>`;
+  }
+
+  function projectRoutes(roadmap, project, lang, currentRegion = null) {
+    const routes = project.routes;
     const labels = projectLabels[lang];
     return `<ul class="project-routes" role="list">${routes.map(route => {
       const market = roadmap.markets.find(item => item.id === route.market);
@@ -29,6 +37,7 @@
         <div class="route-heading">${destination}
           <span class="route-basis" data-frame-type>${esc(labels[route.basis])}</span></div>
         <h4 class="route-kind eyebrow" data-frame-type>${esc(route.kind)}</h4><p data-frame-type>${esc(route.reason)}</p>
+        ${screeningLink(lang, place.id, project.projectId || project.id, currentRegion)}
       </li>`;
     }).join('')}</ul>`;
   }
@@ -66,7 +75,11 @@
   function atlasDetail(roadmap, group, place, lang) {
     return `<p class="atlas-context mono">${esc(regionContext(roadmap, group, place))}</p>
       <h3 class="eyebrow"><a class="atlas-region-link" href="${regionHref(place, lang)}" data-frame-type>${esc(regionName(group, place))}</a></h3>
-      <p class="atlas-description" data-frame-type>${esc(place.text)}</p>`;
+      <p class="atlas-description" data-frame-type>${esc(place.text)}</p>
+      ${group === 'practices' ? '' : `<div class="region-actions">
+        ${screeningLink(lang, place.id)}
+        <a class="region-projects-link" href="${regionHref(place, lang)}">${lang === 'ru' ? 'Все проекты' : 'All projects'} ${arrow('↗')}</a>
+      </div>`}`;
   }
 
   function relatedFrame(project, placeId, lang, standalone = false) {
@@ -84,16 +97,14 @@
       <p class="route-basis" data-frame-type>${esc(labels[route.basis])}</p>
       <h4 class="route-kind eyebrow" data-frame-type>${esc(route.kind)}</h4>
       <p class="atlas-project-description" data-frame-type>${esc(route.reason)}</p>
+      ${screeningLink(lang, placeId, project.id, standalone && placeId)}
     </article>`;
   }
 
   function interactiveDetail(roadmap, group, place, linked, lang) {
     const front = `<div class="atlas-region atlas-track-card atlas-front">${atlasDetail(roadmap, group, place, lang)}</div>`;
     if (!linked.length) return front;
-    const more = linked.length > 4
-      ? `<a class="atlas-more atlas-track-card" href="${regionHref(place, lang)}" aria-label="${lang === 'ru' ? 'Все проекты региона' : 'All projects in this region'}">…</a>`
-      : '';
-    return `${front}${more}<div class="atlas-projects-tracker">${linked.map(project => relatedFrame(project, place.id, lang)).join('')}</div>`;
+    return `${front}<div class="atlas-projects-tracker">${linked.map(project => relatedFrame(project, place.id, lang)).join('')}</div>`;
   }
 
   function pageNav(backHref, lang) {
@@ -140,7 +151,7 @@
           </a>
           <div class="project-distribution">
             <h3 class="eyebrow" data-frame-type>${labels.routes}</h3>
-            ${projectRoutes(roadmap, project.routes, lang, place.id)}
+            ${projectRoutes(roadmap, project, lang, place.id)}
           </div>
         </div>
         <a href="#atlas-project-link-${id}">${back} ${arrow('↑')}</a>
@@ -159,6 +170,7 @@
           <p class="atlas-context mono">${esc(regionContext(roadmap, group, place))}</p>
           <h1 class="eyebrow">${esc(regionName(group, place))}</h1>
           <p class="region-description">${esc(place.text)}</p>
+          ${screeningLink(lang, place.id, null, place.id)}
         </div>
         ${regionMap(group, place, lang)}
       </header>
@@ -167,28 +179,36 @@
         <div class="region-project-grid">${linked.map(project => relatedFrame(project, place.id, lang, true)).join('')}</div>
       </section>
       ${regionProjectDetails(roadmap, place, linked, lang)}` : ''}
-    </main>`;
+    </main>
+    ${window.IRI_SITE_MAP.render({lang, roadmap, projects: items, current: place.id})}`;
   }
 
   function atlas(roadmap, items, lang) {
     const ui = roadmap.globe;
     return `<div class="atlas" id="atlas-view">
       <div class="atlas-stage" hidden>
+        <label class="atlas-selector"><span class="sr-only">${lang === 'ru' ? 'Выбрать страну или институт' : 'Choose a country or institution'}</span>
+          <select data-destination>${atlasGroups.map(group => `<optgroup label="${esc(ui[group])}">${roadmap[group].map(place =>
+            `<option value="${esc(place.id)}">${esc(place.name)}</option>`).join('')}</optgroup>`).join('')}</select>
+        </label>
         <div class="atlas-modes" role="group" aria-label="${esc(ui.label)}">
           ${atlasGroups.map(group => `<button type="button" data-atlas-group="${group}" aria-pressed="${group === 'pilot'}" aria-controls="atlas-detail">
             <i class="atlas-hatch hatch-${group}" aria-hidden="true"></i>${esc(ui[group])}</button>`).join('')}
         </div>
         <canvas id="market-globe" role="img" aria-label="${esc(ui.label)}"></canvas>
         <svg class="atlas-tracking" aria-hidden="true" focusable="false">
-          <g class="track-region" visibility="hidden"><polyline/><path/><circle r="2"/></g>
-          <g class="track-projects" visibility="hidden"><g class="track-project-lines"></g><path/><circle r="2"/></g>
+          <g class="track-region" visibility="hidden"><polyline/></g>
+          <g class="track-projects" visibility="hidden"><g class="track-project-lines"></g></g>
         </svg>
         <div class="atlas-navigate">
           <button type="button" data-atlas-step="-1" aria-label="${esc(ui.previous)}" title="${esc(ui.previous)}" disabled>←</button>
-          <button type="button" data-atlas-reset aria-label="${esc(ui.reset)}" title="${esc(ui.reset)}">◎</button>
+          <button type="button" data-atlas-reset aria-label="${esc(ui.reset)}" title="${esc(ui.reset)}">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.7 7M3 4v7h7"/></svg>
+          </button>
           <button type="button" data-atlas-step="1" aria-label="${esc(ui.next)}" title="${esc(ui.next)}" disabled>→</button>
           <button type="button" data-atlas-tour aria-pressed="true" aria-label="${lang === 'ru' ? 'Автоматическое вращение' : 'Automatic rotation'}"><span aria-hidden="true">Ⅱ</span></button>
         </div>
+        <p class="atlas-note">${lang === 'ru' ? 'Маршруты показаны схематично. Контуры на карте не определяют статус территорий.' : 'Routes are illustrative. Map outlines do not indicate the status of territories.'}</p>
       </div>
       <div class="atlas-panel">
         <article id="atlas-detail" class="atlas-detail">
@@ -208,27 +228,6 @@
       </section>`;
   }
 
-  function cookieChoices(lang, prefix = '', showPolicy = true) {
-    const ru = lang === 'ru';
-    const options = [
-      ['all', ru ? 'Все' : 'All', 'M1 5v14l10-7z M13 5v14l10-7z'],
-      ['necessary', ru ? 'Необходимые' : 'Necessary', 'M6 4v16l14-8z'],
-      ['none', ru ? 'Никакие' : 'None', 'M5 4h5v16H5z M14 4h5v16h-5z']
-    ];
-    return `<h2 id="cookie-title" tabindex="-1" autofocus>${ru ? 'Настройки Cookies' : 'Cookie preferences'}</h2>
-      <p id="cookie-description">${ru ? 'Для запуска выберите «Все» или «Необходимые». «Никакие» ставит загрузку на паузу.' : 'Choose All or Necessary to start. None pauses loading.'}</p>${showPolicy
-        ? `\n      <a class="cookie-policy-link" href="${prefix}privacy.html?lang=${lang}">${ru ? 'Политика обработки персональных данных' : 'Personal data policy'}</a>`
-        : ''}
-      <p data-cookie-paused role="status" hidden>${ru ? 'Загрузка на паузе.' : 'Loading paused.'}</p>
-      <p data-cookie-error role="alert" hidden>${ru ? 'Не удалось загрузить сайт. Нажмите «Все» или «Необходимые», чтобы повторить.' : 'The site could not load. Select All or Necessary to retry.'}</p>
-      <div class="cookie-choices">
-        ${options.map(([value, label, icon]) => `<button type="button" data-cookie-choice="${value}">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="${icon}"/></svg>
-          <span>${label}</span>
-        </button>`).join('')}
-      </div>`;
-  }
-
   function page(lang = 'ru') {
     const c = window.IRI_CONTENT[lang];
     const {contact, hero, roadmap} = c;
@@ -243,6 +242,8 @@
       effects: 'Analogue effects', posters: 'Projects supported by IRI'
     };
     const cta = esc(contact.cta);
+    const projectsLabel = ru ? 'Проекты' : 'Projects';
+    const countriesLabel = ru ? 'Страны' : 'Countries';
     const partnership = `partnership.html?lang=${lang}`;
     const posters = c.projects.items.map((item, index) => `
       <a class="scene-poster" id="scene-${item.id}" href="#project-${item.id}" data-project="${item.id}" aria-haspopup="dialog"
@@ -252,20 +253,19 @@
     return `<a href="#roadmap" class="skip">${ui.skip}</a>
     <header class="site-header">
       <div class="nav-row wrap">
-        <a class="small-brand" href="#top" aria-label="${ui.home}">${logo()}</a>
-        <a class="header-cta eyebrow" href="${partnership}">${cta}</a>
+        <a class="small-brand" href="#top" title="${ui.brand}" aria-label="${ui.home}">${logo()}</a>
+        <nav class="header-links mono" aria-label="${ru ? 'Разделы' : 'Sections'}">
+          <a href="#projects">${projectsLabel}</a>
+          <a href="#roadmap">${countriesLabel}</a>
+          <a class="header-cta" href="${partnership}">${cta} ${arrow('↗')}</a>
+        </nav>
         <div class="controls mono">
           <div class="languages" role="group" aria-label="${ui.languages}">
             <button data-lang="ru" lang="ru" aria-label="Русский" aria-pressed="${ru}">RU</button>
             <button data-lang="en" lang="en" aria-label="English" aria-pressed="${!ru}">EN</button>
           </div>
           <button type="button" data-action="effects" class="fx-switch" aria-pressed="true" aria-label="${ui.effects}" title="${ui.effects}">
-            <svg width="32" height="22" viewBox="0 0 32 22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true" focusable="false">
-              <rect x="1" y="1.5" width="30" height="19" rx="1.5"/>
-              <rect x="4" y="4.5" width="24" height="10" rx="1"/>
-              <circle cx="8.5" cy="9.5" r="2.5"/><circle cx="23.5" cy="9.5" r="2.5"/>
-              <path d="M12.5 6v7m7-7v7M4 20.5l2-3h20l2 3"/>
-            </svg>
+            <span aria-hidden="true">VHS</span>
           </button>
         </div>
       </div>
@@ -273,16 +273,31 @@
     <main id="main" tabindex="-1">
       <section id="top" class="intro" aria-label="${esc(hero.eyebrow)}">
         <div class="intro-stage">
-          <div class="intro-grid" aria-hidden="true"></div>
-          <canvas class="intro-globe" aria-hidden="true"></canvas>
-          <div id="projects" class="intro-posters" role="group" tabindex="-1" aria-label="${ui.posters}">${posters}</div>
-          <div class="intro-logo" aria-hidden="true">${logo()}</div>
-          <canvas class="intro-pixels" aria-hidden="true"></canvas>
-          <div class="intro-copy">
-            <span class="intro-extra eyebrow">${esc(hero.eyebrow)}</span>
-            <h1 id="intro-title" data-intro-type>${esc(hero.title)}</h1>
-            <p data-intro-type>${esc(hero.lead)}</p>
-            <a class="button primary" href="${partnership}">${cta} ${arrow('↗')}</a>
+          <div class="intro-camera">
+            <div class="intro-grid" aria-hidden="true"></div>
+            <canvas class="intro-globe" aria-hidden="true"></canvas>
+            <div id="projects" class="intro-posters" role="group" tabindex="-1" aria-label="${ui.posters}">${posters}</div>
+            <div class="intro-logo" aria-hidden="true">${logo()}</div>
+            <canvas class="intro-pixels" aria-hidden="true"></canvas>
+            <div class="intro-copy">
+              <span class="intro-extra eyebrow">${esc(hero.eyebrow)}</span>
+              <h1 id="intro-title" data-intro-type>${esc(hero.title)}</h1>
+              <span class="static-audience">${esc(hero.audience)}</span>
+              <p data-intro-type>${esc(hero.lead)}</p>
+              <a class="button primary" href="${partnership}">${ru ? 'Обсудить показ' : 'Discuss a screening'} ${arrow('↗')}</a>
+            </div>
+            <div class="intro-caption">
+              <p class="eyebrow">${esc(hero.eyebrow)}</p>
+              <p class="intro-offer">${esc(hero.offer)}</p>
+              <p class="intro-audience">${esc(hero.audience)}</p>
+            </div>
+          </div>
+          <div class="intro-playback mono" hidden>
+            <button type="button" class="scroll-guide" data-intro-step>${arrow('↓')} <span></span></button>
+            <div class="intro-progress" aria-hidden="true"></div>
+            <span class="intro-pick" hidden>${ru ? 'Выберите постер' : 'Select a poster'}</span>
+            <button type="button" data-intro-toggle></button>
+            <button type="button" data-intro-skip>${ru ? 'Пропустить' : 'Skip'} ${arrow('⇥')}</button>
           </div>
         </div>
       </section>
@@ -313,11 +328,11 @@
       <h2 class="eyebrow">${esc(p.title)}</h2>
       <div class="project-layout"><a href="${esc(p.image)}" class="project-art" aria-label="${projectLabels[lang].full}">
         <img src="${esc(p.thumb)}" width="${p.width}" height="${p.height}" alt="${esc(p.title)}" loading="lazy"></a>
-        <div class="project-distribution"><h3 class="eyebrow">${projectLabels[lang].routes}</h3>${projectRoutes(roadmap, p.routes, lang)}</div>
+        <div class="project-distribution"><h3 class="eyebrow">${projectLabels[lang].routes}</h3>${projectRoutes(roadmap, p, lang)}</div>
       </div>
       <a href="#projects">${projectLabels[lang].back} ${arrow('↑')}</a>
     </article>`).join('')}</noscript>`;
   }
 
-  window.IRI_RENDER = {page, cookieChoices, esc, atlasGroups, atlasDetail, regionName, pageNav, regionNav, regionMap, regionPage, projectList, projectRoutes, linkedProjects, relatedProjects, relatedFrame, interactiveDetail};
+  window.IRI_RENDER = {page, esc, atlasGroups, atlasDetail, regionName, pageNav, regionNav, regionMap, regionPage, projectList, projectRoutes, linkedProjects, relatedProjects, relatedFrame, interactiveDetail};
 })();

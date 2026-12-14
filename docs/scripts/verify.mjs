@@ -9,14 +9,14 @@ import {fileURLToPath} from 'node:url';
 // and cannot establish visual fidelity, sticky layout, or browser accessibility.
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
-const context=vm.createContext({window:{}});
+const context=vm.createContext({window:{},URL,URLSearchParams});
 for(const file of ['content.js','geometry.js','intro-geometry.js','world.js','globe.js','render.js','terminal-art.js','partnership.js']) {
   vm.runInContext(read('assets/'+file),context,{filename:file});
 }
 for (const file of ['assets/site-map.js', 'assets/institutes.js', 'assets/institute-art.js', 'scripts/institute-page.js', 'scripts/privacy-page.js']) {
   vm.runInContext(read(file), context, {filename: file});
 }
-for (const script of ['app.js','consent.js','intro.js','interface-reveal.js','region-project.js','region.js']) {
+for (const script of ['app.js','intro.js','interface-reveal.js','region-project.js','region.js']) {
   new vm.Script(read('assets/'+script),{filename:script});
 }
 const {IRI_CONTENT:content,IRI_INTRO_GEOMETRY:cinema,IRI_RENDER:render,IRI_PARTNERSHIP:terminal}=context.window;
@@ -185,7 +185,7 @@ for(const lang of ['ru','en']) {
   assert.ok(intro.includes(render.esc(c.hero.title)) && intro.includes(render.esc(c.hero.lead)),`${lang}: full approved hero text is available before scripts run`);
   assert.match(html,/<a\b[^>]*href="#roadmap"[^>]*class="skip"/,`${lang}: keyboard users can bypass the cinematic intro`);
   const scene = intro.match(/<div\b(?=[^>]*\bid="projects")[^>]*>[\s\S]*?<\/div>/)?.[0];
-  assert.ok(scene,`${lang}: the original #projects anchor opens the poster layer of the intro`);
+  assert.ok(scene,`${lang}: gallery preserves the #projects anchor`);
   assert.equal((scene.match(/<a class="scene-poster"/g)||[]).length,posterIds.length,`${lang}: every mosaic poster is a real link`);
   assert.ok(!/scene-(?:message|title|header|footer|label|hint|poster-title)|<h[1-6]\b|<button\b/.test(scene),`${lang}: no foreground title, plaque, or control obscures posters`);
   assert.equal((scene.match(/<a\b/g)||[]).length,posterIds.length,`${lang}: scene has only unobtrusive poster links`);
@@ -194,40 +194,44 @@ for(const lang of ['ru','en']) {
   }
   const navBar=html.slice(html.indexOf('<div class="nav-row wrap">'),html.indexOf('</header>'));
   const partnershipLink = `href="partnership.html?lang=${lang}"`;
-  assert.ok(navBar.includes(`<a class="header-cta eyebrow" ${partnershipLink}>`),`${lang}: the partnership link shares the intro heading style`);
-  assert.doesNotMatch(html, /class="cities\b/, `${lang}: the cities strip is removed`);
-  assert.doesNotMatch(navBar,/href="#(?:projects|pilot|markets)"|data-action="menu"/,`${lang}: section navigation removed from the main bar`);
+  const caption = intro.match(/<div class="intro-caption">([\s\S]*?)<\/div>/)?.[1];
+  for (const line of [c.hero.offer, c.hero.audience]) {
+    assert.ok(line && caption?.includes(render.esc(line)), `${lang}: offer and audience appear in the opening shot`);
+  }
+  assert.equal((intro.match(/<section\b/g) || []).length, 1, `${lang}: poster selection is part of the intro`);
+  assert.doesNotMatch(intro, /gallery-controls|intro-showcase|intro-actions/);
+  for (const entry of ['href="#projects"', 'href="#roadmap"', partnershipLink]) {
+    assert.ok(navBar.includes(entry), `${lang}: primary navigation offers ${entry}`);
+  }
   for (const control of ['data-lang="ru"', 'data-lang="en"', 'data-action="effects"']) {
     assert.ok(navBar.includes(control),`${lang}: main bar retains ${control}`);
   }
-  assert.match(navBar, /data-action="effects"[^>]*>\s*<svg\b/, `${lang}: the VHS switch has a cassette pictogram`);
-  assert.match(html, /data-action="cookie-settings"\s+aria-haspopup="dialog"/, `${lang}: cookie preferences can be reopened`);
-  const consentMarkup = render.cookieChoices(lang);
-  assert.deepEqual(Array.from(consentMarkup.matchAll(/data-cookie-choice="([^"]+)"/g), match => match[1]),
-    ['all', 'necessary', 'none'], `${lang}: three explicit cookie choices`);
-  assert.match(consentMarkup, /data-cookie-choice="all">\s*<svg[^>]*><path d="M1 5v14l10-7z M13 5v14l10-7z"\/>/,
-    `${lang}: the All icon points right`);
-  assert.ok(consentMarkup.includes(`href="privacy.html?lang=${lang}"`), `${lang}: policy is accessible before any choice`);
-  assert.equal(html.split(partnershipLink).length - 1, 3,`${lang}: all partnership links open the terminal in the current language`);
+  assert.ok(intro.indexOf('class="intro-copy"') > intro.indexOf('class="intro-stage"'));
+  for (const part of ['class="scroll-guide"','data-intro-toggle','data-intro-skip','data-intro-step','data-intro-type','class="intro-caption"']) {
+    assert.ok(intro.includes(part), `${lang}: ready to navigate with ${part}`);
+  }
+  assert.doesNotMatch(html, /cookie-dialog|cookie-choice|cookie-settings|consent-pending/);
   const atlas=html.slice(sections[1],sections[2]);
   const siteMap=html.slice(sections[2],html.indexOf('</main>',sections[2]));
   assert.match(siteMap,/<nav id="site-map"[^>]+aria-label="[^"]+"[\s\S]*?<ul class="site-map-projects"[\s\S]*?<ul class="site-map-regions"[\s\S]*?<ul class="site-map-structure"/,
-    `${lang}: navigation has three visible lists`);
-  assert.equal((siteMap.match(/<h2 class="site-map-label eyebrow">/g) || []).length, 3, `${lang}: all three columns use the shared heading style`);
+    `${lang}: navigation and direct action links`);
+  assert.equal((siteMap.match(/<h2 class="site-map-label eyebrow">/g) || []).length, 4, `${lang}: all four categories use the shared heading style`);
   for (const [tag] of siteMap.matchAll(/<(?:a|button)\b[^>]*>/g)) {
     const classes = tag.match(/\sclass="([^"]*)"/)?.[1].split(/\s+/) ?? [];
     assert.ok(classes.includes('site-map-link') && !classes.includes('eyebrow'),
       `${lang}: site-map entries use ordinary link typography`);
   }
-  assert.doesNotMatch(siteMap, /<(?:details|summary)\b/, `${lang}: site-map columns stay open`);
+  assert.equal((siteMap.match(/<div class="site-map-column"/g) || []).length, 4);
+  assert.doesNotMatch(siteMap, /<details|cassette/);
+  assert.match(siteMap, /class="site-map-institutes"/);
   assert.ok(siteMap.slice(siteMap.indexOf('class="site-map-structure"')).includes(`href="privacy.html?lang=${lang}"`),
-    `${lang}: the policy appears under Structure`);
+    `${lang}: the policy appears under Partnerships`);
   assert.doesNotMatch(html, /class="(?:market-directory|market-practices|next-stage|contact-copy)|id="atlas-intro"/, `${lang}: only the site map follows the globe`);
   assert.ok(atlas.includes('id="pilot"'),`${lang}: previous pilot links target the globe`);
   assert.doesNotMatch(atlas, /id="roadmap-title"|География международной работы ИРИ|IRI’s international work/);
   assert.deepEqual(Array.from(atlas.matchAll(/<g class="track-(region|projects)"/g), match => match[1]),
     ['region', 'projects'], `${lang}: independent region and project trackers`);
-  assert.match(atlas, /<g class="track-projects"[^>]*>\s*<g class="track-project-lines"><\/g>\s*<path\b/, `${lang}: a separate SVG group holds the paths to project cards`);
+  assert.match(atlas, /<g class="track-projects"[^>]*>\s*<g class="track-project-lines"><\/g>/, `${lang}: a separate SVG group holds the paths to project cards`);
   assert.match(atlas, /<button[^>]+data-atlas-tour aria-pressed="true"/, `${lang}: automatic rotation can be paused`);
   assert.equal(c.roadmap.pilot.length,1,`${lang}: one existing pilot`);
   const pilot=c.roadmap.pilot[0];
@@ -243,7 +247,7 @@ for(const lang of ['ru','en']) {
   const globeView=atlas.indexOf('id="market-globe"');
   assert.ok(buttons.length===3 && buttons.every(button=>button.index<globeView),`${lang}: mode switches precede the globe`);
   assert.ok(buttons.every(button=>button[0].includes('aria-controls="atlas-detail"')),`${lang}: mode switches target the current destination card`);
-  assert.doesNotMatch(atlas,/\batlas-(?:place|picker|choose)\b/,`${lang}: the country selector and its label have been removed`);
+  assert.match(atlas,/<label class="atlas-selector"><span class="sr-only">[^<]+<\/span>\s*<select data-destination>/,`${lang}: the destination picker has an accessible label`);
   assert.doesNotMatch(atlas,/Потяните, чтобы повернуть|Drag to rotate/i,`${lang}: obsolete drag instruction is absent`);
   assert.ok(!/<div\b[^>]*\bid="atlas-view"[^>]*\bhidden\b/.test(atlas),`${lang}: default pilot content is visible without JS`);
   assert.match(atlas,/^<section\b[^>]*\bdata-interface-reveal\b/,`${lang}: the globe participates in the retro reveal`);
@@ -271,8 +275,6 @@ for(const lang of ['ru','en']) {
   assert.match(html,/<dialog[^>]+aria-labelledby="dialog-title"/,`${lang}: named native modal`);
   assert.match(html, /<h2 id="dialog-title" class="eyebrow" data-frame-type>/, `${lang}: project titles type in the modal with the shared heading style`);
   if (lang === 'ru') {
-    assert.ok(siteMap.includes('>Настройки Cookies</button>') && consentMarkup.includes('>Настройки Cookies</h2>'),
-      'The Russian settings label matches in the footer and dialog');
     assert.doesNotMatch(html, /Абхазия · Сухум/, 'The displayed pilot name is Abkhazia');
   }
   const fallback=html.match(/<noscript>([\s\S]*?)<\/noscript>/)?.[1];
@@ -288,9 +290,9 @@ for(const lang of ['ru','en']) {
     assert.deepEqual(Array.from(projects,p=>p.id).sort(),expected,`${lang}/${market}: interactive cards use the same market-specific selection`);
     const group=market===pilot.id?'pilot':'markets';
     const panel=render.interactiveDetail(c.roadmap,group,place,projects,lang);
-    const moreLink = panel.match(/<a class="atlas-more atlas-track-card" href="([^"]+)" aria-label="[^"]+">…<\/a>/);
-    assert.equal(moreLink?.[1], projects.length > 4 ? `regions/${market}.html?lang=${lang}` : undefined,
-      `${lang}/${market}: a thin ellipsis opens the full list if there are more than four projects`);
+    assert.ok(panel.includes(`class="region-projects-link" href="regions/${market}.html?lang=${lang}"`),
+      `${lang}/${market}: every screen has a direct link to all projects`);
+    assert.ok(panel.includes(`href="partnership.html?lang=${lang}&amp;region=${market}"`));
     assert.ok(panel.includes(render.atlasDetail(c.roadmap,group,place,lang)),`${lang}/${market}: the region description accompanies its projects`);
     assert.doesNotMatch(panel,/\s(?:inert|hidden)(?:\s|>)|related-drawer|data-related-(?:open|step)/,`${lang}/${market}: no extra action is needed to read the cards`);
     assert.equal((panel.match(/class="atlas-project-frame atlas-track-card"/g)||[]).length,expected.length,`${lang}/${market}: one independently tracked card per project`);
@@ -320,9 +322,12 @@ for(const lang of ['ru','en']) {
       const profile = render.regionPage(c.roadmap, group, place, c.projects.items, lang);
       const built = localFile(file).toString('utf8');
       assert.ok(built.includes(profile), `${label}: generated profile contains region information and all projects`);
-      assert.match(built, /<template id="site-resources">[\s\S]*?src="\.\.\/assets\/region\.js\?v=[a-f\d]{10}"><\/script>[\s\S]*?<\/template>/,
-        `${label}: profile activation uses the shared consent gate`);
-      if (lang === 'ru') assert.ok(built.includes(`<noscript>${profile}</noscript>`), `${label}: Russian fallback`);
+      assert.match(built, /src="\.\.\/assets\/region\.js\?v=[a-f\d]{10}"><\/script>/);
+      assert.doesNotMatch(built, /cookie-dialog|site-resources|consent-pending/);
+      if (lang === 'ru') assert.ok(built.includes(`<div id="app">${profile}</div>`), `${label}: Russian fallback`);
+      const route = context.window.IRI_GLOBE.routeLabel(place.id, lang);
+      assert.match(route, lang === 'ru' ? /^Москва → .+/ : /^Moscow → .+/);
+      assert.ok(atlas.includes(`option value="${place.id}"`), `${label}: selectable by name`);
       const fragment = group === 'pilot' ? 'pilot' : (group === 'markets' ? 'market-' : 'practice-') + place.id;
       assert.ok(profile.includes(`href="../index.html?lang=${lang}#${fragment}"`) && ids.includes(fragment),
         `${label}: return link selects the same location on the globe`);
@@ -332,6 +337,12 @@ for(const lang of ['ru','en']) {
         `${label}: the profile references its bundled vector map`);
       assert.match(map, /\balt="[^"]+"/, `${label}: the map has alternative text`);
       assert.ok(map.includes('width="400"') && map.includes('height="260"'), `${label}: the map has intrinsic dimensions`);
+      const regionParams = `lang=${lang}&region=${place.id}&from=${place.id}`;
+      const regionLink = '../partnership.html?' + render.esc(regionParams);
+      assert.ok(profile.slice(profile.indexOf('<nav id="site-map"')).includes(regionLink), `${label}: footer keeps the selected region`);
+      const draft = terminal.context(lang, new URLSearchParams(regionParams));
+      assert.equal(draft.country, place.market || place.name);
+      assert.equal(draft.back, `regions/${place.id}.html?lang=${lang}`);
       if (group === 'practices') {
         const {sources} = context.window.IRI_INSTITUTES[place.id];
         const profileData = context.window.IRI_INSTITUTES[place.id][lang];
@@ -353,15 +364,16 @@ for(const lang of ['ru','en']) {
           if (source.accessDate) assert.match(source.accessDate, /^\d{2}\.\d{2}\.\d{4}$/);
         }
       } else {
+        assert.ok(profile.slice(0,profile.indexOf('<nav id="site-map"')).includes(regionLink), `${label}: screening link in country profile`);
         const expected = render.linkedProjects(c.projects.items, place.id);
         const links = Array.from(profile.matchAll(/href="#project-([^"]+)" data-region-project-open="([^"]+)"/g), match => [match[1], match[2]]);
         assert.deepEqual(links, Array.from(expected, project => [project.id, project.id]), `${label}: every project opens in the region`);
-        assert.doesNotMatch(profile, /href="\.\.\/index\.html[^"]*#project-/, `${label}: no project link redirects to the main page`);
+        assert.doesNotMatch(profile.split('<nav id="site-map"')[0], /href="\.\.\/index\.html[^"]*#project-/, `${label}: no project link redirects to the main page`);
         if (expected.length) assert.match(profile, /<dialog id="region-project-dialog"[^>]+aria-labelledby="region-project-dialog-title"/, `${label}: named project dialog`);
         for (const project of expected) {
           const entry = profile.match(new RegExp(`<article id="project-${project.id}" class="project-fallback" data-region-project-detail>[\\s\\S]*?</article>`))?.[0];
           assert.ok(entry?.includes(`href="../${project.image}"`) && entry.includes(render.esc(project.title)), `${label}/${project.id}: local fallback has its title and poster`);
-          assert.ok(entry.includes(render.projectRoutes(c.roadmap,project.routes,lang,place.id)), `${label}/${project.id}: all distribution details are available on the region page`);
+          assert.ok(entry.includes(render.projectRoutes(c.roadmap,project,lang,place.id)), `${label}/${project.id}: all distribution details are available on the region page`);
           assert.ok(entry.includes(`href="#atlas-project-link-${project.id}"`), `${label}/${project.id}: fallback returns to its own frame`);
         }
       }
@@ -391,9 +403,14 @@ for(const lang of ['ru','en']) {
     assert.equal(new Set(routes.map(route=>route.market)).size,routes.length,`${label}: each destination appears once`);
     const card=fallback.match(new RegExp(`<article\\b[^>]*id="project-${p.id}"[^>]*>[\\s\\S]*?<\\/article>`))?.[0];
     assert.ok(card && card.includes(`href="${p.image}"`) && card.includes(render.esc(p.title)),`${label}: static card links to this poster variant`);
-    const routeHtml=render.projectRoutes(c.roadmap,routes,lang);
+    const routeHtml=render.projectRoutes(c.roadmap,p,lang);
     assert.ok(card.includes(routeHtml),`${label}: the static card matches the interactive routes`);
     for(const route of routes) {
+      const params = `lang=${lang}&region=${route.market}&project=${primary.id}`;
+      assert.ok(routeHtml.includes('href="partnership.html?' + render.esc(params) + '"'),`${label}: screening request keeps project and country`);
+      const draft = terminal.context(lang, new URLSearchParams(params));
+      assert.equal(draft.project,primary.id);
+      assert.equal(draft.country,destinations.get(route.market).name);
       assert.ok(destinations.has(route.market),`${label}: destination ${route.market} exists in the programme`);
       assert.ok(['proposal','evidence','hypothesis'].includes(route.basis),`${label}: route has a documented status`);
       const target=c.roadmap.markets.some(m=>m.id===route.market) ? `#market-${route.market}` : '#pilot';
@@ -681,78 +698,35 @@ const privacy=read('privacy.html');
 for (const lang of ['ru', 'en']) {
   const markup = context.window.IRI_PRIVACY.page(lang);
   assert.ok(privacy.includes(markup), `${lang}: generated policy has localized public copy`);
-  assert.ok(markup.includes('iri-cookie-choice') && markup.includes('localStorage'), `${lang}: the draft describes the actual preference storage`);
+  assert.ok(markup.includes('Google Apps Script') && markup.includes('demo@example.org'));
+  assert.doesNotMatch(markup,/iri-cookie-choice|localStorage/);
   assert.ok(markup.includes(`href="privacy.html?lang=${lang}" aria-current="page"`), `${lang}: the site map marks the policy as current`);
 }
 assert.ok(privacy.includes(`<div id="app">${context.window.IRI_PRIVACY.page('ru')}</div>`), 'The policy is visible without JavaScript');
 assert.doesNotMatch(privacy, /id="site-resources"|consent-pending/, 'The policy loads before any cookie choice');
 const contactEmail=context.window.IRI_CONTACT.email;
-assert.ok(partnership.includes(`<div id="app"><noscript>${terminal.page('ru',contactEmail)}</noscript></div>`),
-  'Rebuild partnership.html after editing the terminal');
+assert.ok(partnership.includes(`<div id="app">${terminal.page('ru',contactEmail)}</div>`),
+  'Rebuild partnership.html after editing the form');
 for (const lang of ['ru', 'en']) {
-  const cli=terminal.page(lang,contactEmail,true);
-  assert.equal((cli.match(/<textarea\b/g) || []).length,1,`${lang}: one terminal prompt`);
-  assert.doesNotMatch(cli,/<(?:button|input|select|a)\b/,`${lang}: no separate terminal controls`);
-  assert.match(cli, /class="terminal-cursor"/);
-  assert.ok(cli.includes(context.window.IRI_TERMINAL_LOGO) && context.window.IRI_TERMINAL_LOGO,`${lang}: IRI character art`);
-  assert.match(cli, /class="terminal-earth"/, `${lang}: ASCII Earth accompanies the command prompt`);
-  assert.doesNotMatch(cli, /terminal-robot/, `${lang}: the old robot artwork is removed`);
+  const page=terminal.page(lang,contactEmail,true);
+  for(const name of ['country','project','email','message','consent']) assert.ok(page.includes(`name="${name}"`));
+  assert.match(page, /id="request-form" method="post"/);
+  assert.match(page, /id="request-receipt"[^>]*hidden/);
+  assert.ok(page.includes(`href="privacy.html?lang=${lang}"`));
+  assert.doesNotMatch(page, /mailto:|платформ|platform/i);
+  assert.ok(page.includes('class="region-back"'));
 }
-const siteManifest=index.match(/<template id="site-resources">([\s\S]*?)<\/template>/)?.[1];
-assert.ok(siteManifest,'Site resources are inert until a playback choice');
-const scriptOrder=Array.from(siteManifest.matchAll(/<script\b[^>]*src="assets\/([^"?]+)/g),m=>m[1]);
+assert.equal(terminal.endpointFor('api/requests', 'https://example.github.io/repo/partnership.html'), null);
+assert.equal(terminal.endpointFor('api/requests', 'http://127.0.0.1:8765/partnership.html'), 'http://127.0.0.1:8765/api/requests');
+const scriptOrder=Array.from(index.matchAll(/<script\b[^>]*src="assets\/([^"?]+)/g),m=>m[1]);
 for(const source of ['geometry.js','world.js','globe.js','intro-geometry.js','intro.js','interface-reveal.js','site-map.js']) {
   assert.ok(scriptOrder.includes(source) && scriptOrder.indexOf(source)<scriptOrder.indexOf('app.js'),`The built page loads ${source} before initialising the page`);
 }
-assert.ok(index.includes(`<div id="app"><noscript>${render.page('ru').replace(/<\/?noscript>/g, '')}</noscript></div>`),'Rebuild index.html after changing content/render');
-assert.ok(index.includes(`<dialog id="cookie-dialog" aria-labelledby="cookie-title" aria-describedby="cookie-description">${render.cookieChoices('ru')}</dialog>`),
-  'The consent dialog is rendered separately from the page it blocks');
+assert.ok(index.includes(`<div id="app">${render.page('ru')}</div>`),'Rebuild index.html after changing content/render');
 assert.match(index,/<html lang="ru">/);
-const noScript=index.match(/<noscript>\s*<style>([\s\S]*?)<\/style>\s*<\/noscript>/)?.[1]||'';
-assert.match(noScript,/\.controls\s*\{\s*display\s*:\s*none\b/,'No-JS hides the unavailable language and VHS controls');
-assert.ok(!/[^{}]*\.(?:intro-posters|scene-poster|intro-copy)\b[^{}]*\{[^}]*display\s*:\s*none/.test(noScript),'No-JS hero copy and image links remain visible');
-const initial=index.replace(/<(template|noscript)\b[^>]*>[\s\S]*?<\/\1>/g,'');
-assert.deepEqual(Array.from(initial.matchAll(/<script\b[^>]*src="assets\/([^"?]+)/g),m=>m[1]),['consent.js'],
-  'Only the consent controller loads before playback');
-assert.deepEqual(Array.from(initial.matchAll(/<link rel="stylesheet" href="assets\/([^"?]+)/g), m=>m[1]),['site.css'],
-  'Only styles needed for the gate load before playback');
-assert.doesNotMatch(initial,/<img\b|<canvas\b|<video\b/,'No poster or map can load before a playback choice');
-for (const [savedChoice, publicPage] of [[null,false],['none',false],[null,true],['none',true]]) {
-  const events={}, storage=new Map(), requested=[];
-  if(savedChoice) storage.set('iri-cookie-choice',savedChoice);
-  const paused={hidden:true}, error={hidden:true};
-  const dialog={
-    innerHTML:'', open:false,
-    querySelector:key=>key==='[data-cookie-paused]'?paused:error,
-    querySelectorAll:()=>[], setAttribute(){},
-    showModal(){this.open=true;}, close(){this.open=false;},
-    addEventListener:(name,cb)=>{events[name]=cb;}
-  };
-  const manifest={querySelectorAll:()=>[{localName:'script',getAttribute:()=> 'site-module'}]};
-  const classes={add(){},remove(){}};
-  const nodes={'cookie-dialog':dialog, app:{}, 'cookie-en':{innerHTML:''}, 'site-resources':publicPage?null:{content:manifest}};
-  const document={getElementById:id=>nodes[id],documentElement:{classList:classes},createElement:()=>({}),
-    head:{append:el=>requested.push(el)}};
-  const window = {};
-  vm.runInNewContext(read('assets/consent.js'),{window,document,URL,location:{href:'https://example.test/'},
-    localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}});
-  const choose=value=>events.click({target:{closest:()=>({dataset:{cookieChoice:value}})}});
-  if (publicPage) {
-    assert.ok(!dialog.open && !nodes.app.inert, 'Fresh and paused visitors can read the policy');
-    window.IRI_CONSENT.open('ru');
-    assert.ok(dialog.open, 'Cookie settings can still be opened from the policy');
-    choose('none');
-    assert.ok(!dialog.open && !nodes.app.inert && !requested.length && storage.get('iri-cookie-choice')==='none',
-      'Choosing None from the policy stores the preference and leaves the policy readable');
-    continue;
-  }
-  assert.ok(dialog.open && nodes.app.inert && !requested.length,'Fresh visits and a saved pause stay at the gate');
-  assert.equal(paused.hidden,savedChoice!=='none','The saved pause is visible on return');
-  choose('none');
-  assert.ok(dialog.open && !paused.hidden && !requested.length && storage.get('iri-cookie-choice')==='none','Pause leaves resources unloaded');
-  choose(savedChoice?'all':'necessary');
-  assert.equal(requested.length,1,'Playback can resume after pause');
-}
+assert.doesNotMatch(index+partnership+privacy, /cookie-dialog|consent-pending|site-resources|consent\.js/);
+assert.match(read('assets/intro.css'),/--track-height: calc\(250svh[\s\S]*?position:\s*sticky/);
+assert.match(read('assets/intro.js'),/const duration = 3200;/);
 for (const [,tag,asset] of (index+partnership+privacy).matchAll(/<((?:script|link)\b[^>]*?)(?:src|href)="([^"]+)"/g)) {
   if (tag.includes('rel="canonical"')) continue;
   const bytes=localFile(asset);
@@ -850,10 +824,10 @@ assert.ok(/@media\s*\(prefers-reduced-motion:\s*reduce\)/.test(css),'Reduced mot
 assert.doesNotMatch(index+css+app,/#scene-hint|#timecode/,'Obsolete scene hints remain absent');
 const totalBytes=Array.from(files).reduce((sum,file)=>sum+fs.statSync(path.join(root,file)).size,0);
 console.log(`PASS: RU/EN markup, anchors, ${posterIds.length} posters/${posterIds.length*2} WebP assets, dimensions, ${poseSamples} animation poses, and desktop/mobile layouts at 10 sizes (including 375/390px and landscape).`);
-console.log(`PASS: ${originals.length} bilingual project cards and market-specific project carousels with matching distribution formats and evidence status.`);
+console.log(`PASS: ${originals.length} bilingual project cards and market-specific screening links with matching distribution formats and evidence status.`);
 console.log(`PASS: current static build and local runtime assets (${(totalBytes/1024/1024).toFixed(2)} MiB).`);
 console.log('PASS: exact wall projection from distinct depths, perspective scaling and visible gaps across ten viewports.');
-console.log('PASS: Moscow approach, moving wordmark and wall handoffs, continuous zoom and first scroll frame at ten viewport sizes.');
+console.log('PASS: Moscow approach, moving wordmark and wall handoffs, continuous zoom and final camera frame at ten viewport sizes.');
 console.log(`PASS: default Sukhum pilot, ${mapEntries.length} bilingual globe destinations, ${checkedCountries.size} distinct country boundaries, market stripes and institute dots.`);
 console.log(`PASS: ${mapEntries.length} high-resolution SVG maps and bilingual region pages with links to the globe.`);
 console.log('Scope: source/geometry/asset verification; browser rendering and interactive behaviour still require browser inspection.');

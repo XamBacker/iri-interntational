@@ -9,7 +9,7 @@
   const wrap = degrees => ((degrees + 180) % 360 + 360) % 360 - 180;
 
   // All three layers share the same phosphor. Symbols describe the meaning;
-  // the neutral land and its borders use darker tones of the same ink.
+  // the neutral land and coast use darker tones of the same ink.
   const accent = '#d0f254';
   const dark = [18, 20, 16];
   const green = [1, 3, 5].map(i => parseInt(accent.slice(i, i + 2), 16));
@@ -141,32 +141,6 @@
     const angle = az >= ax ? atan[Math.round(ax / (az || 1) * steps)] : Math.PI / 2 - atan[Math.round(az / ax * steps)];
     const right = z < 0 ? Math.PI - angle : angle;
     return x < 0 ? -right : right;
-  }
-
-  // A tiny country retains its real outline in a locator drawn at a readable scale.
-  function outlineInset(place) {
-    if (place.countries.length !== 1) return null;
-    const polygons = window.IRI_WORLD[place.countries[0]];
-    const [lon, lat] = place.center, correction = Math.cos(lat * rad);
-    let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
-    const rings = polygons.flat().map(ring => ring.map(([x, y]) => {
-      const u = wrap(x - lon) * correction, v = lat - y;
-      left = Math.min(left, u); right = Math.max(right, u);
-      top = Math.min(top, v); bottom = Math.max(bottom, v);
-      return [u, v];
-    }));
-    const w = right - left, h = bottom - top;
-    if (!w || !h || Math.max(w, h) > 3.1) return null;
-    const factor = Math.min(56 / w, 33 / h), path = new Path2D();
-    for (const ring of rings) {
-      for (let i = 0; i < ring.length; i++) {
-        const x = (ring[i][0] - (left + right) / 2) * factor;
-        const y = (ring[i][1] - (top + bottom) / 2) * factor;
-        if (i === 0) path.moveTo(x, y); else path.lineTo(x, y);
-      }
-      path.closePath();
-    }
-    return path;
   }
 
   function cameraAxes(lon, lat) {
@@ -342,7 +316,8 @@
       ctx.fill('evenodd');
       const pattern = country.zone && patterns[country.zone.pattern];
       if (pattern) { ctx.fillStyle = pattern; ctx.fill('evenodd'); }
-      ctx.strokeStyle = country.zone ? '#7c8e36' : '#606b32';
+      // Merge neighbouring background land, including contested borders.
+      ctx.strokeStyle = country.zone ? '#7c8e36' : land;
       ctx.stroke();
     }
     ctx.restore();
@@ -350,33 +325,102 @@
     return point;
   }
 
-  // Keep the tracking rectangles on the rotating surface. Their four spherical
-  // corners are projected independently, so each frame narrows at the limb.
-  function trackingBox(lon, lat, halfWidth, halfHeight, maxWidth, maxHeight) {
-    const dLon = halfWidth / Math.cos(lat * rad);
-    return {
-      center:vector([lon, lat]),
-      corners:[[lon - dLon, lat - halfHeight], [lon + dLon, lat - halfHeight],
-        [lon + dLon, lat + halfHeight], [lon - dLon, lat + halfHeight]].map(vector),
-      maxWidth, maxHeight
-    };
+  // [longitude, latitude, Russian, English]. Sukhum marks the pilot office only.
+  // Brussels locates the EU programme. These are city markers, not institutional addresses.
+  const cities = {
+    abkhazia: [41.02, 43.00, 'Сухум', 'Sukhum'],
+    belarus: [27.56, 53.90, 'Минск', 'Minsk'],
+    kazakhstan: [71.43, 51.18, 'Астана', 'Astana'],
+    uzbekistan: [69.29, 41.31, 'Ташкент', 'Tashkent'],
+    kyrgyzstan: [74.58, 42.88, 'Бишкек', 'Bishkek'],
+    armenia: [44.51, 40.18, 'Ереван', 'Yerevan'],
+    vietnam: [105.85, 21.04, 'Ханой', 'Hanoi'],
+    uae: [54.37, 24.47, 'Абу-Даби', 'Abu Dhabi'],
+    brazil: [-47.92, -15.78, 'Бразилиа', 'Brasília'],
+    kocca: [127.00, 37.57, 'Сеул', 'Seoul'],
+    cnc: [2.33, 48.87, 'Париж', 'Paris'],
+    media: [4.33, 50.84, 'Брюссель', 'Brussels'],
+    bfi: [-.12, 51.50, 'Лондон', 'London'],
+    cmf: [-75.70, 45.42, 'Оттава', 'Ottawa'],
+    'screen-australia': [149.13, -35.28, 'Канберра', 'Canberra'],
+    'cool-japan': [139.75, 35.69, 'Токио', 'Tokyo'],
+    imda: [103.85, 1.30, 'Сингапур', 'Singapore']
+  };
+  const originName = lang => lang === 'en' ? 'Moscow' : 'Москва';
+  const cityName = (id, lang) => cities[id][lang === 'en' ? 3 : 2];
+  const routeLabel = (id, lang) => originName(lang) + ' → ' + cityName(id, lang);
+
+  // The midpoint of the great-circle arc keeps both ends on the near hemisphere,
+  // even when a destination such as Brasília would otherwise hide Moscow.
+  function routeView(id) {
+    return journey([moscow.lon, moscow.lat], cities[id])(.5);
   }
 
-  function ringContains(ring, lon, lat) {
-    let inside = false, previous = ring[ring.length - 1];
-    let x = wrap(previous[0] - lon);
-    for (const point of ring) {
-      const next = x + wrap(point[0] - previous[0]);
-      if ((previous[1] > lat) !== (point[1] > lat) &&
-          x + (next - x) * (lat - previous[1]) / (point[1] - previous[1]) > 0) inside = !inside;
-      previous = point;
-      x = next;
+  function smooth(value) {
+    const t = clamp(value, 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  // Draw a single continuous arc. Labels and card leaders fade with the entire
+  // route as either endpoint approaches the horizon or an overlapping card.
+  function drawRoute(ctx, id, lang, axes, radius, width, height, opacity, stacked) {
+    const cx = width / 2, cy = height / 2;
+    const [x0, y0, z0] = project(moscowVector, axes, radius, cx, cy);
+    const [x1, y1, z1] = project(vector(cities[id]), axes, radius, cx, cy);
+    const margin = stacked ? 4 : width * .27;
+    const clearance = Math.min(x0, x1, width - x0, width - x1) - margin;
+    const distance = Math.hypot(x1 - x0, y1 - y0);
+    const size = clamp(Math.round(width * .026), 12, 15);
+    const tagHeight = size + 8;
+    const gap = clamp(width * .023, 8, 14);
+    const flipped = y0 > y1;
+    const dy = Math.abs(y1 - y0);
+    const room = Math.min(y0, y1, height - y0, height - y1) - tagHeight - gap;
+    opacity *= smooth((Math.min(z0, z1) - .05) / .24) * smooth(clearance / (width * .02))
+      * smooth(room / 5) * smooth((distance - 2) / 4);
+    if (!opacity) return null;
+
+    ctx.save();
+    ctx.globalAlpha = opacity;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    // Cap the bow on east-west legs, keeping the arc clear of both labels.
+    const limit = dy / 2 + gap * .6;
+    ctx.quadraticCurveTo((x0 + x1) / 2 + (y1 - y0) * .28,
+                         (y0 + y1) / 2 - clamp((x1 - x0) * .28, -limit, limit), x1, y1);
+    ctx.lineWidth = 4.5;
+    ctx.strokeStyle = '#10130df2'; ctx.stroke();
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = '#f1f3ea'; ctx.stroke();
+
+    ctx.font = '600 ' + size + 'px Arial, system-ui, sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    function pin(x, y, label, destination) {
+      const w = Math.min(Math.ceil(ctx.measureText(label).width) + 14, width - margin * 2 - 2);
+      const left = clamp(x - w / 2, margin + 1, width - margin - w - 1);
+      const top = destination !== flipped ? y + gap : y - gap - tagHeight;
+      const r = Math.min(4.5, distance * .25);
+      ctx.beginPath(); ctx.arc(x, y, r, 0, tau);
+      ctx.fillStyle = destination ? accent : '#f1f3ea'; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#10130d'; ctx.stroke();
+      // Fade the labels through the instant their vertical order reverses.
+      const labelOpacity = opacity * smooth(dy / 2);
+      ctx.globalAlpha = labelOpacity;
+      ctx.fillStyle = destination ? accent : '#10130d';
+      ctx.fillRect(left, top, w, tagHeight);
+      ctx.lineWidth = 1; ctx.strokeStyle = accent;
+      ctx.strokeRect(left, top, w, tagHeight);
+      ctx.fillStyle = destination ? '#10130d' : '#f1f3ea';
+      ctx.fillText(label, left + w / 2, top + tagHeight / 2 + .5, w - 8);
+      ctx.globalAlpha = opacity;
+      return {x:left + w / 2, y:top + tagHeight / 2, width:w, height:tagHeight,
+        opacity:stacked && flipped ? 0 : labelOpacity};
     }
-    return inside;
-  }
-
-  function containsPoint([exterior, ...holes], lon, lat) {
-    return ringContains(exterior, lon, lat) && !holes.some(ring => ringContains(ring, lon, lat));
+    pin(x0, y0, originName(lang), false);
+    const anchor = pin(x1, y1, cityName(id, lang), true);
+    ctx.restore();
+    return anchor;
   }
 
   function inspectionScale(place) {
@@ -398,43 +442,6 @@
     return Math.min(zoom, .44 / (globeRadiusFraction * (halfExtent || 1e-6)));
   }
 
-  function trackingTargets(place) {
-    const [lon, lat] = place.center, correction = Math.cos(lat * rad);
-    // Both endpoints belong to the same landmass, even in an archipelago or
-    // a multinational programme. A point-only pilot uses its city for both.
-    let polygon;
-    for (const code of place.countries) {
-      polygon = window.IRI_WORLD[code].find(component => containsPoint(component, lon, lat));
-      if (polygon) break;
-    }
-    let halfWidth = 0, halfHeight = 0, projectPoint = place.center;
-    if (polygon) {
-      for (const [px, py] of polygon[0]) {
-        halfWidth = Math.max(halfWidth, Math.abs(wrap(px - lon)) * correction);
-        halfHeight = Math.max(halfHeight, Math.abs(py - lat));
-      }
-      for (let offset = Math.min(3, halfWidth * .42, halfHeight * .42); offset > .0001; offset *= .5) {
-        const x = wrap(lon + offset / correction), y = lat + offset * .45;
-        if (containsPoint(polygon, x, y)) { projectPoint = [x, y]; break; }
-      }
-    }
-    return {
-      region:trackingBox(lon, lat, clamp(halfWidth + 1, 3.5, 12), clamp(halfHeight + 1, 2.8, 9), 96, 72),
-      projects:trackingBox(...projectPoint, 2.8, 2.2, 32, 24)
-    };
-  }
-
-  function projectTrackingBox(box, axes, radius, cx, cy) {
-    const [x, y, depth] = project(box.center, axes, radius, cx, cy);
-    let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
-    for (const corner of box.corners) {
-      const [px, py] = project(corner, axes, radius, cx, cy);
-      left = Math.min(left, px); right = Math.max(right, px);
-      top = Math.min(top, py); bottom = Math.max(bottom, py);
-    }
-    return {x, y, depth, width:clamp(right - left, 5, box.maxWidth), height:clamp(bottom - top, 5, box.maxHeight)};
-  }
-
   function mount(canvas, {getPlaces, onPick, onTrack, reducedMotion}) {
     const ctx = canvas.getContext('2d');
     if (!ctx || !window.IRI_WORLD) return null;
@@ -444,8 +451,8 @@
     let atlas, groups, active;
     const mask = document.createElement('canvas');
     const ink = mask.getContext('2d');
-    const insets = new Map();
-    const targets = new Map();
+    const lang = document.documentElement.lang;
+    const stacked = window.matchMedia('(max-width: 640px)');
     const pilot = places.find(place => place.group === 'pilot');
     let world = [-34, 18], scale = .95, selected, flight, leg, pending, pointer, frame = 0;
     const transitScale = .79;
@@ -511,9 +518,13 @@
           if (!id) continue;
           const focus = active[id];
           const zone = focus ? selectedZone : zones[groups[id]];
+          // Preserve coastlines and the thematic layers. Leave borders between
+          // background countries unmarked, without assigning disputed territory.
           const border = x < edge || x >= size - edge || y < edge || y >= size - edge ||
-            id !== surfaceIds[i - edge] || id !== surfaceIds[i + edge] ||
-            id !== surfaceIds[i - edge * size] || id !== surfaceIds[i + edge * size];
+            !surfaceIds[i - edge] || !surfaceIds[i + edge] ||
+            !surfaceIds[i - edge * size] || !surfaceIds[i + edge * size] ||
+            (zone && (id !== surfaceIds[i - edge] || id !== surfaceIds[i + edge] ||
+              id !== surfaceIds[i - edge * size] || id !== surfaceIds[i + edge * size]));
           const base = 18 + 20 * normals[i];
           let intensity = base;
           if (border) {
@@ -547,87 +558,39 @@
       drawRim(ctx, cx, cy, radius);
       // A hollow site marker remains visible and selectable on the near side,
       // including while the visitor is reading another profile.
-      if (pilot) {
+      if (pilot && selected !== pilot) {
         const [px, py, depth] = project(vector(pilot.center), axes, radius, cx, cy);
         if (depth > .03) {
-          ctx.beginPath(); ctx.arc(px, py, selected === pilot ? 7 : 5, 0, tau);
+          ctx.beginPath(); ctx.arc(px, py, 5, 0, tau);
           ctx.lineWidth = 3.5; ctx.strokeStyle = '#151810'; ctx.stroke();
           ctx.lineWidth = 1.7; ctx.strokeStyle = accent; ctx.stroke();
         }
       }
-      const [x, y, z] = project(vector(selected.center), axes, radius, cx, cy);
-      if (onTrack) {
-        const target = targets.get(selected.id);
-        onTrack({id:selected.id, center:{x:cx, y:cy}, radius, transition:leg && !flight ? leg.elapsed / leg.duration : 0,
-          region:projectTrackingBox(target.region, axes, radius, cx, cy),
-          projects:projectTrackingBox(target.projects, axes, radius, cx, cy)});
+      const transition = leg && !flight ? leg.elapsed / leg.duration : 0;
+      let opacity = 1 - smooth((transition - .955) / .045);
+      if (flight?.previous) {
+        const t = flight.elapsed / 180;
+        if (t < 1) drawRoute(ctx, flight.previous.id, lang, axes, radius, width, height, 1 - smooth(t), stacked.matches);
+        opacity = smooth(t - 1);
+      } else if (leg?.arriving) {
+        opacity *= smooth(leg.elapsed / 380);
       }
-      if (z < .03) return;
-      if (selected !== pilot) {
-        ctx.beginPath(); ctx.arc(x, y, 7, 0, tau); ctx.strokeStyle = '#141811'; ctx.lineWidth = 3; ctx.stroke();
-        ctx.lineWidth = 1.1; ctx.strokeStyle = accent; ctx.stroke();
-        ctx.beginPath(); ctx.arc(x, y, 2, 0, tau); ctx.fillStyle = accent; ctx.fill();
-      }
-      if (onTrack || !selected.label) return;
-      ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
-      const inset = insets.get(selected.id);
-      const box = Math.min(width - 20, Math.max(inset ? 78 : 0, Math.ceil(ctx.measureText(selected.label).width) + 16));
-      const boxHeight = inset ? 67 : 22;
-      const left = x + box + 24 <= width - 5;
-      const tx = clamp(left ? x + 19 : x - 19 - box, 5, width - box - 5);
-      const ty = clamp(y - boxHeight - 6, 5, height - boxHeight - 5);
-      ctx.strokeStyle = accent; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(x + (left ? 5 : -5), y - 5);
-      ctx.lineTo(left ? tx : tx + box, ty + boxHeight - 11); ctx.stroke();
-      ctx.fillStyle = '#161912'; ctx.fillRect(tx, ty, box, boxHeight);
-      ctx.strokeStyle = accent; ctx.lineWidth = .7; ctx.strokeRect(tx, ty, box, boxHeight);
-      if (inset) {
-        ctx.save(); ctx.translate(tx + box / 2, ty + 24);
-        ctx.save(); ctx.clip(inset, 'evenodd');
-        ctx.fillStyle = 'rgb(' + tones[38].join(',') + ')';
-        ctx.fillRect(-32, -20, 64, 40);
-        const zone = zoneStyles[selected.group];
-        if (zone?.pattern === 'lines') {
-          const step = zone.spacing * Math.SQRT2;
-          ctx.strokeStyle = accent; ctx.lineWidth = 2 * zone.radius; ctx.beginPath();
-          for (let shift = -10; shift <= 10; shift++) {
-            const diagonal = shift * step;
-            ctx.moveTo(diagonal - 32, 32); ctx.lineTo(diagonal + 32, -32);
-          }
-          ctx.stroke();
-        } else if (zone?.pattern === 'dots') {
-          ctx.fillStyle = accent; ctx.beginPath();
-          for (let xx = -5 * zone.spacing; xx <= 32; xx += zone.spacing) {
-            for (let yy = -3 * zone.spacing; yy <= 20; yy += zone.spacing) {
-              ctx.moveTo(xx + zone.radius, yy); ctx.arc(xx, yy, zone.radius, 0, tau);
-            }
-          }
-          ctx.fill();
-        }
-        ctx.restore(); ctx.strokeStyle = accent;
-        ctx.lineWidth = 1; ctx.stroke(inset); ctx.restore();
-      }
-      ctx.fillStyle = '#f1f3ea'; ctx.textBaseline = 'middle';
-      ctx.fillText(selected.label, tx + 8, ty + boxHeight - 11, box - 16);
+      const city = drawRoute(ctx, selected.id, lang, axes, radius, width, height, opacity, stacked.matches);
+      onTrack?.({city, center:{x:cx, y:cy}, radius, transition, stacked:stacked.matches});
     }
 
     function requestDraw() {
       if (!frame && !disposed && inView && !document.hidden) frame = requestAnimationFrame(tick);
     }
     function advanceLeg(time) {
-      if (!leg.from) {
-        leg.from = world.slice(); leg.fromScale = scale;
-        leg.yaw = ((leg.to[0] - world[0]) % 360 + 360) % 360;
-        if (leg.yaw < 1e-8 && Math.abs(leg.to[1] - world[1]) < 1e-8) leg.yaw = 360;
+      if (!leg.point) {
+        leg.point = journey(world, leg.to);
+        leg.fromScale = scale;
       }
       leg.elapsed += Math.max(0, time - (leg.lastTick ?? time));
       leg.lastTick = time;
-      const t = clamp(leg.elapsed / leg.duration, 0, 1), eased = t * t * (3 - 2 * t);
-      // Share a gentle eastward velocity across the join. The rest of the
-      // sweep absorbs the difference between neighbouring longitudes.
-      const coast = Math.min(leg.yaw, .0002 * leg.duration);
-      world = [wrap(leg.from[0] + coast * t + (leg.yaw - coast) * eased),
-        leg.from[1] + (leg.to[1] - leg.from[1]) * eased];
+      const t = clamp(leg.elapsed / leg.duration, 0, 1), eased = smooth(t);
+      world = leg.point(eased);
       // Interpolating log magnification gives equal optical speed per octave.
       const near = Math.log(leg.fromScale) * (1 - eased) + Math.log(leg.toScale) * eased;
       const transit = Math.sin(Math.PI * t) ** 2;
@@ -636,6 +599,7 @@
         const {id, to, toScale, onArrival} = leg;
         leg = null; world = to.slice(); scale = toScale;
         onArrival?.(id);
+        if (leg) leg.arriving = true;
       }
     }
     function tick(time) {
@@ -670,15 +634,15 @@
       active.fill(0);
       for (const code of selected.countries) active[atlas.index.get(code)] = 1;
     }
-    function fly(animate) {
-      const to = selected.center, toScale = zoomFor(selected);
+    function fly(animate, previous) {
+      const to = routeView(selected.id), toScale = zoomFor(selected);
       if (!animate || reducedMotion.matches) {
         flight = null; world = to.slice(); scale = toScale;
       } else {
         const point = journey(world, to);
         const a = vector(world), b = vector(to);
         const distance = Math.acos(clamp(a.reduce((sum, n, i) => sum + n * b[i], 0), -1, 1));
-        flight = {point, elapsed:0, lastTick:document.hidden ? undefined : performance.now(), duration:700 + distance * 220, fromScale:scale, toScale};
+        flight = {point, previous, elapsed:0, lastTick:document.hidden ? undefined : performance.now(), duration:700 + distance * 220, fromScale:scale, toScale};
       }
       requestDraw();
     }
@@ -687,23 +651,21 @@
       if (disposed || !place) return false;
       if (selected === place) return true;
       selected = place;
-      if (onTrack) {
-        if (!targets.has(id)) targets.set(id, trackingTargets(selected));
-      } else if (!insets.has(id)) insets.set(id, outlineInset(selected));
       if (atlas) updateHighlight();
       requestDraw();
       return true;
     }
     function select(id, {animate = true} = {}) {
+      const previous = selected?.id !== id ? selected : null;
       if (!follow(id)) return;
       stop();
-      if (inView) { pending = null; fly(animate); }
+      if (inView) { pending = null; fly(animate, previous); }
       else { flight = null; pending = animate; }
     }
     function travel(id, {duration = 12000, onArrival} = {}) {
       const destination = byId.get(id);
       if (disposed || !destination || !selected || pointer || reducedMotion.matches || !Number.isFinite(duration)) return false;
-      leg = {id, to:destination.center, toScale:zoomFor(destination), duration:Math.max(12000, duration), onArrival,
+      leg = {id, to:routeView(id), toScale:zoomFor(destination), duration:Math.max(12000, duration), onArrival,
         elapsed:0, lastTick:!flight && inView && !document.hidden ? performance.now() : undefined};
       requestDraw();
       return true;
@@ -813,5 +775,5 @@
       reducedMotion.removeEventListener('change', motionChange);
     }};
   }
-  window.IRI_GLOBE = {mount, drawIntro, moscow};
+  window.IRI_GLOBE = {mount, drawIntro, moscow, routeLabel};
 })();

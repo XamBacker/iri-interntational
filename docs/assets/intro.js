@@ -55,8 +55,18 @@
     return {pattern:ctx.createPattern(texture, 'repeat'), width:texture.width, height:texture.height};
   }
 
-  function mount(section, {reducedMotion, effectsEnabled = () => true}) {
+  function mount(section, {reducedMotion, effectsEnabled = () => true, lang, autoplay = true}) {
     const stage = section.querySelector('.intro-stage');
+    const cameraBox = section.querySelector('.intro-camera');
+    const caption = section.querySelector('.intro-caption');
+    const playback = section.querySelector('.intro-playback');
+    const toggle = playback.querySelector('[data-intro-toggle]');
+    const skip = playback.querySelector('[data-intro-skip]');
+    const step = playback.querySelector('[data-intro-step]');
+    const guide = step.lastElementChild;
+    const pick = playback.querySelector('.intro-pick');
+    const ru = lang === 'ru';
+    const duration = 3200;
     const grid = section.querySelector('.intro-grid');
     const field = section.querySelector('.intro-posters');
     const links = [...field.querySelectorAll('.scene-poster')];
@@ -84,9 +94,9 @@
     const totalChars = typers.reduce((sum, part) => sum + part.length, 0);
     const extras = [...copy.children].filter(child => !child.hasAttribute('data-intro-type'));
     let view, textures, dpr, progress, staticMode;
-    let openingElapsed = 0, previousOpeningTick;
-    let openingDone = !globeCtx || !window.IRI_GLOBE?.drawIntro || !window.IRI_WORLD ||
-      Boolean(location.hash && location.hash !== '#top');
+    const canPlay = Boolean(globeCtx && window.IRI_GLOBE?.drawIntro && window.IRI_WORLD);
+    let openingElapsed = 0, previousOpeningTick, paused = false;
+    let openingDone = !autoplay || !canPlay || Boolean(location.hash && location.hash !== '#top');
     let raf = 0, destroyed = false, posterPainted = false, imageRevision = 0;
     let lastPixelFrame = '', previousPose = '', currentZoomControls;
     let startedTyping, typingDirection = 1;
@@ -108,8 +118,36 @@
       extras.forEach((extra, i) => {extra.inert = false; seenExtras[i] = undefined;});
       typers.forEach(typer => typer.write(typer.length));
     }
+    // The pinned camera starts directly below the existing site header.
+    const inset = () => parseFloat(getComputedStyle(stage).top) || 0;
+    const distance = () => Math.max(1, section.offsetHeight - stage.clientHeight);
     function sectionsProgress() {
-      return clamp(-section.getBoundingClientRect().top / Math.max(1, section.offsetHeight - stage.clientHeight));
+      const t = clamp((inset() - section.getBoundingClientRect().top) / distance());
+      // Let the reader stop on the exact mosaic without hunting for a single scroll position.
+      const hold = .065, wall = geometry.wallStop;
+      if (t < wall - hold) return wall * t / (wall - hold);
+      if (t > wall + hold) return wall + (1 - wall) * (t - wall - hold) / (1 - wall - hold);
+      return wall;
+    }
+    const beforeWall = () => progress < geometry.wallStop - .01;
+    const beforeCopy = () => progress < .81;
+    function controls() {
+      const reveal = 1 - smooth((progress - .015) / .16);
+      caption.style.opacity = reveal;
+      caption.hidden = !reveal;
+      const playing = !openingDone && !paused;
+      const label = openingDone ? (ru ? 'Повторить' : 'Replay')
+        : playing ? (ru ? 'Пауза' : 'Pause') : (ru ? 'Продолжить' : 'Resume');
+      const icon = openingDone ? '↺' : playing ? 'Ⅱ' : '▶';
+      const text = icon + ' ' + label;
+      if (toggle.textContent !== text) toggle.textContent = text;
+      toggle.hidden = !canPlay || !effectsEnabled();
+      const direction = beforeWall() ? (ru ? 'Листайте вниз' : 'Scroll down')
+        : beforeCopy() ? (ru ? 'О программе' : 'About IRI') : (ru ? 'К странам' : 'Countries');
+      if (guide.textContent !== direction) guide.textContent = direction;
+      skip.hidden = !beforeWall();
+      pick.hidden = !openingDone || Math.abs(progress - geometry.wallStop) > .035;
+      playback.style.setProperty('--played', String(openingDone ? 1 : openingElapsed / duration));
     }
     function schedule() {
       if (!raf && !destroyed && !document.hidden) raf = requestAnimationFrame(update);
@@ -120,15 +158,22 @@
       if (nextStatic !== staticMode) {
         staticMode = nextStatic;
         section.classList.toggle('intro-static', staticMode);
-        if (staticMode) {openingDone = true; releaseGlobe(); resetStaticStyles();}
+        playback.hidden = staticMode;
+        if (staticMode) {
+          openingDone = true;
+          caption.hidden = true;
+          releaseGlobe();
+          resetStaticStyles();
+        }
         seenExtras.length = 0; previousPose = ''; lastPixelFrame = ''; currentZoomControls = undefined;
       }
       if (staticMode) return;
-      const width = stage.clientWidth, height = stage.clientHeight;
+      const width = cameraBox.clientWidth, height = cameraBox.clientHeight;
       if (!width || !height) return;
       const density = Math.min(window.devicePixelRatio || 1, 2, 2000 / Math.max(width, height));
       if (!view || width !== view.width || height !== view.height || density !== dpr) {
         view = geometry.layout(items, width, height);
+        cameraBox.classList.toggle('intro-portrait', view.portrait);
         if (!openingDone && effectsEnabled()) {
           // The reverse zoom reveals the whole print before scrolling can trigger lazy loading.
           images.forEach(image => {image.loading = 'eager';});
@@ -274,6 +319,7 @@
       grid.style.opacity = 0;
       field.style.visibility = 'hidden';
       field.inert = true;
+      currentZoomControls = false;
       canvas.style.visibility = 'hidden';
       copy.style.visibility = 'hidden';
       copy.inert = true;
@@ -301,23 +347,21 @@
       const scrollFrame = geometry.frame(view, progress);
       let frame = scrollFrame, poseProgress = progress;
       if (!openingDone) {
-        const delta = Math.max(0, now - (previousOpeningTick ?? now));
+        const delta = paused ? 0 : Math.max(0, now - (previousOpeningTick ?? now));
         previousOpeningTick = now;
-        openingElapsed = Math.min(geometry.openingDuration, Math.max(openingElapsed + delta,
-          progress / .065 * geometry.openingDuration));
-        openingDone = openingElapsed >= geometry.openingDuration || !effectsEnabled();
-        if (!openingDone) {
-          const shot = geometry.opening(view, openingElapsed);
-          if (shot.frame === null) {
-            paintGeography(shot);
-            if (visibility) schedule();
-            return;
-          }
-          frame = shot.frame;
-          // While the wall opens out, meet the user's current scroll position exactly.
-          const scattered = 1 - shot.posterProgress / geometry.wallStop;
-          poseProgress = shot.posterProgress + progress * scattered;
+        openingElapsed = Math.min(duration, openingElapsed + delta);
+        openingDone = openingElapsed >= duration || progress > .01 || !effectsEnabled();
+      }
+      controls();
+      if (!openingDone) {
+        const shot = geometry.opening(view, openingElapsed / duration * geometry.openingDuration);
+        if (shot.frame === null) {
+          paintGeography(shot);
+          if (visibility && !paused) schedule();
+          return;
         }
+        frame = shot.frame;
+        poseProgress = shot.posterProgress;
       }
       if (!globeCanvas.hidden) releaseGlobe();
       canvas.style.visibility = 'visible';
@@ -336,28 +380,73 @@
       paintMosaic(frame);
       let typed = frame.copyProgress;
       if (typed <= 0 || typingDirection < 0) startedTyping = undefined;
-      else if (typed < 1) {
+      else if (typed < 1 && effectsEnabled()) {
         // A reader pausing on this frame still gets the rest of the sentence.
         // Scrolling ahead finishes it early; scrolling back rewinds it.
-        if (startedTyping === undefined) startedTyping = now - typed * 2400;
-        typed = Math.max(typed, clamp((now - startedTyping) / 2400));
+        if (startedTyping === undefined) startedTyping = now - typed * 1250;
+        typed = Math.max(typed, clamp((now - startedTyping) / 1250));
       }
-      applyCopy(typed);
-      if (visibility && (!openingDone || (typed > 0 && typed < 1 && typingDirection > 0))) schedule();
+      applyCopy(!effectsEnabled() && typed > 0 ? 1 : typed);
+      if (visibility && ((!openingDone && !paused) || (effectsEnabled() && typed > 0 && typed < 1 && typingDirection > 0))) schedule();
     }
     function imageReady() {textures = null; imageRevision++; previousPose = ''; schedule();}
     function visibilityChange() {
       if (document.hidden) {cancelAnimationFrame(raf); raf=0; previousOpeningTick = undefined;}
       else schedule();
     }
-    function goToPosters({behavior = 'smooth'} = {}) {
-      if (staticMode) {field.scrollIntoView({behavior:'instant'}); return;}
-      const top = window.scrollY + section.getBoundingClientRect().top;
-      window.scrollTo({top:top + (section.offsetHeight - stage.clientHeight) * geometry.wallStop, behavior});
+    function seek(position, behavior = 'instant') {
+      const top = window.scrollY + section.getBoundingClientRect().top - inset();
+      window.scrollTo({top:top + distance() * position, behavior});
+      if (behavior === 'instant') update(performance.now());
     }
+    function goToPosters({behavior = 'smooth', focus = false} = {}) {
+      openingDone = true;
+      if (staticMode) field.scrollIntoView({behavior:'instant'});
+      else {
+        update(performance.now());
+        seek(geometry.wallStop, behavior);
+      }
+      if (focus) field.focus({preventScroll:true});
+    }
+    function restart() {
+      if (staticMode) { section.scrollIntoView({behavior:'instant'}); return; }
+      openingElapsed = 0;
+      previousOpeningTick = undefined;
+      paused = false;
+      openingDone = !effectsEnabled() || !canPlay;
+      images.forEach(image => {image.loading = 'eager';});
+      seek(0);
+    }
+    function togglePlayback() {
+      if (openingDone) {
+        if (location.hash !== '#top') history.pushState(null, '', '#top');
+        restart();
+        return;
+      }
+      paused = !paused;
+      previousOpeningTick = undefined;
+      update(performance.now());
+    }
+    function finishOpening() {
+      openingDone = true;
+      seek(1);
+      copy.querySelector('a').focus({preventScroll:true});
+    }
+    function advance() {
+      if (beforeWall()) {
+        document.querySelector('.header-links a[href="#projects"]').click();
+      } else if (beforeCopy()) {
+        finishOpening();
+      } else {
+        document.querySelector('.header-links a[href="#roadmap"]').click();
+      }
+    }
+    toggle.addEventListener('click', togglePlayback);
+    skip.addEventListener('click', finishOpening);
+    step.addEventListener('click', advance);
     section.classList.add('intro-enhanced');
     const ro = new ResizeObserver(resize);
-    ro.observe(stage);
+    ro.observe(cameraBox);
     const io = new IntersectionObserver(entries => {visibility = entries[0].isIntersecting; schedule();});
     io.observe(stage);
     images.forEach(image => image.addEventListener('load',imageReady));
@@ -366,9 +455,12 @@
     document.addEventListener('visibilitychange',visibilityChange);
     reducedMotion.addEventListener('change',resize);
     resize();
-    return {goToPosters, refresh:resize, destroy() {
+    return {goToPosters, restart, refresh:resize, destroy() {
       destroyed = true; cancelAnimationFrame(raf);
       ro.disconnect(); io.disconnect();
+      toggle.removeEventListener('click', togglePlayback);
+      skip.removeEventListener('click', finishOpening);
+      step.removeEventListener('click', advance);
       window.removeEventListener('scroll',schedule); window.removeEventListener('resize',resize);
       document.removeEventListener('visibilitychange',visibilityChange); reducedMotion.removeEventListener('change',resize);
       images.forEach(image => image.removeEventListener('load',imageReady));

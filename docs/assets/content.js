@@ -3,8 +3,10 @@ window.IRI_CONTENT = {
   "ru": {
     "hero": {
       "eyebrow": "Международная дистрибуция",
+      "offer": "Российские фильмы и сериалы",
+      "audience": "Для телеканалов, онлайн‑кинотеатров и фестивалей",
       "title": "Российский цифровой контент на зарубежных рынках",
-      "lead": "АНО «Институт развития интернета» поддерживает создание российских сериалов, фильмов, анимации, игр и проектов в новых медиа. Задача международного направления — представить эти проекты зарубежной аудитории в сотрудничестве с местными площадками и партнёрами."
+      "lead": "Институт развития интернета поддерживает создание фильмов, сериалов и анимации. Выберите проект для показа в вашей стране."
     },
     "cities": [
       {
@@ -616,9 +618,9 @@ window.IRI_CONTENT = {
       "imageAlt": "ИРИ. Международная дистрибуция"
     },
     "contact": {
-      "cta": "Обсудить партнёрство",
+      "cta": "Партнёрство",
       "title": "Обсудим запуск на вашем рынке",
-      "intro": "Укажите в форме страну, платформу и предложение.",
+      "intro": "Выберите страну и оставьте адрес для ответа.",
       "label": "Общая почта ИРИ",
       "subject": "Партнёрство по международной дистрибуции",
       "body": "Здравствуйте!\n\nОрганизация — \nРынок — \nФормат участия — ",
@@ -630,8 +632,10 @@ window.IRI_CONTENT = {
   "en": {
     "hero": {
       "eyebrow": "International distribution",
+      "offer": "Russian films and series",
+      "audience": "For broadcasters, streaming services and festivals",
       "title": "Russian digital content in international markets",
-      "lead": "The Institute for Internet Development (IRI) supports the creation of Russian series, films, animation, games and new media projects. Its international programme aims to bring these projects to audiences abroad by working with local platforms and partners."
+      "lead": "Choose a film, series or animation supported by the Institute for Internet Development and discuss a screening in your country."
     },
     "cities": [
       {
@@ -1243,9 +1247,9 @@ window.IRI_CONTENT = {
       "imageAlt": "IRI. International distribution"
     },
     "contact": {
-      "cta": "Discuss a partnership",
+      "cta": "Partnership",
       "title": "Let’s discuss a launch in your market",
-      "intro": "Enter your country, platform and proposal in the form.",
+      "intro": "Choose a country and enter your email address.",
       "label": "IRI general enquiries",
       "subject": "International distribution partnership",
       "body": "Hello,\n\nOrganisation — \nMarket — \nHow we’d like to partner — ",

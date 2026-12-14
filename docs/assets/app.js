@@ -4,12 +4,11 @@
   const root = document.getElementById('app');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const $ = selector => document.querySelector(selector);
-  let headerFrame = 0;
   let lang = new URL(location.href).searchParams.get('lang') === 'en' ? 'en' : 'ru';
   let effects = true, intro = null, reveals = null, opened = null, opener = null, returnHash = '';
   let globe = null, atlasGroup = 'pilot';
   const atlasGroups = window.IRI_RENDER.atlasGroups;
-  const atlasLink = '.atlas-project-link, .atlas-region-link, .atlas-more';
+  const atlasLink = '.atlas-project-link, .atlas-region-link, .region-projects-link, .atlas-selector, #atlas-detail .screening-link';
   const atlasSelection = {};
   const maxAtlasProjects = 4;
   const tourDuration = 12000;
@@ -73,14 +72,8 @@
   function fitAtlasFrames() {
     const layout = $('.atlas-layout');
     const cards = [...layout.querySelectorAll('.atlas-project-frame')];
-    const more = layout.querySelector('.atlas-more');
     layout.style.removeProperty('--atlas-card-rows');
-    layout.style.removeProperty('--atlas-more-row');
     if (!cards.length) return;
-    if (more) {
-      more.style.removeProperty('translate');
-      cardOffsets.delete(more);
-    }
 
     const singleColumn = Number(getComputedStyle(layout).getPropertyValue('--atlas-single-column')) === 1;
     const section = $('#roadmap');
@@ -101,8 +94,6 @@
     function placeRows(count) {
       const rows = singleColumn ? count : 1 + Math.floor(count / 2);
       layout.style.setProperty('--atlas-card-rows', rows);
-      const moreRow = singleColumn ? 5 + count : count ? 2 + rows : 2;
-      if (more) layout.style.setProperty('--atlas-more-row', moreRow);
       return rows;
     }
 
@@ -121,7 +112,7 @@
       card.style.setProperty('--slot-column', slot % 2 ? 3 : 1);
       card.hidden = false;
       const top = layout.getBoundingClientRect().top;
-      const fits = [more, ...accepted, card].every(frame => !frame || frame.getBoundingClientRect().bottom - top <= limit);
+      const fits = [...accepted, card].every(frame => frame.getBoundingClientRect().bottom - top <= limit);
       if (fits) {
         accepted.push(card);
       } else {
@@ -135,7 +126,7 @@
       line.toggleAttribute('hidden', !visibleIds.has(line.dataset.project));
     }
     if (focused?.closest('.atlas-project-frame')) {
-      const target = focused.closest('[hidden]') ? more || layout.querySelector('.atlas-region-link') : focused;
+      const target = focused.closest('[hidden]') ? layout.querySelector('.region-projects-link') : focused;
       target.focus({preventScroll:true});
     }
   }
@@ -158,7 +149,7 @@
   function scheduleTour() {
     stopTour();
     if (!globe || !atlasVisible || tourPaused || draggingGlobe || document.hidden || !effects || reduce.matches ||
-        atlasRequest || opened || $('#cookie-dialog[open]') || document.activeElement?.closest(atlasLink)) return;
+        atlasRequest || opened || document.activeElement?.closest(atlasLink)) return;
     globe.travel(adjacentPlace(1), {
       duration: tourDuration,
       onArrival(id) {
@@ -166,6 +157,12 @@
         scheduleTour();
       }
     });
+  }
+
+  function pauseTour() {
+    tourPaused = true;
+    stopTour();
+    updateTourButton();
   }
 
   function updateTourButton() {
@@ -180,7 +177,7 @@
 
   function trackAtlas(tracking) {
     lastAtlasTrack = tracking;
-    const {region, projects, center, radius, transition = 0} = tracking;
+    const {city, center, radius, transition, stacked} = tracking;
     const svg = $('.atlas-tracking');
     const scene = svg.getBoundingClientRect();
     if (!scene.width || !scene.height || !radius) return;
@@ -189,61 +186,53 @@
     if (svg.getAttribute('viewBox') !== viewBox) svg.setAttribute('viewBox', viewBox);
     const move = effects && !reduce.matches;
     const collapse = move ? Math.max(atlasCollapse, Math.min(1, (transition - .955) / .045)) : 0;
-    const opening = move && framesEntered !== undefined ? Math.min(1, (performance.now() - framesEntered) / 440) : 1;
-    const open = opening * (1 - collapse);
     setAtlasCollapse(collapse);
 
-    for (const [kind, point, selector] of [
-      ['region', region, '.atlas-region'], ['projects', projects, '.atlas-project-frame']
-    ]) {
-      const marker = svg.querySelector('.track-' + kind);
-      const projectTrack = kind === 'projects';
+    // Keep every leader attached to both ends, including during a fold. A
+    // single vertical leader on narrow screens avoids crossing the controls.
+    const drift = move && !stacked && city ? city.opacity / radius : 0;
+    const dx = drift ? (city.x - center.x) * drift * 6 : 0;
+    const dy = drift ? (city.y - center.y) * drift * 9 : 0;
+    for (const [kind, selector] of [['region', '.atlas-region'], ['projects', '.atlas-project-frame']]) {
+      const group = svg.querySelector('.track-' + kind);
       const cards = [...document.querySelectorAll('#atlas-detail ' + selector + ':not([hidden])')];
-      const visible = cards.length && point?.depth > .04 && open > 0 &&
-        point.x > 0 && point.x < map.width && point.y > 0 && point.y < map.height;
-      marker.setAttribute('visibility', visible ? 'visible' : 'hidden');
-      const more = projectTrack && $('#atlas-detail .atlas-more');
-      if (more) cards.push(more);
-      if (!cards.length || !point) continue;
-
-      const compact = scene.width < 950;
-      const dx = move ? (point.x - center.x) / radius * (compact ? 4 : 30) : 0;
-      const dy = move ? (point.y - center.y) / radius * (compact ? 8 : 26) : 0;
+      const visible = city && cards.length && collapse < 1 && (!stacked || kind === 'region');
+      if (visible && move && group.getAttribute('visibility') === 'hidden' && framesEntered !== undefined) {
+        const remaining = framesEntered + 440 - performance.now();
+        if (remaining > 0) group.animate?.([{opacity:0}, {}], {duration: remaining, easing:'ease-out'});
+      }
+      group.setAttribute('visibility', visible ? 'visible' : 'hidden');
+      group.setAttribute('opacity', visible ? city.opacity * (1 - collapse) : 0);
       const boxes = cards.map(card => card.getBoundingClientRect());
-      const x = map.left - scene.left + point.x, y = map.top - scene.top + point.y;
-      const leaders = marker.querySelectorAll('polyline:not([hidden])');
+      const leaders = group.querySelectorAll('polyline:not([hidden])');
       cards.forEach((card, index) => {
-        const previous = cardOffsets.get(card) || [0, 0];
+        const [prevX, prevY] = cardOffsets.get(card) || [0, 0];
         const box = boxes[index];
-        const baseLeft = box.left - previous[0], baseRight = box.right - previous[0];
-        const shiftX = Math.max(12 - baseLeft, Math.min(dx, innerWidth - 12 - baseRight));
-        const left = baseLeft + shiftX - scene.left;
-        const right = baseRight + shiftX - scene.left;
-        const top = box.top + dy - previous[1] - scene.top;
-        card.style.translate = `${shiftX}px ${dy}px`;
-        cardOffsets.set(card, [shiftX, dy]);
-        if (!visible || card === more || !leaders[index]) return;
-        const rightSide = projectTrack && (left + right) / 2 >= map.left + map.width / 2 - scene.left;
-        const rail = rightSide ? scene.width - 8 : 8;
-        const edge = rightSide ? left : right;
-        const anchorY = top + Math.min(box.height * .5, 76);
-        const points = scene.top + top >= map.bottom - 50
-          ? [[rail, y + 22], [rail, top + 10], [rightSide ? right - 14 : left + 14, top + 10]]
-          : [[edge + (x - edge) * .32, anchorY], [edge, anchorY]];
+        card.style.translate = `${dx}px ${dy}px`;
+        cardOffsets.set(card, [dx, dy]);
+        if (!visible || !leaders[index]) return;
+        const top = box.top - scene.top + dy - prevY;
+        const x = map.left - scene.left + city.x, y = map.top - scene.top + city.y;
+        if (stacked) {
+          leaders[index].setAttribute('points', `${x},${y + city.height / 2} ${x},${top}`);
+          return;
+        }
+        const rightSide = box.left + box.width / 2 > map.left + center.x;
+        const start = x + (rightSide ? .5 : -.5) * city.width;
+        const edge = (rightSide ? box.left : box.right) - scene.left + dx - prevX;
+        // The middle 46% is reserved for the cities. Keep vertical segments
+        // in the gutter, so a long route cannot put Moscow under a card line.
+        const side = rightSide ? 1 : -1;
+        const boundary = map.left - scene.left + center.x + side * map.width * .23;
+        const rail = (edge + boundary) / 2;
+        const anchor = top + Math.min(box.height * .5, 76);
+        const turn = Math.min(7, Math.abs(y - anchor) / 2, Math.abs(start - rail), Math.abs(edge - rail));
+        const rise = Math.sign(anchor - y) * turn;
         leaders[index].setAttribute('points', [
-          [x, y], ...points.map(([tx, ty]) => [x + (tx - x) * open, y + (ty - y) * open])
+          [start, y], [rail - side * turn, y], [rail, y + rise],
+          [rail, anchor - rise], [rail + side * turn, anchor], [edge, anchor]
         ].map(pair => pair.join(',')).join(' '));
       });
-      if (!visible) continue;
-      const outline = marker.querySelector('path'), dot = marker.querySelector('circle');
-      const width = point.width * open, height = point.height * open;
-      const left = x - width / 2, right = x + width / 2;
-      const top = y - height / 2, bottom = y + height / 2;
-      const corner = Math.min(7, width / 3, height / 3);
-      outline.setAttribute('d', `M${left} ${top + corner}v-${corner}h${corner} M${right - corner} ${top}h${corner}v${corner}
-        M${right} ${bottom - corner}v${corner}h-${corner} M${left + corner} ${bottom}h-${corner}v-${corner}`);
-      dot.setAttribute('cx', x);
-      dot.setAttribute('cy', y);
     }
   }
 
@@ -281,6 +270,7 @@
     atlasCollapse = 0;
     atlasGroup = group;
     atlasSelection[group] = id;
+    $('[data-destination]').value = id;
     for (const step of document.querySelectorAll('[data-atlas-step]')) {
       step.disabled = tourPlaces.length < 2;
     }
@@ -307,9 +297,10 @@
     if (manual) $('#atlas-announcement').textContent = place.market || place.name;
     framesPending = true;
     revealAtlasFrames();
-    $('#market-globe').setAttribute('aria-label', roadmap.globe.label + ' · ' + (place.market || place.name));
+    $('#market-globe').setAttribute('aria-label',
+      [roadmap.globe.label, place.market || place.name, window.IRI_GLOBE.routeLabel(id, lang)].join(' · '));
     if (manual) {
-      globe.select(id, {animate});
+      globe.select(id, {animate:animate && effects});
       scheduleTour();
     } else globe.follow(id);
     return true;
@@ -325,13 +316,21 @@
     stage.hidden = false;
     const canvas = $('#market-globe');
     globe = window.IRI_GLOBE.mount(canvas, {
-      getPlaces: () => places, onPick: selectPlace, onTrack: trackAtlas, reducedMotion: reduce
+      getPlaces: () => places, onPick(id) { pauseTour(); selectPlace(id); }, onTrack: trackAtlas, reducedMotion: reduce
     });
     if (!globe) { stage.hidden = true; return; }
     $('#roadmap').classList.add('atlas-ready');
     tourPlaces = places.slice().sort((a, b) => a.center[0] - b.center[0]).map(place => place.id);
     atlasView.observe(canvas);
-    canvas.addEventListener('pointerdown', () => { draggingGlobe = true; stopTour(); });
+    canvas.addEventListener('pointerdown', () => { draggingGlobe = true; pauseTour(); });
+    $('[data-destination]').addEventListener('change', event => {
+      pauseTour();
+      const id = event.target.value;
+      const hash = roadmap.pilot.some(place => place.id === id) ? '#pilot'
+        : (roadmap.markets.some(place => place.id === id) ? '#market-' : '#practice-') + id;
+      if (location.hash !== hash) history.pushState(null, '', hash);
+      selectPlace(id);
+    });
     selectPlace(atlasSelection[atlasGroup] || roadmap[atlasGroup][0].id, !restoring);
   }
 
@@ -352,17 +351,14 @@
     intro = reveals = null;
     if (opened) close(false, false);
     if (replace) root.innerHTML = window.IRI_RENDER.page(lang);
-    $('.site-header').inert = true;
     document.documentElement.lang = lang;
     document.title = data[lang].meta.title;
     $('meta[name="description"]').content = data[lang].meta.description;
     mountAtlas(hadGlobe);
-    $('[data-action="cookie-settings"]').hidden = false;
     syncEffects();
     intro = window.IRI_INTRO.mount($('#top'), {
-      reducedMotion: reduce, effectsEnabled: () => effects
+      reducedMotion: reduce, effectsEnabled: () => effects, lang, autoplay: !hadGlobe
     });
-    updateHeader();
     scheduleAtlasFit();
     reveals = window.IRI_REVEALS.mount(root, {reducedMotion: reduce, effectsEnabled: () => effects});
     const dialog = $('#poster-dialog');
@@ -384,6 +380,7 @@
       opener = trigger;
       const place = trigger?.closest('[data-projects-market]')?.dataset.projectsMarket;
       if (place) returnHash = roadmap.pilot.some(pilot => pilot.id === place) ? '#pilot' : '#market-' + place;
+      else if (trigger?.closest('.intro-posters')) returnHash = '#projects';
       else if (trigger?.closest('#site-map')) returnHash = '#site-map';
       else returnHash = location.hash.startsWith('#project-') || location.hash === '#portfolio' ? '#projects' : location.hash || '#projects';
     }
@@ -395,7 +392,7 @@
     image.src = p.image;
     image.alt = p.title;
     $('#full-poster-link').href = p.image;
-    $('#project-routes').innerHTML = window.IRI_RENDER.projectRoutes(roadmap, project.routes, lang);
+    $('#project-routes').innerHTML = window.IRI_RENDER.projectRoutes(roadmap, project, lang);
     $('#poster-count').textContent = (index + 1) + ' / ' + list.length;
     const dialog = $('#poster-dialog');
     if (!dialog.open) { dialog.showModal(); document.body.style.overflow='hidden'; }
@@ -454,7 +451,7 @@
         intro?.goToPosters({behavior:'instant'});
         intro?.refresh();
       }
-      const target = opener?.closest('.atlas-project-frame[hidden]') ? $('.atlas-more') || $('.atlas-region-link') :
+      const target = opener?.closest('.atlas-project-frame[hidden]') ? $('.region-projects-link') || $('.atlas-region-link') :
         opener?.isConnected ? opener : document.getElementById('scene-' + posterId) || $('#projects');
       target?.focus({preventScroll:true});
     }
@@ -475,19 +472,6 @@
     }, next);
   }
 
-  function updateHeader() {
-    headerFrame = 0;
-    const header = $('.site-header');
-    const atlas = $('#roadmap');
-    const anchor = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-    const inset = parseFloat(getComputedStyle(atlas).scrollMarginTop) || 0;
-    header.inert = atlas.getBoundingClientRect().top > anchor + inset + 2;
-  }
-
-  function scheduleHeaderUpdate() {
-    if (!headerFrame) headerFrame = requestAnimationFrame(updateHeader);
-  }
-
   function openFragment(hash) {
     const target = document.getElementById(hash.slice(1));
     for (let branch = target?.closest('details'); branch; branch = branch.parentElement.closest('details')) {
@@ -498,14 +482,20 @@
 
   document.addEventListener('click', async event => {
     const el=event.target.closest('a,button'); if (!el) return;
+    if (el.getAttribute('href') === '#top' && intro && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) {
+      event.preventDefault();
+      if (location.hash !== '#top') history.pushState(null, '', '#top');
+      intro.restart();
+      return;
+    }
     if (el.getAttribute('href') === '#projects' && intro && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) {
       event.preventDefault();
       if (location.hash !== '#projects') history.pushState(null, '', '#projects');
-      intro.goToPosters({behavior:reduce.matches ? 'instant' : 'smooth'});
+      intro.goToPosters({behavior:reduce.matches || !effects ? 'instant' : 'smooth', focus:true});
       return;
     }
     const hash = el.getAttribute('href');
-    if (globe && el.matches('.atlas-front .atlas-region-link, .atlas-more') && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) {
+    if (globe && el.matches('.atlas-front .atlas-region-link, .atlas-front .region-projects-link') && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) {
       const place = atlasSelection[atlasGroup];
       history.replaceState(null, '', atlasGroup === 'pilot' ? '#pilot' : (atlasGroup === 'markets' ? '#market-' : '#practice-') + place);
       return;
@@ -516,8 +506,9 @@
       const sourceProject = data[lang].projects.items.find(project => project.id === opened)?.projectId || opened;
       if (opened && !(await transitionPoster(() => close(false, false)))) return;
       if (location.hash !== hash) history.pushState(null, '', hash);
-      const behavior = reduce.matches ? 'instant' : 'smooth';
+      const behavior = reduce.matches || !effects ? 'instant' : 'smooth';
       if (globe) {
+        pauseTour();
         if (!(await selectPlace(destination))) return;
         const related = el.dataset.projectMarket && document.getElementById('atlas-project-link-' + sourceProject);
         const target = related && !related.closest('[hidden]') ? related : $('.atlas-region-link');
@@ -545,16 +536,19 @@
       return;
     }
     if (globe && el.dataset.atlasGroup) {
+      pauseTour();
       const group = el.dataset.atlasGroup;
       selectPlace(atlasSelection[group] || data[lang].roadmap[group][0].id);
       return;
     }
     if (globe && el.dataset.atlasStep) {
+      pauseTour();
       selectPlace(adjacentPlace(Number(el.dataset.atlasStep)));
       return;
     }
     if (globe && el.hasAttribute('data-atlas-reset')) {
-      globe.select(atlasSelection[atlasGroup]);
+      pauseTour();
+      globe.select(atlasSelection[atlasGroup], {animate:effects});
       scheduleTour();
       return;
     }
@@ -569,7 +563,6 @@
       event.preventDefault(); show(el.dataset.project,el); return;
     }
     const action=el.dataset.action;
-    if (action==='cookie-settings') { stopTour(); window.IRI_CONSENT.open(lang); }
     if (action==='effects') { effects=!effects; syncEffects(); }
     if (action==='close') transitionPoster(close);
     if (action==='previous') adjacent(-1);
@@ -602,8 +595,10 @@
     }
     if (opened && !(await transitionPoster(() => close(true, false)))) return;
     if (hash === '#projects') { intro?.goToPosters({behavior:'instant'}); return; }
+    if (hash === '#top') { intro?.restart(); return; }
     const destination = globe && atlasLocation(hash);
     if (destination) {
+      pauseTour();
       if ((atlasSelection[atlasGroup] !== destination || atlasRequest) && !(await selectPlace(destination, !initial))) return;
       $('#roadmap').scrollIntoView({behavior:'instant'});
       return;
@@ -615,10 +610,7 @@
   window.addEventListener('hashchange', () => restoreFragment());
   window.addEventListener('pageshow', () => {
     intro?.refresh();
-    scheduleHeaderUpdate();
   });
-  window.addEventListener('scroll', scheduleHeaderUpdate, {passive:true});
-  window.addEventListener('resize', scheduleHeaderUpdate);
   window.addEventListener('resize', scheduleAtlasFit);
   window.visualViewport?.addEventListener('resize', scheduleAtlasFit);
   for (const event of ['pointerup', 'pointercancel']) {
@@ -638,13 +630,10 @@
     if (document.hidden) settleMotion();
     scheduleTour();
   });
-  $('#cookie-dialog').addEventListener('close', scheduleTour);
   reduce.addEventListener('change', () => {
     syncEffects();
-    scheduleHeaderUpdate();
   });
-  document.documentElement.classList.add('atlas-header-managed');
-  render();
+  render(lang !== 'ru');
   if (!location.hash || location.hash === '#top') scrollTo({top:0, behavior:'instant'});
-  requestAnimationFrame(() => restoreFragment(true));
+  if (location.hash && location.hash !== '#top') requestAnimationFrame(() => restoreFragment(true));
 })();

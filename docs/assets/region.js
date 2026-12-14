@@ -13,12 +13,6 @@
     app.replaceChildren(profile.content.cloneNode(true));
   }
   const sources = app.querySelector('.institute-sources');
-  const cookie = app.querySelector('[data-action="cookie-settings"]');
-  if (cookie) {
-    cookie.hidden = false;
-    cookie.addEventListener('click', () => window.IRI_CONSENT.open(lang));
-  }
-
   function showFragment(hash) {
     const target = document.getElementById(hash.slice(1));
     if (target && sources?.contains(target)) sources.open = true;

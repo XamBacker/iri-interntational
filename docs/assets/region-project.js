@@ -16,7 +16,6 @@
     const content = dialog.querySelector('[data-region-project-body]');
     const closeButton = dialog.querySelector('[data-region-project-close]');
     if (!title || !content || !closeButton) return;
-    const consent = document.getElementById('cookie-dialog');
     const projects = new Map([...app.querySelectorAll('[data-region-project-detail]')]
       .map(detail => ['#' + detail.id, detail]));
     const links = new Map([...app.querySelectorAll('[data-region-project-open]')]
@@ -95,7 +94,6 @@
 
     function syncLocation() {
       backPending = false;
-      if (consent?.open) return;
       const link = links.get(location.hash);
       if (link) show(link, true);
       else hide();
@@ -140,8 +138,7 @@
     });
     window.addEventListener('popstate', syncLocation);
     window.addEventListener('hashchange', syncLocation);
-    if (consent?.open) consent.addEventListener('close', syncLocation, {once:true});
-    else syncLocation();
+    syncLocation();
   }
 
   window.IRI_REGION_PROJECTS = {mount};

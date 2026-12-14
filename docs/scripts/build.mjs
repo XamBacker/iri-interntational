@@ -11,7 +11,7 @@ for (const file of ['assets/content.js', 'assets/site-map.js', 'assets/render.js
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, {filename: file});
 }
 const {IRI_CONTENT, IRI_RENDER} = context.window;
-const {esc, page, cookieChoices} = IRI_RENDER;
+const {esc, page} = IRI_RENDER;
 const {title, description, imageAlt} = IRI_CONTENT.ru.meta;
 
 const publicUrl = process.env.IRI_PUBLIC_URL ? new URL(process.env.IRI_PUBLIC_URL) : null;
@@ -38,24 +38,17 @@ const styles = stylesFor(['intro.css', 'reveal.css', 'crt.css', 'logo-crt.css', 
 const scripts = scriptsFor(['content.js', 'geometry.js', 'intro-geometry.js', 'intro.js', 'interface-reveal.js',
   'world.js', 'globe.js', 'site-map.js', 'render.js', 'app.js']);
 
-function gateHead(pageStyles, prefix = '') {
-  return `<script>document.documentElement.classList.add('consent-pending');</script>
-  <link rel="stylesheet" href="${prefix}${asset('assets/site.css')}">
-  <noscript>${pageStyles}</noscript>
-  <script defer src="${prefix}${asset('assets/consent.js')}"></script>`;
+function pageHead(pageStyles, prefix = '') {
+  return `<link rel="stylesheet" href="${prefix}${asset('assets/site.css')}">
+  ${pageStyles}`;
 }
 
-function consentMarkup(prefix = '', showPolicy = true) {
-  return `<dialog id="cookie-dialog" aria-labelledby="cookie-title" aria-describedby="cookie-description">${cookieChoices('ru', prefix, showPolicy)}</dialog>
-  <template id="cookie-en">${cookieChoices('en', prefix, showPolicy)}</template>`;
-}
-
-function gateBody(pageStyles, pageScripts, pageMarkup, prefix = '') {
-  return `${consentMarkup(prefix)}
-  <template id="site-resources">${pageStyles}
-    ${pageScripts}
-  </template>
-  <div id="app"><noscript>${pageMarkup.replace(/<\/?noscript>/g, '')}</noscript></div>`;
+// The public web app address is safe to embed. Sheet IDs and credentials stay server-side.
+const endpointFile = path.join(root, '..', 'server', 'endpoint.txt');
+const endpoint = process.env.IRI_REQUESTS_URL ||
+  (fs.existsSync(endpointFile) && fs.readFileSync(endpointFile, 'utf8').trim()) || 'api/requests';
+if (endpoint !== 'api/requests' && !/^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec$/.test(endpoint)) {
+  throw new Error('IRI_REQUESTS_URL must be the deployed Google Apps Script /exec URL.');
 }
 
 fs.writeFileSync(path.join(root, 'index.html'), `<!doctype html>
@@ -77,10 +70,11 @@ fs.writeFileSync(path.join(root, 'index.html'), `<!doctype html>
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="${esc(imageAlt)}">
   ${canonical}
-  ${gateHead(styles)}
+  ${pageHead(styles)}
 </head>
 <body class="quiet">
-  ${gateBody(styles, scripts, page('ru'))}
+  <div id="app">${page('ru')}</div>
+  ${scripts}
   <noscript><style>
     .controls{display:none}
     .site-header{position:relative}
@@ -91,8 +85,7 @@ fs.writeFileSync(path.join(root, 'index.html'), `<!doctype html>
 `);
 const {IRI_CONTACT, IRI_PARTNERSHIP} = context.window;
 const partnerStyles = stylesFor(['partnership.css']);
-const partnerScripts = scriptsFor(['terminal-art.js', 'partnership.js']);
-const partnerSubject = IRI_CONTENT.ru.contact.subject;
+const partnerScripts = scriptsFor(['content.js', 'terminal-art.js', 'partnership.js']);
 const partnerPage = IRI_PARTNERSHIP.page('ru', IRI_CONTACT.email);
 fs.writeFileSync(path.join(root, 'partnership.html'), `<!doctype html>
 <html lang="ru">
@@ -101,10 +94,11 @@ fs.writeFileSync(path.join(root, 'partnership.html'), `<!doctype html>
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#121311">
   <title>${esc(IRI_PARTNERSHIP.labels.ru.title)} · ИРИ</title>
-  ${gateHead(partnerStyles)}
+  ${pageHead(partnerStyles)}
 </head>
-<body class="partnership-page" data-contact-email="${esc(IRI_CONTACT.email)}" data-subject-ru="${esc(partnerSubject)}" data-subject-en="${esc(IRI_CONTENT.en.contact.subject)}">
-  ${gateBody(partnerStyles, partnerScripts, partnerPage)}
+<body class="partnership-page" data-endpoint="${esc(endpoint)}">
+  <div id="app">${partnerPage}</div>
+  ${partnerScripts}
 </body>
 </html>
 `);
@@ -123,11 +117,9 @@ fs.writeFileSync(path.join(root, 'privacy.html'), `<!doctype html>
   <meta property="og:locale" content="ru_RU">
   <link rel="stylesheet" href="${asset('assets/site.css')}">
   ${stylesFor(['partnership.css', 'institute.css', 'site-map.css'])}
-  <script defer src="${asset('assets/consent.js')}"></script>
   <script defer src="${asset('assets/region.js')}"></script>
 </head>
 <body class="partnership-page institute-page">
-  ${consentMarkup('', false)}
   <div id="app">${privacy.page('ru')}</div>
   <template id="region-en" data-title="${esc(privacyTitle('en'))}" data-description="${esc(privacy.copy.en.intro)}">${privacy.page('en')}</template>
 </body>
@@ -135,7 +127,7 @@ fs.writeFileSync(path.join(root, 'privacy.html'), `<!doctype html>
 `);
 const regionScripts = scriptsFor(['interface-reveal.js', 'region-project.js', 'region.js'], '../');
 const instituteScripts = scriptsFor(['region.js'], '../');
-const regionStyles = stylesFor(['reveal.css', 'region-map.css'], '../');
+const regionStyles = stylesFor(['reveal.css', 'region-map.css', 'site-map.css'], '../');
 const instituteStyles = stylesFor(['partnership.css', 'institute.css', 'region-map.css', 'site-map.css'], '../');
 const regionDir = path.join(root, 'regions');
 fs.mkdirSync(regionDir, {recursive: true});
@@ -170,11 +162,12 @@ for (const group of IRI_RENDER.atlasGroups) {
   <meta property="og:title" content="${esc(ru.title)}">
   <meta property="og:description" content="${esc(ru.description)}">
   ${url ? `<link rel="canonical" href="${url}"><meta property="og:url" content="${url}">` : ''}
-  ${gateHead(pageStyles, '../')}
+  ${pageHead(pageStyles, '../')}
 </head>
 <body class="${institute ? 'partnership-page institute-page' : 'region-page'}">
-  ${gateBody(pageStyles, institute ? instituteScripts : regionScripts, ru.markup, '../')}
-  ${profiles.map(profile => `<template id="region-${profile.lang}" data-title="${esc(profile.title)}" data-description="${esc(profile.description)}">${profile.markup}</template>`).join('\n  ')}
+  <div id="app">${ru.markup}</div>
+  ${profiles.slice(1).map(profile => `<template id="region-${profile.lang}" data-title="${esc(profile.title)}" data-description="${esc(profile.description)}">${profile.markup}</template>`).join('\n  ')}
+  ${institute ? instituteScripts : regionScripts}
 </body>
 </html>
 `);
