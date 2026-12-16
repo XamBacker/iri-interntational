@@ -6,7 +6,7 @@ window.IRI_CONTENT = {
       "offer": "Российские фильмы и сериалы за рубежом",
       "audience": "Для телеканалов, онлайн-кинотеатров, продюсеров и ведомств",
       "title": "От поддержки авторов до международного показа",
-      "lead": "ИРИ поддерживает создание сериалов, документальных фильмов и анимации. Предлагаем подобрать проект для вашей аудитории или снять новую историю вместе.",
+      "lead": "ИРИ поддерживает создание сериалов, документальных фильмов и анимации.",
       "scale": [["3 000+", "онлайн-проектов с 2020 года"], ["28 млрд", "просмотров"]],
       "next": "Пилот в Сухуме"
     },
@@ -664,7 +664,7 @@ window.IRI_CONTENT = {
       "offer": "Russian films and series for international audiences",
       "audience": "For broadcasters, streaming services, producers and public agencies",
       "title": "From supporting creators to reaching audiences abroad",
-      "lead": "IRI helps creators produce series, documentaries and animation. International partners can choose a title for local viewers or develop an original story with us.",
+      "lead": "IRI helps creators produce series, documentaries and animation.",
       "scale": [["3,000+", "online projects since 2020"], ["28 billion", "views"]],
       "next": "The Sukhum pilot"
     },
