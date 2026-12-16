@@ -7,12 +7,12 @@
   const atlasGroups = ['pilot', 'markets', 'practices'];
   const projectLabels = {
     ru: {
-      routes: 'Возможности дистрибуции', related: 'Связанные проекты', full: 'Открыть постер в полном размере',
-      back: 'К постерам', proposal: 'Предложение из исследования', evidence: 'Данные для исследования', hypothesis: 'Гипотеза для проверки'
+      routes: 'Где и как показать проект', related: 'Связанные проекты', full: 'Открыть постер в полном размере',
+      back: 'К постерам', proposal: 'Предложение по показу', evidence: 'Опыт на рынке', hypothesis: 'Идея для обсуждения'
     },
     en: {
-      routes: 'Distribution opportunities', related: 'Related projects', full: 'Open full-size poster',
-      back: 'Back to posters', proposal: 'Research proposal', evidence: 'Research evidence', hypothesis: 'Working hypothesis'
+      routes: 'Where and how to screen this title', related: 'Related projects', full: 'Open full-size poster',
+      back: 'Back to posters', proposal: 'Screening proposal', evidence: 'Local experience', hypothesis: 'Idea for discussion'
     }
   };
 
@@ -23,8 +23,9 @@
     return `<a class="screening-link" href="${esc(href)}">${lang === 'ru' ? 'Обсудить показ' : 'Discuss a screening'} ${arrow('↗')}</a>`;
   }
 
-  function projectRoutes(roadmap, project, lang, currentRegion = null) {
-    const routes = project.routes;
+  function projectRoutes(roadmap, project, lang, currentRegion = null, preferred = currentRegion) {
+    const routes = preferred ? [...project.routes].sort((a,b) =>
+      Number(b.market === preferred) - Number(a.market === preferred)) : project.routes;
     const labels = projectLabels[lang];
     return `<ul class="project-routes" role="list">${routes.map(route => {
       const market = roadmap.markets.find(item => item.id === route.market);
@@ -72,14 +73,19 @@
     return `regions/${encodeURIComponent(place.id)}.html?lang=${lang}`;
   }
 
-  function atlasDetail(roadmap, group, place, lang) {
+  function atlasDetail(roadmap, group, place, lang, selected = null) {
+    const ru = lang === 'ru';
+    const region = regionHref(place, lang);
+    const projects = group === 'pilot' ? (ru ? 'О пилоте' : 'Pilot details') : (ru ? 'Все проекты' : 'All projects');
     return `<p class="atlas-context mono">${esc(regionContext(roadmap, group, place))}</p>
-      <h3 class="eyebrow"><a class="atlas-region-link" href="${regionHref(place, lang)}" data-frame-type>${esc(regionName(group, place))}</a></h3>
-      <p class="atlas-description" data-frame-type>${esc(place.text)}</p>
-      ${group === 'practices' ? '' : `<div class="region-actions">
-        ${screeningLink(lang, place.id)}
-        <a class="region-projects-link" href="${regionHref(place, lang)}">${lang === 'ru' ? 'Все проекты' : 'All projects'} ${arrow('↗')}</a>
-      </div>`}`;
+      <h3 class="eyebrow"><a class="atlas-region-link" href="${region}" data-frame-type>${esc(regionName(group, place))}</a></h3>
+      <p class="atlas-description" data-frame-type>${esc(place.text)}</p>${selected ? `
+      <p class="atlas-selection">${ru ? 'Ваш выбор' : 'Selected title'} · <a href="#project-${esc(selected.id)}" data-project="${esc(selected.id)}" data-projects-market="${esc(place.id)}" aria-haspopup="dialog">${esc(selected.title)}</a></p>` : ''}
+      <div class="region-actions">
+        ${group === 'practices' ? `<a class="region-projects-link" href="${region}">${ru ? 'Изучить практику' : 'Explore this approach'} ${arrow('↗')}</a>`
+          : `${screeningLink(lang, place.id, selected?.id)}
+          <a class="region-projects-link" href="${region}">${projects} ${arrow('↗')}</a>`}
+      </div>`;
   }
 
   function relatedFrame(project, placeId, lang, standalone = false) {
@@ -101,8 +107,8 @@
     </article>`;
   }
 
-  function interactiveDetail(roadmap, group, place, linked, lang) {
-    const front = `<div class="atlas-region atlas-track-card atlas-front">${atlasDetail(roadmap, group, place, lang)}</div>`;
+  function interactiveDetail(roadmap, group, place, linked, lang, selected) {
+    const front = `<div class="atlas-region atlas-track-card atlas-front">${atlasDetail(roadmap, group, place, lang, selected)}</div>`;
     if (!linked.length) return front;
     return `${front}<div class="atlas-projects-tracker">${linked.map(project => relatedFrame(project, place.id, lang)).join('')}</div>`;
   }
@@ -169,8 +175,12 @@
         <div class="region-copy">
           <p class="atlas-context mono">${esc(regionContext(roadmap, group, place))}</p>
           <h1 class="eyebrow">${esc(regionName(group, place))}</h1>
-          <p class="region-description">${esc(place.text)}</p>
-          ${screeningLink(lang, place.id, null, place.id)}
+          <p class="region-description">${esc(place.text)}</p>${place.outlook ? `
+          <p class="region-description">${esc(place.outlook)}</p>` : ''}
+          <div class="region-actions">
+            ${screeningLink(lang, place.id, null, place.id)}
+            <a class="region-projects-link" href="../index.html?lang=${lang}&amp;region=${esc(place.id)}#programme">${lang === 'ru' ? 'Международная программа' : 'International programme'} ${arrow('↗')}</a>
+          </div>
         </div>
         ${regionMap(group, place, lang)}
       </header>
@@ -193,7 +203,7 @@
         </label>
         <div class="atlas-modes" role="group" aria-label="${esc(ui.label)}">
           ${atlasGroups.map(group => `<button type="button" data-atlas-group="${group}" aria-pressed="${group === 'pilot'}" aria-controls="atlas-detail">
-            <i class="atlas-hatch hatch-${group}" aria-hidden="true"></i>${esc(ui[group])}</button>`).join('')}
+            <i class="atlas-hatch hatch-${group}" aria-hidden="true"></i><span>${esc(ui[group])}</span></button>`).join('')}
         </div>
         <canvas id="market-globe" role="img" aria-label="${esc(ui.label)}"></canvas>
         <svg class="atlas-tracking" aria-hidden="true" focusable="false">
@@ -221,11 +231,129 @@
   }
 
   function marketSection(roadmap, lang, items) {
+    const ru = lang === 'ru';
     return `<section id="roadmap" class="section wrap" data-interface-reveal aria-label="${esc(roadmap.globe.label)}">
       <div class="atlas-layout" id="pilot" tabindex="-1">
         ${atlas(roadmap, items, lang)}
       </div>
-      </section>`;
+      <div class="atlas-bridge">
+        <div>
+          <h2 class="eyebrow">${esc(roadmap.globe.practices)}</h2>
+          <p>${ru
+            ? 'На площадке корейского агентства <a href="#practice-kocca">KOCCA</a> продюсеры подбирают проекты по запросу покупателей. Французский <a href="#practice-cnc">CNC</a> помогает авторам из разных стран вместе написать первую серию. Оба подхода можно применить в программе ИРИ.'
+            : 'On the platform run by South Korea’s <a href="#practice-kocca">KOCCA</a>, producers match titles to buyers’ briefs. France’s <a href="#practice-cnc">CNC</a> helps writers from different countries co-write a pilot. IRI could draw on both approaches.'}</p>
+        </div>
+        <a class="flow-link mono" href="#programme">${ru ? 'К программе' : 'View programme'} ${arrow('↓')}</a>
+      </div>
+    </section>`;
+  }
+
+  function programmeSection({programme, projects, roadmap}) {
+    const list = programme.pilotProjects.map(({title, project}) => {
+      if (!project) return `<li>${esc(title)}</li>`;
+      const item = projects.items.find(p => p.id === project);
+      const id = esc(item.id);
+      return `<li><a id="programme-${id}" href="#project-${id}" data-project="${id}" aria-haspopup="dialog">${esc(item.title)} ${arrow('↗')}</a></li>`;
+    });
+    return `<section id="programme" class="flow-section wrap" data-interface-reveal aria-labelledby="programme-title">
+      <header class="programme-heading mono">
+        <h2 id="programme-title" data-type-reveal>${esc(programme.title)}</h2>
+        <span>${programme.year}</span>
+      </header>
+      <div class="programme-stage">
+        <div class="programme-results">
+          <h3>${esc(programme.origin)} <span>×</span> ${esc(roadmap.pilot[0].name)}</h3>
+          <div class="programme-counts">
+            <div>
+              <strong>${list.length}</strong>
+              <p>${programme.countLabel.map(esc).join('<br>')}</p>
+            </div>
+            <div>
+              <strong>${programme.budgetMillions}<span>+</span> <small>${esc(programme.budgetUnit)}</small></strong>
+              <p>${programme.budgetLabel.map(esc).join('<br>')}</p>
+            </div>
+          </div>
+        </div>
+        <details class="programme-projects">
+          <summary>
+            <span>${esc(programme.showProjects)} ${arrow('+')}</span>
+            <span>${esc(programme.showResults)} ${arrow('−')}</span>
+          </summary>
+          <ol aria-label="${esc(programme.showProjects)}">${list.join('')}</ol>
+        </details>
+      </div>
+    </section>`;
+  }
+
+  // A fan of signal traces, all returning to the same horizontal baseline.
+  function signalTraces() {
+    const traces = Array.from({length: 21}, (_, i) => {
+      const offset = 2 * i;
+      const amplitude = 10 - i;
+      return `<path d="M0 60 C58 60 70 ${60-i} ${100+offset} 60 S${168+offset} ${60+5*amplitude} ${196+offset} 60 S${254+offset} ${60-6.6*amplitude} ${290+offset} 60 S${374+offset} 60 480 60"/>`;
+    });
+    return `<svg class="format-signal" viewBox="0 0 480 120" stroke="currentColor" fill="none" aria-hidden="true" focusable="false">${traces.join('')}</svg>`;
+  }
+
+  function partnershipSection({partnership}, lang) {
+    const ru = lang === 'ru';
+    return `<section id="partnership" class="flow-section wrap" data-interface-reveal aria-labelledby="partnership-title">
+      <header class="format-heading">
+        <h2 class="flow-title" id="partnership-title" data-type-reveal>${esc(partnership.title)}</h2>
+        ${signalTraces()}
+        <div class="format-context mono" hidden>
+          <span data-format-context></span>
+          <button type="button" data-clear-selection>${ru ? 'Сбросить выбор' : 'Clear selection'} ${arrow('×')}</button>
+        </div>
+      </header>
+      <ul class="formats" role="list">${partnership.formats.map(({id, title, action, text}) =>
+        `<li><a href="partnership.html?lang=${lang}&amp;format=${id}&amp;from=partnership" data-format="${id}">
+          <h3>${esc(action)}<span class="sr-only"> (${esc(title)})</span></h3>
+          <p>${esc(text)}</p>
+          ${arrow('↗')}
+        </a></li>`).join('')}
+      </ul>
+    </section>`;
+  }
+
+  const symbols = {
+    search: '<circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/>',
+    shuffle: '<path d="M3 6h2c5 0 8 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-3.5M14 9c1.5-2 2.5-3 4-3h3m-3-3 3 3-3 3"/>',
+    fit: '<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><path d="M8 9h8v6H8z"/>',
+    grid: '<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>',
+    plus: '<path d="M4 12h16M12 4v16"/>',
+    minus: '<path d="M4 12h16"/>',
+    close: '<path d="m6 6 12 12M6 18 18 6"/>',
+    down: '<path d="M12 3v17m-6-6 6 6 6-6"/>'
+  };
+  const icon = key => `<svg width="20" height="20" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${symbols[key]}</svg>`;
+
+  function mapBar(ru) {
+    const button = (action, symbol, label, content = '') => `<button type="button" data-map="${action}" title="${label}" aria-label="${label}" aria-controls="projects">${icon(symbol)}${content}</button>`;
+    const random = ru ? 'Случайный проект' : 'Random project';
+    const find = ru ? 'Найти проект' : 'Find a project';
+    const next = ru ? 'Об ИРИ' : 'About IRI';
+    return `<div class="poster-tools mono" role="group" aria-label="${ru ? 'Управление мозаикой' : 'Poster map controls'}" hidden>
+      <button type="button" data-map="search" aria-expanded="false" aria-controls="poster-search" aria-label="${find}" title="${find}">${icon('search')}<span>${ru ? 'Поиск' : 'Search'}</span></button>
+      ${button('random', 'shuffle', random, '<span>' + random + '</span>')}
+      <span class="poster-guide" id="poster-guide"></span>
+      <div class="poster-scale">
+        ${button('out', 'minus', ru ? 'Отдалить' : 'Zoom out')}
+        ${button('home', 'fit', ru ? 'Показать все постеры' : 'Fit all posters', '<span data-map-scale>100%</span>')}
+        ${button('in', 'plus', ru ? 'Приблизить' : 'Zoom in')}
+      </div>
+      ${button('next', 'down', next, '<span>' + next + '</span>')}
+      <div id="poster-search" hidden>
+        <div class="poster-search-row">
+          ${icon('search')}<input type="search" placeholder="${ru ? 'Название проекта' : 'Project title'}" aria-label="${find}" autocomplete="off" spellcheck="false">
+          ${button('close', 'close', ru ? 'Закрыть поиск' : 'Close search')}
+        </div>
+        <ul class="poster-results"></ul>
+        <p data-map-empty hidden>${ru ? 'Нет совпадений' : 'No results'}</p>
+      </div>
+      <button type="button" class="poster-selected" data-map="open" hidden><span></span>${arrow('↗')}</button>
+      <span class="sr-only" aria-live="polite" data-map-status></span>
+    </div>`;
   }
 
   function page(lang = 'ru') {
@@ -246,7 +374,7 @@
     const countriesLabel = ru ? 'Страны' : 'Countries';
     const partnership = `partnership.html?lang=${lang}`;
     const posters = c.projects.items.map((item, index) => `
-      <a class="scene-poster" id="scene-${item.id}" href="#project-${item.id}" data-project="${item.id}" aria-haspopup="dialog"
+      <a class="scene-poster" id="scene-${item.id}" draggable="false" href="#project-${item.id}" data-project="${item.id}" aria-haspopup="dialog"
         aria-label="${esc(item.title)}" title="${esc(item.title)}"><img src="${item.thumb}" data-full="${esc(item.image)}" alt=""
         width="${item.width}" height="${item.height}" decoding="async" loading="${index < 9 ? 'eager' : 'lazy'}"></a>`).join('');
 
@@ -257,7 +385,9 @@
         <nav class="header-links mono" aria-label="${ru ? 'Разделы' : 'Sections'}">
           <a href="#projects">${projectsLabel}</a>
           <a href="#roadmap">${countriesLabel}</a>
-          <a class="header-cta" href="${partnership}">${cta} ${arrow('↗')}</a>
+          <a href="#programme">${ru ? 'Программа' : 'Programme'}</a>
+          <a href="#partnership">${cta}</a>
+          <a class="header-cta" href="${partnership}">${ru ? 'Заявка' : 'Enquire'} ${arrow('↗')}</a>
         </nav>
         <div class="controls mono">
           <div class="languages" role="group" aria-label="${ui.languages}">
@@ -276,7 +406,9 @@
           <div class="intro-camera">
             <div class="intro-grid" aria-hidden="true"></div>
             <canvas class="intro-globe" aria-hidden="true"></canvas>
-            <div id="projects" class="intro-posters" role="group" tabindex="-1" aria-label="${ui.posters}">${posters}</div>
+            <div class="poster-window">
+              <div id="projects" class="intro-posters" role="group" tabindex="-1" aria-label="${ui.posters}">${posters}</div>
+            </div>
             <div class="intro-logo" aria-hidden="true">${logo()}</div>
             <canvas class="intro-pixels" aria-hidden="true"></canvas>
             <div class="intro-copy">
@@ -284,25 +416,33 @@
               <h1 id="intro-title" data-intro-type>${esc(hero.title)}</h1>
               <span class="static-audience">${esc(hero.audience)}</span>
               <p data-intro-type>${esc(hero.lead)}</p>
-              <a class="button primary" href="${partnership}">${ru ? 'Обсудить показ' : 'Discuss a screening'} ${arrow('↗')}</a>
+              <div class="intro-scale">${hero.scale.map(([value, name]) =>
+                `<div><strong class="mono">${esc(value)}</strong> ${esc(name)}</div>`).join('')}</div>
+              <a class="button primary" href="#pilot">${esc(hero.next)} ${arrow('↓')}</a>
             </div>
             <div class="intro-caption">
               <p class="eyebrow">${esc(hero.eyebrow)}</p>
               <p class="intro-offer">${esc(hero.offer)}</p>
               <p class="intro-audience">${esc(hero.audience)}</p>
+              <div class="intro-launch mono">
+                <a href="#projects">${icon('grid')}${ru ? 'Все проекты' : 'All projects'}</a>
+                <a href="#projects" data-map-random>${icon('shuffle')}${ru ? 'Случайный проект' : 'Random project'}</a>
+              </div>
             </div>
           </div>
           <div class="intro-playback mono" hidden>
             <button type="button" class="scroll-guide" data-intro-step>${arrow('↓')} <span></span></button>
-            <div class="intro-progress" aria-hidden="true"></div>
-            <span class="intro-pick" hidden>${ru ? 'Выберите постер' : 'Select a poster'}</span>
+            <input class="intro-progress" type="range" min="0" max="1000" step="1" value="0" aria-label="${ru ? 'Перемотка заставки' : 'Seek intro'}">
             <button type="button" data-intro-toggle></button>
             <button type="button" data-intro-skip>${ru ? 'Пропустить' : 'Skip'} ${arrow('⇥')}</button>
           </div>
+          ${mapBar(ru)}
         </div>
       </section>
       ${marketSection(roadmap, lang, c.projects.items)}
-      ${window.IRI_SITE_MAP.render({lang, roadmap, projects: c.projects.items})}
+      ${programmeSection(c)}
+      ${partnershipSection(c, lang)}
+      ${window.IRI_SIGNOFF.render(lang, logo())}
     </main>
     <dialog id="poster-dialog" aria-labelledby="dialog-title">
       <div class="dialog-header">

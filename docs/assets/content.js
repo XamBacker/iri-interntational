@@ -2,11 +2,13 @@
 window.IRI_CONTENT = {
   "ru": {
     "hero": {
-      "eyebrow": "Международная дистрибуция",
-      "offer": "Российские фильмы и сериалы",
-      "audience": "Для телеканалов, онлайн‑кинотеатров и фестивалей",
-      "title": "Российский цифровой контент на зарубежных рынках",
-      "lead": "Институт развития интернета поддерживает создание фильмов, сериалов и анимации. Выберите проект для показа в вашей стране."
+      "eyebrow": "Институт развития интернета",
+      "offer": "Российские фильмы и сериалы за рубежом",
+      "audience": "Для телеканалов, онлайн-кинотеатров, продюсеров и ведомств",
+      "title": "От поддержки авторов до международного показа",
+      "lead": "ИРИ поддерживает создание сериалов, документальных фильмов и анимации. Предлагаем подобрать проект для вашей аудитории или снять новую историю вместе.",
+      "scale": [["3 000+", "онлайн-проектов с 2020 года"], ["28 млрд", "просмотров"]],
+      "next": "Пилот в Сухуме"
     },
     "cities": [
       {
@@ -521,7 +523,7 @@ window.IRI_CONTENT = {
               "market": "abkhazia",
               "basis": "evidence",
               "kind": "Предпремьерный просмотр для местной редакции",
-              "reason": "В исследовании зафиксировано начало съёмок. Когда появится готовый фрагмент, представительство в Сухуме сможет обсудить с продюсером и местной редакцией язык и условия первого показа."
+              "reason": "Премьера комедии о двух семьях намечена на апрель 2027 года. До релиза местная редакция может запросить фрагмент у продюсера и обсудить язык и условия показа в Абхазии."
             }
           ]
         }
@@ -534,7 +536,7 @@ window.IRI_CONTENT = {
         "pilot": "Пилот",
         "markets": "Рынки",
         "marketsTitle": "Все карточки рынков",
-        "practices": "Институты",
+        "practices": "Мировые практики",
         "marketDetail": "Возможный первый шаг",
         "previous": "Предыдущее направление",
         "next": "Следующее направление",
@@ -544,7 +546,8 @@ window.IRI_CONTENT = {
         {
           "id": "abkhazia", "name": "Абхазия", "city": "Сухум",
           "title": "Пилот в Абхазии",
-          "text": "В Сухуме ИРИ открыл представительство и начал работу с местными медиа. Вместе с партнёрами здесь планируют показы, мастер-классы и встречи с авторами. Пилот поможет понять, как запускать такие программы на других рынках."
+          "text": "В апреле 2026 года ИРИ подписал меморандум с Минкультуры Абхазии и открыл представительство в Сухуме. За год поддержку получили восемь совместных медиапроектов с общим бюджетом свыше 800 млн рублей.",
+          "outlook": "Большинство премьер намечено на 2027 год. В феврале на START ожидается комедия «А-Инвестор», в апреле — «Абхазские каникулы». Местные редакции могут предложить площадку для показа или встречи с авторами."
         }
       ],
       "filterLabel": "Направления",
@@ -603,9 +606,35 @@ window.IRI_CONTENT = {
       ],
       "transition": "На каждом рынке формат работы будет зависеть от местной аудитории и возможностей партнёров."
     },
-    "nextStage": {
-      "title": "Следующий этап",
-      "text": "ИРИ планирует применить опыт Абхазии при запуске проектов на других рынках."
+    "programme": {
+      "title": "Международная программа",
+      "year": 2026,
+      "origin": "Россия",
+      "countLabel": ["совместных проектов", "при поддержке ИРИ"],
+      "budgetMillions": 800,
+      "budgetUnit": "млн ₽",
+      "budgetLabel": ["общий бюджет", "проектов"],
+      "showProjects": "Все проекты пилота",
+      "showResults": "К результатам",
+      "pilotProjects": [
+        {"title": "А-Инвестор"},
+        {"project": "abkhazskie-kanikuly"},
+        {"title": "Доброволец 2"},
+        {"title": "Абхазия: ешь, молись, дыши"},
+        {"title": "Люди Абхазии"},
+        {"title": "Молодёжь ищет Бога"},
+        {"title": "Свет православия в Абхазии"},
+        {"title": "Чудесное слово в горах Кавказа"}
+      ]
+    },
+    "partnership": {
+      "title": "Партнёрство",
+      "formats": [
+        {"id":"distribution", "title":"Дистрибуция", "action":"Обсудить показ", "text":"Подберём сериал для вашего канала или онлайн-кинотеатра."},
+        {"id":"production", "title":"Совместное производство", "action":"Снять сериал вместе", "text":"Начнём с вашей идеи и сценария первой серии."},
+        {"id":"support", "title":"Финансовая и организационная поддержка", "action":"Поддержать выпуск", "text":"Можно оплатить перевод или предоставить зал для премьеры."},
+        {"id":"media", "title":"Информационное партнёрство", "action":"Стать медиапартнёром", "text":"Организуем интервью с авторами или обсуждение после показа."}
+      ]
     },
     "footer": {
       "credit": "АНО «Институт развития интернета»",
@@ -631,11 +660,13 @@ window.IRI_CONTENT = {
   },
   "en": {
     "hero": {
-      "eyebrow": "International distribution",
-      "offer": "Russian films and series",
-      "audience": "For broadcasters, streaming services and festivals",
-      "title": "Russian digital content in international markets",
-      "lead": "Choose a film, series or animation supported by the Institute for Internet Development and discuss a screening in your country."
+      "eyebrow": "Institute for Internet Development",
+      "offer": "Russian films and series for international audiences",
+      "audience": "For broadcasters, streaming services, producers and public agencies",
+      "title": "From supporting creators to reaching audiences abroad",
+      "lead": "IRI helps creators produce series, documentaries and animation. International partners can choose a title for local viewers or develop an original story with us.",
+      "scale": [["3,000+", "online projects since 2020"], ["28 billion", "views"]],
+      "next": "The Sukhum pilot"
     },
     "cities": [
       {
@@ -1150,7 +1181,7 @@ window.IRI_CONTENT = {
               "market": "abkhazia",
               "basis": "evidence",
               "kind": "Local editorial preview",
-              "reason": "The study records the start of filming. Once footage is ready, the Sukhum office could discuss language and first screening rights with the producer and a local editor."
+              "reason": "This comedy about two families is due to premiere in April 2027. Local editors could request a preview from the producer to discuss language options and screening rights in Abkhazia."
             }
           ]
         }
@@ -1163,7 +1194,7 @@ window.IRI_CONTENT = {
         "pilot": "Pilot",
         "markets": "Markets",
         "marketsTitle": "All market profiles",
-        "practices": "Institutions",
+        "practices": "Global practices",
         "marketDetail": "Possible first step",
         "previous": "Previous location",
         "next": "Next location",
@@ -1173,7 +1204,8 @@ window.IRI_CONTENT = {
         {
           "id": "abkhazia", "name": "Abkhazia", "city": "Sukhum",
           "title": "Pilot in Abkhazia",
-          "text": "IRI opened a representative office in Sukhum and began working with local media. Together with local partners, IRI plans to organise screenings, workshops and meetings with creators. The pilot will help IRI understand how to run similar programmes in other markets."
+          "text": "In April 2026, IRI signed a memorandum with Abkhazia’s Ministry of Culture and opened an office in Sukhum. That year, IRI backed eight joint media projects with a combined budget of over 800 million roubles.",
+          "outlook": "Most premieres are planned for 2027. A-Investor is due on START in February, followed by Abkhaz Holidays in April. Local media can offer to host a screening or a discussion with the creators."
         }
       ],
       "filterLabel": "Market regions",
@@ -1216,7 +1248,7 @@ window.IRI_CONTENT = {
         },
         {
           "id": "brazil", "name": "Brazil", "regions": ["latam", "brics"],
-          "text": "Cultura Play could try two episodes of the animated series Tekhnolike in Brazilian Portuguese for children aged 9–12. A local team could also make short science programmes with experiments viewers can repeat at home."
+          "text": "Cultura Play could try two episodes of the animated series Technolike in Brazilian Portuguese for children aged 9–12. A local team could also make short science programmes with experiments viewers can repeat at home."
         }
       ],
       "practicesTitle": "International approaches we studied",
@@ -1232,9 +1264,35 @@ window.IRI_CONTENT = {
       ],
       "transition": "The approach in each market will depend on local audiences and what partners can contribute."
     },
-    "nextStage": {
-      "title": "Next stage",
-      "text": "IRI plans to draw on its experience in Abkhazia when launching projects in other markets."
+    "programme": {
+      "title": "International programme",
+      "year": 2026,
+      "origin": "Russia",
+      "countLabel": ["joint projects", "supported by IRI"],
+      "budgetMillions": 800,
+      "budgetUnit": "million ₽",
+      "budgetLabel": ["combined", "project budget"],
+      "showProjects": "All pilot projects",
+      "showResults": "Back to results",
+      "pilotProjects": [
+        {"title": "A-Investor"},
+        {"project": "abkhazskie-kanikuly"},
+        {"title": "The Volunteer 2"},
+        {"title": "Abkhazia: Eat, Pray, Breathe"},
+        {"title": "People of Abkhazia"},
+        {"title": "Young People in Search of God"},
+        {"title": "The Light of Orthodoxy in Abkhazia"},
+        {"title": "The Miraculous Word in the Caucasus Mountains"}
+      ]
+    },
+    "partnership": {
+      "title": "Partnerships",
+      "formats": [
+        {"id":"distribution", "title":"Distribution", "action":"Discuss a screening", "text":"We’ll find a series for your channel or streaming service."},
+        {"id":"production", "title":"Co-production", "action":"Co-produce a series", "text":"We’ll start with your idea and develop a pilot script together."},
+        {"id":"support", "title":"Financial and organisational support", "action":"Support a release", "text":"Fund a translation or offer a venue for the premiere."},
+        {"id":"media", "title":"Media partnership", "action":"Become a media partner", "text":"Interview the creators or host a discussion after the screening."}
+      ]
     },
     "footer": {
       "credit": "Institute for Internet Development (IRI)",

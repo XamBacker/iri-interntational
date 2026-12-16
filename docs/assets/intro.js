@@ -64,7 +64,12 @@
     const skip = playback.querySelector('[data-intro-skip]');
     const step = playback.querySelector('[data-intro-step]');
     const guide = step.lastElementChild;
-    const pick = playback.querySelector('.intro-pick');
+    const scrub = playback.querySelector('.intro-progress');
+    const viewport = section.querySelector('.poster-window');
+    const map = window.IRI_POSTER_MAP.mount(section, {
+      lang, motion: () => !reducedMotion.matches && effectsEnabled(),
+      next: () => staticMode ? document.querySelector('.header-links a[href="#roadmap"]').click() : finishOpening()
+    });
     const ru = lang === 'ru';
     const duration = 3200;
     const grid = section.querySelector('.intro-grid');
@@ -135,6 +140,10 @@
       const reveal = 1 - smooth((progress - .015) / .16);
       caption.style.opacity = reveal;
       caption.hidden = !reveal;
+      caption.inert = reveal < .5;
+      const atWall = openingDone && progress === geometry.wallStop;
+      playback.hidden = atWall;
+      map.sync(atWall, view);
       const playing = !openingDone && !paused;
       const label = openingDone ? (ru ? 'Повторить' : 'Replay')
         : playing ? (ru ? 'Пауза' : 'Pause') : (ru ? 'Продолжить' : 'Resume');
@@ -143,11 +152,14 @@
       if (toggle.textContent !== text) toggle.textContent = text;
       toggle.hidden = !canPlay || !effectsEnabled();
       const direction = beforeWall() ? (ru ? 'Листайте вниз' : 'Scroll down')
-        : beforeCopy() ? (ru ? 'О программе' : 'About IRI') : (ru ? 'К странам' : 'Countries');
+        : beforeCopy() ? (ru ? 'Об ИРИ' : 'About IRI') : (ru ? 'К пилоту' : 'View pilot');
       if (guide.textContent !== direction) guide.textContent = direction;
       skip.hidden = !beforeWall();
-      pick.hidden = !openingDone || Math.abs(progress - geometry.wallStop) > .035;
-      playback.style.setProperty('--played', String(openingDone ? 1 : openingElapsed / duration));
+      scrub.hidden = toggle.hidden;
+      const value = openingDone ? 1 : openingElapsed / duration;
+      scrub.value = Math.round(value * 1000);
+      scrub.setAttribute('aria-valuetext', Math.round(value * 100) + '%');
+      playback.style.setProperty('--played', value * 100 + '%');
     }
     function schedule() {
       if (!raf && !destroyed && !document.hidden) raf = requestAnimationFrame(update);
@@ -156,6 +168,7 @@
       if (destroyed) return;
       const nextStatic = reducedMotion.matches || !path || !links.length;
       if (nextStatic !== staticMode) {
+        map.sync(false);
         staticMode = nextStatic;
         section.classList.toggle('intro-static', staticMode);
         playback.hidden = staticMode;
@@ -167,8 +180,7 @@
         }
         seenExtras.length = 0; previousPose = ''; lastPixelFrame = ''; currentZoomControls = undefined;
       }
-      if (staticMode) return;
-      const width = cameraBox.clientWidth, height = cameraBox.clientHeight;
+      const width = viewport.clientWidth, height = viewport.clientHeight;
       if (!width || !height) return;
       const density = Math.min(window.devicePixelRatio || 1, 2, 2000 / Math.max(width, height));
       if (!view || width !== view.width || height !== view.height || density !== dpr) {
@@ -180,6 +192,12 @@
         }
         dpr = density; canvas.width = Math.round(width*dpr); canvas.height = Math.round(height*dpr);
         textures = null; lastPixelFrame = ''; previousPose = '';
+      }
+      if (staticMode) {
+        const wall = geometry.wallStop;
+        map.sync(true, view);
+        applyPosters(geometry.frame(view,wall), wall, geometry.posterCamera(view,wall), true);
+        return;
       }
       update(performance.now());
     }
@@ -280,7 +298,7 @@
           exposeLink(i, canPick && inView && p.opacity > .15);
         });
       }
-      field.style.transform = 'translate3d('+camera.x+'px,'+camera.y+'px,0) scale('+camera.scale+')';
+      if (!map.visible) field.style.transform = 'translate3d('+camera.x+'px,'+camera.y+'px,0) scale('+camera.scale+')';
       const pitch = Math.max(view.width, view.height) * camera.scale;
       field.style.setProperty('--source-pigment', greenExposure(pitch));
       // At this magnification the very same tile, at exactly these coordinates,
@@ -399,14 +417,20 @@
       window.scrollTo({top:top + distance() * position, behavior});
       if (behavior === 'instant') update(performance.now());
     }
-    function goToPosters({behavior = 'smooth', focus = false} = {}) {
+    function goToPosters({focus = false, random = false} = {}) {
       openingDone = true;
-      if (staticMode) field.scrollIntoView({behavior:'instant'});
-      else {
-        update(performance.now());
-        seek(geometry.wallStop, behavior);
-      }
+      if (staticMode) viewport.scrollIntoView({behavior:'instant'});
+      else seek(geometry.wallStop);
+      map.enter(random);
       if (focus) field.focus({preventScroll:true});
+    }
+    function scrubOpening() {
+      openingElapsed = Number(scrub.value) * duration / 1000;
+      previousOpeningTick = undefined;
+      paused = true;
+      openingDone = openingElapsed >= duration;
+      if (location.hash !== '#top') history.replaceState(null, '', '#top');
+      seek(0);
     }
     function restart() {
       if (staticMode) { section.scrollIntoView({behavior:'instant'}); return; }
@@ -441,12 +465,13 @@
         document.querySelector('.header-links a[href="#roadmap"]').click();
       }
     }
+    scrub.addEventListener('input', scrubOpening);
     toggle.addEventListener('click', togglePlayback);
     skip.addEventListener('click', finishOpening);
     step.addEventListener('click', advance);
     section.classList.add('intro-enhanced');
     const ro = new ResizeObserver(resize);
-    ro.observe(cameraBox);
+    ro.observe(viewport);
     const io = new IntersectionObserver(entries => {visibility = entries[0].isIntersecting; schedule();});
     io.observe(stage);
     images.forEach(image => image.addEventListener('load',imageReady));
@@ -455,9 +480,13 @@
     document.addEventListener('visibilitychange',visibilityChange);
     reducedMotion.addEventListener('change',resize);
     resize();
-    return {goToPosters, restart, refresh:resize, destroy() {
+    return {goToPosters, restart, refresh:resize, mapState:map.snapshot,
+      restoreMap(state) { resize(); map.restore(state); },
+      destroy() {
       destroyed = true; cancelAnimationFrame(raf);
       ro.disconnect(); io.disconnect();
+      map.destroy();
+      scrub.removeEventListener('input', scrubOpening);
       toggle.removeEventListener('click', togglePlayback);
       skip.removeEventListener('click', finishOpening);
       step.removeEventListener('click', advance);

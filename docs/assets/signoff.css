@@ -1,0 +1,331 @@
+/* One screen below the existing sticky header. All sizing is local to the slate. */
+.broadcast-end {
+  --field: #060705;
+  --guide: color-mix(in srgb, var(--g) 53%, var(--sand));
+  --rule: color-mix(in srgb, var(--guide) 57%, var(--field));
+  --inset: 3.88vw;
+  --edge: 2.8vw;
+  --top-line: 11.6%;
+  --bottom-line: 12.2%;
+  --cross: clamp(13px, 1.4vw, 29px);
+  height: calc(100vh - var(--header-h));
+  height: calc(100dvh - var(--header-h));
+  padding: 0 var(--inset) env(safe-area-inset-bottom, 0px);
+  color: var(--bone);
+  background: var(--field);
+  font: 400 clamp(16px, 1.9vw, 44px)/1.2 var(--sans);
+}
+.broadcast-end iri-signoff { display: block; height: 100%; }
+.broadcast-end #site-map {
+  display: grid;
+  height: 100%;
+  grid-template-rows: var(--top-line) minmax(0, 1fr) var(--bottom-line);
+  grid-template-columns: minmax(0, 1fr);
+}
+.broadcast-end :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  color: inherit;
+  text-decoration: none;
+  text-align: left;
+}
+.broadcast-end :is(button, a):is(:hover, :focus-visible, [aria-expanded="true"]),
+.broadcast-end :is(sup, #end-request, .end-number, .end-rewind span, #contact button span, .end-close span, .end-shortcut span) {
+  color: var(--g);
+}
+.broadcast-end #end-request:is(:hover,:focus-visible) { color: var(--bone); }
+.broadcast-end .end-menu {
+  display: flex;
+  align-items: center;
+  gap: 3.85vw;
+  padding-top: .55vw;
+  border-bottom: 1px solid var(--rule);
+}
+.broadcast-end .end-menu sup {
+  position: relative;
+  top: -.53em;
+  margin-left: .48em;
+  font-size: .62em;
+  font-variant-numeric: tabular-nums;
+}
+.broadcast-end #model { margin-left: auto; }
+.broadcast-end #end-request { gap: .22em; }
+.broadcast-end #end-request span { font-size: .9em; }
+
+.broadcast-end .end-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  container: signoff / size;
+  isolation: isolate;
+}
+/* Equal pitch on both axes with a very soft falloff around the outer cells. */
+.broadcast-end .end-frame::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  --step: clamp(19px, 2.08vw, 50px);
+  --line: rgb(208 242 84 / 5%);
+  background:
+    linear-gradient(to right, var(--line) 1px, transparent 1px) center / var(--step) var(--step),
+    linear-gradient(to bottom, var(--line) 1px, transparent 1px) center / var(--step) var(--step);
+  -webkit-mask-image: radial-gradient(ellipse 66% 56%, black 47%, transparent 90%);
+  mask-image: radial-gradient(ellipse 66% 56%, black 47%, transparent 90%);
+}
+.broadcast-end .end-frame:has(.end-mark[hidden])::before { opacity: .58; }
+.broadcast-end .end-guides {
+  pointer-events: none;
+  position: absolute;
+  inset: 12.5% var(--edge) 14.5%;
+  color: var(--guide);
+  opacity: .83;
+}
+.broadcast-end .end-guides::before,
+.broadcast-end .end-guides::after {
+  content: "";
+  position: absolute;
+  inset: calc(-.5 * var(--cross));
+  --stroke: linear-gradient(currentColor 0 0);
+  background:
+    var(--stroke) left top, var(--stroke) right top, var(--stroke) left bottom, var(--stroke) right bottom;
+  background-repeat: no-repeat;
+}
+.broadcast-end .end-guides::before {
+  inset-block: -.75px;
+  background-size: var(--cross) 1.5px;
+}
+.broadcast-end .end-guides::after {
+  inset-inline: -.75px;
+  background-size: 1.5px var(--cross);
+}
+.broadcast-end .end-mark {
+  position: relative;
+  width: min(77.2vw, 229cqh);
+  color: var(--g);
+  user-select: none;
+}
+.broadcast-end .end-mark canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--raster-width, 100%);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+body:not(.quiet) .broadcast-end .end-mark {
+  filter: drop-shadow(0 0 .65vw rgb(199 239 48 / 17%)) drop-shadow(0 0 1.4vw rgb(196 235 47 / 10%));
+}
+body:not(.quiet) .broadcast-end .end-mark .iri-logo {
+  --rows: repeating-linear-gradient(to bottom, black 0 3px, rgb(0 0 0 / 94%) 3px 4px);
+  -webkit-mask-image: var(--rows);
+  mask-image: var(--rows);
+}
+
+.broadcast-end .end-transport {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding-bottom: 1.45vw;
+  border-top: 1px solid var(--rule);
+  font: 400 clamp(13px, 1.54vw, 34px)/1.25 var(--mono);
+  white-space: nowrap;
+}
+.broadcast-end #contact,
+.broadcast-end .end-slate { display: flex; align-items: center; }
+.broadcast-end #contact { gap: 1.38em; }
+.broadcast-end #contact button { gap: .6em; }
+.broadcast-end .end-slate { gap: 1em; letter-spacing: .112em; }
+.broadcast-end .end-slate::before {
+  content: "";
+  width: .68em;
+  height: .68em;
+  background: var(--g);
+}
+.broadcast-end .end-rewind { justify-self: end; gap: 1em; }
+.broadcast-end .end-rewind span { font: .94em/1 Arial, sans-serif; letter-spacing: -.06em; }
+.broadcast-end .end-counter {
+  position: fixed;
+  z-index: 90;
+  left: var(--inset);
+  bottom: calc(4vh + env(safe-area-inset-bottom, 0px));
+  padding: .3em .55em;
+  background: var(--field);
+  color: var(--g);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.broadcast-end .end-transport:has(.end-counter:not([hidden])) #contact { visibility: hidden; }
+
+/* All four views occupy the very same grid cell as the mark. */
+@media (scripting: enabled) {
+  .broadcast-end iri-signoff:not(:defined) .end-directory { display: none; }
+}
+@media (scripting: none) {
+  .broadcast-end :is(.end-mark, button) { display: none; }
+  .broadcast-end .end-directory { overflow: auto; }
+  .broadcast-end .end-directory :is(.end-panel, .end-scroll) { height: auto; padding-top: 0; }
+  .broadcast-end .end-panel .end-shortcut { position: static; }
+}
+.broadcast-end .end-directory {
+  --tool-row: clamp(44px, 10cqh, 88px);
+  --indent: 2.25vw;
+  position: absolute;
+  inset: 4% calc(var(--edge) + var(--indent)) 6%;
+}
+.broadcast-end .end-close,
+.broadcast-end .end-shortcut {
+  position: absolute;
+  top: 0;
+  height: var(--tool-row);
+  gap: .55em;
+  color: var(--sand);
+  font: 400 clamp(14px, 1.08vw, 23px)/1.25 var(--mono);
+}
+.broadcast-end .end-close { right: 0; z-index: 1; }
+.broadcast-end .end-shortcut { left: 0; }
+.broadcast-end .end-close span { font-size: 1.28em; }
+.broadcast-end .end-panel { height: 100%; padding-top: var(--tool-row); }
+.broadcast-end .end-scroll {
+  height: 100%;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--g-dim) transparent;
+  padding: 6px;
+  margin-inline: -6px;
+}
+.broadcast-end :is(ul, ol) {
+  display: grid;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  align-items: center;
+  column-gap: 3vw;
+}
+.broadcast-end .end-panel a { min-height: 0; }
+.broadcast-end .end-panel .end-shortcut { min-height: 44px; }
+.broadcast-end li a {
+  display: flex;
+  align-items: baseline;
+  padding: .28em 0;
+  gap: .74em;
+  line-height: 1.17;
+  overflow-wrap: anywhere;
+}
+.broadcast-end .end-number { flex: none; font: 400 .6em/1 var(--mono); align-self: flex-start; margin-top: .24em; }
+.broadcast-end #end-projects ol {
+  align-items: start;
+  align-content: space-around;
+  grid-auto-flow: column;
+  grid-template: repeat(9, max-content) / repeat(3, minmax(0, 1fr));
+  font-size: clamp(16px, min(1.46vw, 4cqh), 36px);
+}
+.broadcast-end #end-projects .end-number { font-size: .68em; }
+.broadcast-end #end-countries ol {
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  font-size: clamp(26px, min(3.2vw, 8cqh), 76px);
+}
+.broadcast-end #end-countries .end-number { font-size: .4em; margin-top: .48em; }
+.broadcast-end #end-institutes ul {
+  align-items: start;
+  align-content: space-around;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  font-size: clamp(22px, min(2.5vw, 7cqh), 62px);
+}
+.broadcast-end #end-institutes small {
+  display: block;
+  margin-top: .6em;
+  color: var(--sand);
+  font: 400 clamp(14px, 1.16vw, 28px)/1.35 var(--mono);
+}
+.broadcast-end .end-address {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(14px, 4cqh, 48px);
+  min-height: 100%;
+  padding-bottom: var(--tool-row);
+  overflow-wrap: anywhere;
+}
+.broadcast-end .end-address > span { font-size: 1.6em; }
+.broadcast-end .end-address a { gap: .5em; }
+.broadcast-end .end-address a:first-of-type { font-size: 1.45em; color: var(--g); }
+.broadcast-end .end-address a:first-of-type:hover { text-decoration: underline; }
+.broadcast-end .end-address a:last-child { font: 400 max(14px, .7em)/1.35 var(--mono); color: var(--sand); }
+.broadcast-end .end-address a:last-child:hover { color: var(--g); }
+
+@media (max-width: 930px) {
+  .broadcast-end .end-menu { gap: 3vw; }
+  .broadcast-end #contact { gap: .8em; }
+  .broadcast-end .end-slate { letter-spacing: .075em; gap: .65em; }
+  .broadcast-end #end-institutes ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .broadcast-end #end-projects ol {
+    grid-template: repeat(13, max-content) / repeat(2, minmax(0, 1fr));
+  }
+  .broadcast-end #end-countries ol { font-size: clamp(19px, 3.2vw, 29px); }
+  .broadcast-end .end-panel li a { min-height: 44px; align-items: center; }
+  .broadcast-end li .end-number { align-self: center; margin-top: 0; }
+}
+@media (max-width: 620px) {
+  .broadcast-end {
+    --inset: var(--gutter);
+    --edge: 1.8vw;
+    --top-line: max(88px, 13%);
+    --bottom-line: max(86px, 13%);
+    font-size: clamp(14px, 4.25vw, 20px);
+  }
+  .broadcast-end .end-menu {
+    display: grid;
+    grid-template-columns: auto auto auto;
+    justify-content: space-between;
+    align-content: center;
+    gap: 0;
+    padding: 0;
+  }
+  .broadcast-end #model { grid-column: 1 / -1; margin: auto; }
+  .broadcast-end .end-transport {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    align-content: center;
+    padding: 0;
+    font-size: clamp(12px, 3.55vw, 16px);
+  }
+  .broadcast-end .end-slate { grid-area: 1 / 1 / auto / -1; justify-self: center; min-height: 36px; letter-spacing: .12em; }
+  .broadcast-end .end-rewind { gap: .55em; }
+  .broadcast-end #contact { gap: .65em; }
+  .broadcast-end .end-mark { width: min(86vw, 220cqh); }
+  .broadcast-end .end-guides { inset-block: 14%; }
+  .broadcast-end .end-directory { --indent: 3.5vw; inset-block: 1% 3%; }
+  .broadcast-end #end-projects ol { display: block; font-size: 17px; }
+  .broadcast-end #end-countries ol { grid-template-columns: repeat(2, minmax(0,1fr)); font-size: clamp(16px, 4.55vw, 23px); }
+  .broadcast-end #end-countries .end-number { font-size: .55em; margin: 0; }
+  .broadcast-end #end-institutes ul { font-size: clamp(16px, 4.45vw, 22px); }
+  .broadcast-end #end-institutes small { font-size: 12px; }
+  .broadcast-end li a { gap: .52em; }
+  .broadcast-end .end-address a { min-height: 44px; }
+  .broadcast-end .end-address a:first-of-type { font-size: 1.28em; }
+}
+@media (max-height: 490px) {
+  .broadcast-end { --top-line: 46px; --bottom-line: 46px; }
+  .broadcast-end :is(.end-menu, .end-transport) { padding: 0; }
+  .broadcast-end .end-directory { inset-block: 0 3%; }
+  .broadcast-end .end-guides { inset-block: 10%; }
+}
+@media (max-height: 490px) and (max-width: 620px) {
+  .broadcast-end { --top-line: 88px; --bottom-line: 80px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.quiet) .broadcast-end .end-rewind span { transition: transform 160ms ease-out; }
+  body:not(.quiet) .broadcast-end .end-rewind:is(:hover, :focus-visible) span { transform: translateX(-4px); }
+}
+@media (forced-colors: active) {
+  .broadcast-end .end-mark { filter: none !important; color: CanvasText; }
+  .broadcast-end .end-mark .iri-logo { mask-image: none !important; }
+}
+@media print { .broadcast-end { display: none; } }

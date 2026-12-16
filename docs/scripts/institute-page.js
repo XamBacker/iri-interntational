@@ -65,6 +65,7 @@
         <div class="institute-content">
           ${content(profile.sections, labels[lang].note)}
         </div>
+        <p class="institute-application">${esc(place.text)} <a href="../index.html?lang=${lang}#programme">${lang === 'ru' ? 'К программе ИРИ' : 'Explore IRI’s programme'} <span aria-hidden="true">↗</span></a></p>
         ${bibliography(data.sources, lang)}
       </article>
       ${window.IRI_SITE_MAP.render({lang, roadmap, projects, current: place.id})}

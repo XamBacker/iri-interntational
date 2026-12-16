@@ -4,10 +4,10 @@
     ru: {
       title: 'Политика обработки персональных данных',
       draft: 'Учебный проект',
-      intro: 'Здесь можно проверить, как работает заявка на показ. Используйте тестовый адрес, например demo@example.org. Не указывайте личные или конфиденциальные сведения.',
+      intro: 'Здесь можно проверить, как работает заявка на партнёрство. Используйте тестовый адрес, например demo@example.org. Не указывайте личные или конфиденциальные сведения.',
       sections: [
         ['Назначение формы', 'Заявку видит автор учебного проекта. Она нужна для демонстрации работы сервиса. В Институт развития интернета заявка не поступает.'],
-        ['Состав заявки', 'В таблицу попадают адрес для ответа, страна или регион, выбранный проект, комментарий, язык формы, отметка о согласии, время и номер заявки.'],
+        ['Состав заявки', 'В таблицу попадают адрес для ответа, страна или регион, формат партнёрства, выбранный проект, комментарий, язык формы, отметка о согласии, время и номер заявки.'],
         ['Хранение', 'При отправке через Google Apps Script данные записываются в закрытую Google Таблицу автора. В локальной демонстрации используется временная таблица на компьютере, где запущен сервер. Посетители сайта не могут просматривать заявки.'],
         ['Выбор посетителя', 'Можно закрыть форму до отправки и продолжить просмотр сайта. Сайт не сохраняет черновики в хранилище браузера. Кнопка копирования переносит текст в буфер обмена без отправки.']
       ]
@@ -15,10 +15,10 @@
     en: {
       title: 'Personal data policy',
       draft: 'Student project',
-      intro: 'Use a test address such as demo@example.org to try a screening request. Please leave out personal or confidential details.',
+      intro: 'Use a test address such as demo@example.org to try a partnership request. Please leave out personal or confidential details.',
       sections: [
         ['Purpose', 'The student who created the prototype can review requests to demonstrate the service. They are not forwarded to the Institute for Internet Development.'],
-        ['Request details', 'The table contains the reply email, screening country or region, selected title, comment, language, consent, submission time and request ID.'],
+        ['Request details', 'The table contains the reply email, country or region, partnership format, selected title, comment, language, consent, submission time and request ID.'],
         ['Storage', 'When connected to Google Apps Script, the form writes to a private Google spreadsheet owned by the student. The local demo uses a temporary table on the computer running the preview server. Site visitors cannot browse submissions.'],
         ['Your choice', 'You can leave without submitting and keep browsing. The site does not save drafts in browser storage. Copying a request puts its text on the clipboard without sending it.']
       ]

@@ -8,8 +8,54 @@
   let effects = true, intro = null, reveals = null, opened = null, opener = null, returnHash = '';
   let globe = null, atlasGroup = 'pilot';
   const atlasGroups = window.IRI_RENDER.atlasGroups;
-  const atlasLink = '.atlas-project-link, .atlas-region-link, .region-projects-link, .atlas-selector, #atlas-detail .screening-link';
+  const atlasLink = '#atlas-detail a, .atlas-selector';
   const atlasSelection = {};
+  // Only an explicit choice can prefill a partnership request. The tour is for browsing.
+  const entry = new URL(location.href);
+  let choice = ['#programme', '#partnership'].includes(entry.hash)
+    ? {region:entry.searchParams.get('region'), project:entry.searchParams.get('project')} : null;
+  function updateChoice(region, project) {
+    const {roadmap, projects} = data[lang];
+    const market = [...roadmap.pilot, ...roadmap.markets].find(place => place.id === region);
+    const title = projects.items.find(item => item.id === project && item.routes.some(route => route.market === region));
+    choice = market ? {region, project:title?.id} : null;
+    $('.format-context').hidden = !choice;
+    $('[data-format-context]').textContent = [market?.name, title?.title].filter(Boolean).join(' · ');
+    function setSelection(url) {
+      if (choice) url.searchParams.set('region', region);
+      else url.searchParams.delete('region');
+      if (title) url.searchParams.set('project', title.id);
+      else url.searchParams.delete('project');
+    }
+    for (const link of root.querySelectorAll('a[data-format], .header-cta, #end-request')) {
+      const url = new URL(link.href);
+      setSelection(url);
+      link.href = 'partnership.html' + url.search;
+    }
+    // A return link from the form or a region can carry a previous selection.
+    const current = new URL(location.href);
+    if (current.searchParams.has('region') || current.searchParams.has('project')) {
+      setSelection(current);
+      if (current.href !== location.href) history.replaceState(history.state, '', current);
+    }
+  }
+
+  function clearChoice() {
+    const refresh = choice?.project && choice.region === atlasSelection[atlasGroup];
+    updateChoice();
+    if (history.state?.projectId) history.replaceState(null, '', location.href);
+    if (refresh) selectPlace(atlasSelection[atlasGroup], false);
+  }
+
+  function choosePlace(id) {
+    pauseTour();
+    const {pilot, markets} = data[lang].roadmap;
+    const hash = pilot.some(place => place.id === id) ? '#pilot'
+      : (markets.some(place => place.id === id) ? '#market-' : '#practice-') + id;
+    if (location.hash !== hash) history.pushState(null, '', hash);
+    updateChoice(id, choice?.region === id ? choice.project : null);
+    selectPlace(id);
+  }
   const maxAtlasProjects = 4;
   const tourDuration = 12000;
   const cardOffsets = new WeakMap();
@@ -278,6 +324,8 @@
       button.setAttribute('aria-pressed', String(button.dataset.atlasGroup === group));
     }
     const linked = group === 'practices' ? [] : window.IRI_RENDER.linkedProjects(data[lang].projects.items, id);
+    const selected = choice?.region === id && linked.find(item => item.id === choice.project);
+    if (selected) linked.unshift(...linked.splice(linked.indexOf(selected), 1));
     const restoreFocus = detail.contains(document.activeElement);
     finishTyping?.();
     framesEntered = undefined;
@@ -290,7 +338,7 @@
       return line;
     });
     $('.track-project-lines').replaceChildren(...projectLines);
-    detail.innerHTML = window.IRI_RENDER.interactiveDetail(roadmap, group, place, linked, lang);
+    detail.innerHTML = window.IRI_RENDER.interactiveDetail(roadmap, group, place, linked, lang, selected);
     detail.dataset.place = id;
     fitAtlasFrames();
     if (restoreFocus) $('[data-atlas-group][aria-pressed="true"]').focus({preventScroll:true});
@@ -316,21 +364,14 @@
     stage.hidden = false;
     const canvas = $('#market-globe');
     globe = window.IRI_GLOBE.mount(canvas, {
-      getPlaces: () => places, onPick(id) { pauseTour(); selectPlace(id); }, onTrack: trackAtlas, reducedMotion: reduce
+      getPlaces: () => places, onPick: choosePlace, onTrack: trackAtlas, reducedMotion: reduce
     });
     if (!globe) { stage.hidden = true; return; }
     $('#roadmap').classList.add('atlas-ready');
     tourPlaces = places.slice().sort((a, b) => a.center[0] - b.center[0]).map(place => place.id);
     atlasView.observe(canvas);
     canvas.addEventListener('pointerdown', () => { draggingGlobe = true; pauseTour(); });
-    $('[data-destination]').addEventListener('change', event => {
-      pauseTour();
-      const id = event.target.value;
-      const hash = roadmap.pilot.some(place => place.id === id) ? '#pilot'
-        : (roadmap.markets.some(place => place.id === id) ? '#market-' : '#practice-') + id;
-      if (location.hash !== hash) history.pushState(null, '', hash);
-      selectPlace(id);
-    });
+    $('[data-destination]').addEventListener('change', event => choosePlace(event.target.value));
     selectPlace(atlasSelection[atlasGroup] || roadmap[atlasGroup][0].id, !restoring);
   }
 
@@ -354,6 +395,7 @@
     document.documentElement.lang = lang;
     document.title = data[lang].meta.title;
     $('meta[name="description"]').content = data[lang].meta.description;
+    updateChoice(choice?.region, choice?.project);
     mountAtlas(hadGlobe);
     syncEffects();
     intro = window.IRI_INTRO.mount($('#top'), {
@@ -381,6 +423,7 @@
       const place = trigger?.closest('[data-projects-market]')?.dataset.projectsMarket;
       if (place) returnHash = roadmap.pilot.some(pilot => pilot.id === place) ? '#pilot' : '#market-' + place;
       else if (trigger?.closest('.intro-posters')) returnHash = '#projects';
+      else if (trigger?.closest('#programme')) returnHash = '#programme';
       else if (trigger?.closest('#site-map')) returnHash = '#site-map';
       else returnHash = location.hash.startsWith('#project-') || location.hash === '#portfolio' ? '#projects' : location.hash || '#projects';
     }
@@ -392,7 +435,8 @@
     image.src = p.image;
     image.alt = p.title;
     $('#full-poster-link').href = p.image;
-    $('#project-routes').innerHTML = window.IRI_RENDER.projectRoutes(roadmap, project, lang);
+    const preferred = opener?.closest('[data-projects-market]')?.dataset.projectsMarket || choice?.region;
+    $('#project-routes').innerHTML = window.IRI_RENDER.projectRoutes(roadmap, project, lang, null, preferred);
     $('#poster-count').textContent = (index + 1) + ' / ' + list.length;
     const dialog = $('#poster-dialog');
     if (!dialog.open) { dialog.showModal(); document.body.style.overflow='hidden'; }
@@ -448,7 +492,7 @@
     }
     if (restore) {
       if (returnHash === '#projects' && (!opener || opener.closest('[inert]') || !opener.getClientRects().length)) {
-        intro?.goToPosters({behavior:'instant'});
+        intro?.goToPosters();
         intro?.refresh();
       }
       const target = opener?.closest('.atlas-project-frame[hidden]') ? $('.region-projects-link') || $('.atlas-region-link') :
@@ -482,6 +526,11 @@
 
   document.addEventListener('click', async event => {
     const el=event.target.closest('a,button'); if (!el) return;
+    if (el.hasAttribute('data-clear-selection')) {
+      clearChoice();
+      $('[data-format]').focus({preventScroll:true});
+      return;
+    }
     if (el.getAttribute('href') === '#top' && intro && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) {
       event.preventDefault();
       if (location.hash !== '#top') history.pushState(null, '', '#top');
@@ -491,13 +540,13 @@
     if (el.getAttribute('href') === '#projects' && intro && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) {
       event.preventDefault();
       if (location.hash !== '#projects') history.pushState(null, '', '#projects');
-      intro.goToPosters({behavior:reduce.matches || !effects ? 'instant' : 'smooth', focus:true});
+      intro.goToPosters({focus:true, random:el.hasAttribute('data-map-random')});
       return;
     }
     const hash = el.getAttribute('href');
     if (globe && el.matches('.atlas-front .atlas-region-link, .atlas-front .region-projects-link') && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) {
       const place = atlasSelection[atlasGroup];
-      history.replaceState(null, '', atlasGroup === 'pilot' ? '#pilot' : (atlasGroup === 'markets' ? '#market-' : '#practice-') + place);
+      history.replaceState({projectId:choice?.region === place ? choice.project : null}, '', atlasGroup === 'pilot' ? '#pilot' : (atlasGroup === 'markets' ? '#market-' : '#practice-') + place);
       return;
     }
     const destination = atlasLocation(hash);
@@ -505,12 +554,15 @@
       event.preventDefault();
       const sourceProject = data[lang].projects.items.find(project => project.id === opened)?.projectId || opened;
       if (opened && !(await transitionPoster(() => close(false, false)))) return;
-      if (location.hash !== hash) history.pushState(null, '', hash);
+      const projectId = el.dataset.projectMarket ? sourceProject : null;
+      if (location.hash !== hash) history.pushState({projectId}, '', hash);
+      const overview = hash === '#roadmap' || el.closest('.intro-copy');
+      updateChoice(overview ? null : destination, projectId);
       const behavior = reduce.matches || !effects ? 'instant' : 'smooth';
       if (globe) {
         pauseTour();
         if (!(await selectPlace(destination))) return;
-        const related = el.dataset.projectMarket && document.getElementById('atlas-project-link-' + sourceProject);
+        const related = projectId && document.getElementById('atlas-project-link-' + sourceProject);
         const target = related && !related.closest('[hidden]') ? related : $('.atlas-region-link');
         target.focus({preventScroll:true});
         $('#roadmap').scrollIntoView({behavior, block:'start'});
@@ -524,26 +576,33 @@
       return;
     }
     if (el.dataset.lang) {
+      if (el.dataset.lang === lang) return;
       const savedY=scrollY, id=opened, openerId=opener?.id, savedReturn=returnHash;
+      const pilotListOpen = $('.programme-projects').open;
+      const section = [...root.querySelectorAll('#roadmap, #programme, #partnership, #transmission')].reverse()
+        .find(node => node.getBoundingClientRect().top <= $('.site-header').offsetHeight + 1);
+      const offset = section?.getBoundingClientRect().top;
+      const camera = intro?.mapState();
       lang=el.dataset.lang;
-      const url=new URL(location.href); url.searchParams.set('lang',lang); history.replaceState(null,'',url);
+      const url=new URL(location.href); url.searchParams.set('lang',lang); history.replaceState(history.state,'',url);
       render();
+      $('.programme-projects').open = pilotListOpen;
       if (id) { show(id,document.getElementById(openerId),false); returnHash=savedReturn; }
       else requestAnimationFrame(() => {
-        scrollTo({top: savedY, behavior: 'instant'});
+        const nextY = section ? scrollY + document.getElementById(section.id).getBoundingClientRect().top - offset : savedY;
+        scrollTo({top: nextY, behavior: 'instant'});
+        if (camera) intro.restoreMap(camera);
         $(`[data-lang="${lang}"]`).focus({preventScroll: true});
       });
       return;
     }
     if (globe && el.dataset.atlasGroup) {
-      pauseTour();
       const group = el.dataset.atlasGroup;
-      selectPlace(atlasSelection[group] || data[lang].roadmap[group][0].id);
+      choosePlace(atlasSelection[group] || data[lang].roadmap[group][0].id);
       return;
     }
     if (globe && el.dataset.atlasStep) {
-      pauseTour();
-      selectPlace(adjacentPlace(Number(el.dataset.atlasStep)));
+      choosePlace(adjacentPlace(Number(el.dataset.atlasStep)));
       return;
     }
     if (globe && el.hasAttribute('data-atlas-reset')) {
@@ -593,13 +652,19 @@
       if (id !== opened || posterRequest) transitionPoster(() => show(id, null, false), id);
       return;
     }
+    const returningToMap = opened && returnHash === '#projects' && intro?.mapState();
     if (opened && !(await transitionPoster(() => close(true, false)))) return;
-    if (hash === '#projects') { intro?.goToPosters({behavior:'instant'}); return; }
+    if (hash === '#projects') {
+      if (!returningToMap) intro?.goToPosters();
+      return;
+    }
     if (hash === '#top') { intro?.restart(); return; }
     const destination = globe && atlasLocation(hash);
     if (destination) {
       pauseTour();
-      if ((atlasSelection[atlasGroup] !== destination || atlasRequest) && !(await selectPlace(destination, !initial))) return;
+      const prev = choice?.project;
+      updateChoice(hash === '#roadmap' ? null : destination, history.state?.projectId);
+      if ((atlasSelection[atlasGroup] !== destination || prev !== choice?.project || atlasRequest) && !(await selectPlace(destination, !initial))) return;
       $('#roadmap').scrollIntoView({behavior:'instant'});
       return;
     }
@@ -635,5 +700,8 @@
   });
   render(lang !== 'ru');
   if (!location.hash || location.hash === '#top') scrollTo({top:0, behavior:'instant'});
-  if (location.hash && location.hash !== '#top') requestAnimationFrame(() => restoreFragment(true));
+  if ((!location.hash || location.hash === '#projects') && new URL(location.href).searchParams.get('q') === 'random') {
+    history.replaceState(null, '', '#projects');
+    requestAnimationFrame(() => intro.goToPosters({random:true}));
+  } else if (location.hash && location.hash !== '#top') requestAnimationFrame(() => restoreFragment(true));
 })();

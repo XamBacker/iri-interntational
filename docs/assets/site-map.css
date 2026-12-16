@@ -1,68 +1,138 @@
 .site-map {
-  display: grid;
-  grid-template-columns: minmax(0, 2.4fr) minmax(0, .85fr) minmax(0, 1.25fr) minmax(0, 1fr);
-  align-items: start;
-  gap: clamp(16px, 2.5vw, 40px);
-  padding-block: clamp(24px, 5vw, 64px);
+  --wire: #58663a;
+  --indent: 28px;
+  --gap: clamp(16px, 2.4vw, 40px);
+  --step: 40px;
+  --junction: 9px;
+  --fork: 18px;
+  container: sitemap / inline-size;
+  padding-block: clamp(24px, 4vw, 56px);
   border-top: 1px solid var(--line);
   background: var(--ink);
-  font: .9rem/1.45 var(--mono);
+  font: clamp(14px, 1.23vw, 17px)/1.4 var(--mono);
 }
-.site-map-column { min-width: 0; }
-.site-map-label {
+.site-map ul { margin: 0; padding: 0; list-style: none; }
+.site-map [id] { scroll-margin-block-start: 8px; }
+.site-map-root, .site-map li, .site-map-column, .site-map-limb,
+.site-map summary { position: relative; min-width: 0; }
+.site-map-link, .site-map summary {
   display: flex;
   align-items: center;
-  min-height: 44px;
-  margin: 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 1rem;
-}
-.site-map ul {
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.site-map-projects {
-  columns: 2;
-  column-gap: clamp(12px, 2vw, 28px);
-}
-.site-map-projects li { break-inside: avoid; }
-.site-map-link {
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  min-height: 40px;
-  padding-block: 4px;
+  gap: 10px;
+  min-height: var(--step);
   color: var(--bone);
   overflow-wrap: anywhere;
-  text-align: start;
+  cursor: pointer;
   text-decoration: none;
+  touch-action: manipulation;
 }
-.site-map-institutes .site-map-link { display: inline-grid; }
-.site-map-institutes span { color: var(--sand); }
-.site-map-structure li:first-child a { color: var(--g); }
+.site-map-link { width: fit-content; max-width: 100%; padding-block: 4px; }
 .site-map-link:is(:hover, :focus-visible, [aria-current]) {
   color: var(--g);
   text-decoration: underline;
   text-underline-offset: .22em;
 }
-.site-map [id] { scroll-margin-block-start: 8px; }
-
-@media (min-width: 761px) and (max-width: 1020px) {
-  .site-map { grid-template-columns: minmax(0, 2.2fr) minmax(0, .9fr) minmax(0, 1.2fr); }
-  .site-map-column:first-child { grid-row: span 2; }
-  .site-map-column:last-child { grid-column: 2 / -1; }
-  .site-map-structure { columns: 2; column-gap: 16px; }
-  .site-map-structure li { break-inside: avoid; }
+.site-map-root a, .site-map-label {
+  font-size: clamp(15px, 1.35vw, 18px);
+  color: var(--g);
+  letter-spacing: .025em;
+  text-transform: uppercase;
 }
-@media (max-width: 760px) {
-  .site-map {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px 12px;
-    font-size: clamp(.78rem, 3.8vw, .9rem);
+.site-map summary { list-style: none; }
+.site-map summary::-webkit-details-marker { display: none; }
+.site-map summary::before {
+  content: "";
+  flex: 0 0 16px;
+  box-sizing: content-box;
+  height: 16px;
+  border: 1px solid var(--g-dim);
+  color: var(--g);
+  background:
+    linear-gradient(currentColor 0 0) center / 8px 2px no-repeat,
+    linear-gradient(currentColor 0 0) center / 2px var(--plus, 8px) no-repeat;
+}
+.site-map details[open] > summary { --plus: 0px; }
+.site-map details:not([open]) > summary { --plus: 8px; }
+.site-map summary:is(:hover, :focus-visible)::before {
+  background-color: var(--g);
+  border-color: var(--g);
+  color: var(--ink);
+}
+.site-map-range summary span, .site-map-institutes span { color: var(--sand); }
+.site-map-institutes .site-map-link { display: grid; gap: 0; }
+.site-map-structure li:first-child a { color: var(--g); }
+
+/* End each vertical stroke at the last leaf, even when its label wraps. */
+.site-map li { padding-left: var(--indent); }
+.site-map li::before, .site-map li:not(:last-child)::after,
+.site-map-root::after, .site-map-column::before, .site-map-column::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  left: var(--junction);
+  border-left: 1px solid var(--wire);
+}
+.site-map li::before {
+  top: 0;
+  height: calc(var(--step) / 2);
+  width: calc(var(--indent) - var(--junction) - 8px);
+  border-bottom: 1px solid var(--wire);
+}
+.site-map li:not(:last-child)::after { top: calc(var(--step) / 2); bottom: 0; }
+.site-map details[open] > summary::after {
+  content: "";
+  position: absolute;
+  left: var(--junction);
+  bottom: 0;
+  height: calc(50% - var(--junction));
+  border-left: 1px solid var(--wire);
+}
+.site-map-root::after { top: calc(50% + 12px); bottom: 0; }
+
+/* Shared horizontal trunk. The four disclosure controls are the branch nodes. */
+.site-map-tree {
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(0, .8fr) minmax(0, 1.1fr) minmax(0, 1fr);
+  column-gap: var(--gap);
+  align-items: start;
+  padding-top: var(--fork);
+}
+.site-map-limb { display: contents; }
+.site-map-column::before {
+  top: calc(-1 * var(--fork));
+  height: calc(var(--fork) + var(--step) / 2 - var(--junction));
+  width: calc(100% + var(--gap));
+  border-top: 1px solid var(--wire);
+  box-sizing: border-box;
+}
+.site-map-limb:last-child .site-map-column:last-child::before { width: 0; }
+
+/* Fold the same tree into two vertical limbs on tablets, then a single path. */
+@container sitemap (max-width: 850px) {
+  .site-map-tree { grid-template-columns: repeat(2, minmax(0, 1fr)); --step: 44px; }
+  .site-map-limb { display: block; }
+  .site-map-limb::before {
+    content: "";
+    position: absolute;
+    top: calc(-1 * var(--fork));
+    height: var(--fork);
+    left: var(--junction);
+    border-left: 1px solid var(--wire);
   }
-  .site-map-column:is(:first-child, :last-child) { grid-column: 1 / -1; }
-  .site-map-link { min-height: 44px; }
-  .site-map-structure { display: flex; flex-wrap: wrap; gap: 0 20px; }
+  .site-map-limb:first-child::before { width: calc(100% + var(--gap)); border-top: 1px solid var(--wire); }
+  .site-map-column { padding-left: var(--indent); }
+  .site-map-column::before, .site-map-limb:last-child .site-map-column:last-child::before {
+    top: 0;
+    height: calc(var(--step) / 2);
+    width: calc(var(--indent) - var(--junction));
+    border-top: 0;
+    border-bottom: 1px solid var(--wire);
+  }
+  .site-map-column:not(:last-child)::after { top: calc(var(--step) / 2); bottom: 0; }
+}
+@container sitemap (max-width: 570px) {
+  .site-map-tree { display: block; padding: 0; --indent: 24px; }
+  .site-map-limb::before { display: none; }
+  .site-map-limb:first-child .site-map-column:last-child::after { top: calc(var(--step) / 2); bottom: 0; }
 }
 @media print { .site-map { display: none; } }

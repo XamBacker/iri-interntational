@@ -10,10 +10,10 @@ import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const context=vm.createContext({window:{},URL,URLSearchParams});
-for(const file of ['content.js','geometry.js','intro-geometry.js','world.js','globe.js','render.js','terminal-art.js','partnership.js']) {
+for(const file of ['content.js','geometry.js','intro-geometry.js','poster-map.js','world.js','globe.js','render.js','terminal-art.js','partnership.js']) {
   vm.runInContext(read('assets/'+file),context,{filename:file});
 }
-for (const file of ['assets/site-map.js', 'assets/institutes.js', 'assets/institute-art.js', 'scripts/institute-page.js', 'scripts/privacy-page.js']) {
+for (const file of ['assets/site-map.js', 'assets/signoff.js', 'assets/institutes.js', 'assets/institute-art.js', 'scripts/institute-page.js', 'scripts/privacy-page.js']) {
   vm.runInContext(read(file), context, {filename: file});
 }
 for (const script of ['app.js','intro.js','interface-reveal.js','region-project.js','region.js']) {
@@ -175,8 +175,8 @@ for(const lang of ['ru','en']) {
   }
   assert.equal((html.match(/<h1[\s>]/g)||[]).length,1,`${lang}: one page heading`);
   assert.ok(!/id="portfolio"|class="poster-card"|class="portfolio-grid"/.test(html),`${lang}: no redundant catalogue screen`);
-  const sections = ['<section id="top"', '<section id="roadmap"', '<nav id="site-map"'].map(selector=>html.indexOf(selector));
-  assert.ok(sections.every((position,i)=>position > (sections[i-1] ?? 0)),`${lang}: intro, globe and site map in order`);
+  const sections = ['<section id="top"', '<section id="roadmap"', '<section id="programme"', '<section id="partnership"', '<footer id="transmission"'].map(selector=>html.indexOf(selector));
+  assert.ok(sections.every((position,i)=>position > (sections[i-1] ?? 0)),`${lang}: intro, globe, programme, partnership and sign-off in order`);
   assert.doesNotMatch(html,/<section\b[^>]*\bid="pilot"/,`${lang}: pilot has no duplicate standalone section`);
   assert.equal(html.slice(html.indexOf('<main'),sections[0]).includes('<section'),false,`${lang}: intro is the first screen`);
   const intro = html.slice(sections[0],sections[1]);
@@ -200,7 +200,7 @@ for(const lang of ['ru','en']) {
   }
   assert.equal((intro.match(/<section\b/g) || []).length, 1, `${lang}: poster selection is part of the intro`);
   assert.doesNotMatch(intro, /gallery-controls|intro-showcase|intro-actions/);
-  for (const entry of ['href="#projects"', 'href="#roadmap"', partnershipLink]) {
+  for (const entry of ['href="#projects"', 'href="#roadmap"', 'href="#programme"', 'href="#partnership"', partnershipLink]) {
     assert.ok(navBar.includes(entry), `${lang}: primary navigation offers ${entry}`);
   }
   for (const control of ['data-lang="ru"', 'data-lang="en"', 'data-action="effects"']) {
@@ -212,21 +212,70 @@ for(const lang of ['ru','en']) {
   }
   assert.doesNotMatch(html, /cookie-dialog|cookie-choice|cookie-settings|consent-pending/);
   const atlas=html.slice(sections[1],sections[2]);
-  const siteMap=html.slice(sections[2],html.indexOf('</main>',sections[2]));
-  assert.match(siteMap,/<nav id="site-map"[^>]+aria-label="[^"]+"[\s\S]*?<ul class="site-map-projects"[\s\S]*?<ul class="site-map-regions"[\s\S]*?<ul class="site-map-structure"/,
-    `${lang}: navigation and direct action links`);
-  assert.equal((siteMap.match(/<h2 class="site-map-label eyebrow">/g) || []).length, 4, `${lang}: all four categories use the shared heading style`);
-  for (const [tag] of siteMap.matchAll(/<(?:a|button)\b[^>]*>/g)) {
-    const classes = tag.match(/\sclass="([^"]*)"/)?.[1].split(/\s+/) ?? [];
-    assert.ok(classes.includes('site-map-link') && !classes.includes('eyebrow'),
-      `${lang}: site-map entries use ordinary link typography`);
+  const programme=html.slice(sections[2],sections[3]);
+  const formats=html.slice(sections[3],sections[4]);
+  const siteMap=html.slice(sections[4],html.indexOf('</footer>',sections[4]));
+  assert.ok(intro.includes('href="#pilot"') && atlas.includes('href="#programme"'));
+  assert.ok(c.hero.scale.every(([value, name]) => intro.includes(value) && intro.includes(name)));
+  assert.doesNotMatch(programme, /<img\b|<time\b|programme-(?:steps|markets|feature)|Реализовано|В работе|Планируется|In production|Completed|Planned/i, `${lang}: a title card without news or status labels`);
+  const result = c.programme;
+  for (const label of [result.title, result.origin, c.roadmap.pilot[0].name, result.budgetUnit, ...result.countLabel, ...result.budgetLabel]) {
+    assert.ok(label && programme.includes(render.esc(label)), `${lang}: pilot title card includes ${label}`);
   }
-  assert.equal((siteMap.match(/<div class="site-map-column"/g) || []).length, 4);
-  assert.doesNotMatch(siteMap, /<details|cassette/);
-  assert.match(siteMap, /class="site-map-institutes"/);
-  assert.ok(siteMap.slice(siteMap.indexOf('class="site-map-structure"')).includes(`href="privacy.html?lang=${lang}"`),
-    `${lang}: the policy appears under Partnerships`);
-  assert.doesNotMatch(html, /class="(?:market-directory|market-practices|next-stage|contact-copy)|id="atlas-intro"/, `${lang}: only the site map follows the globe`);
+  assert.match(programme, /<span>2026<\/span>/);
+  assert.match(programme, /<strong>8<\/strong>[\s\S]*?<strong>800<span>\+<\/span>/);
+  const pilotIndex = programme.match(/<details class="programme-projects">([\s\S]*?)<\/details>/)?.[1];
+  assert.ok(pilotIndex?.includes('<summary>') && [result.showProjects, result.showResults].every(label => pilotIndex.includes(render.esc(label))));
+  const titlesInPilot = Array.from(result.pilotProjects, entry => entry.title || c.projects.items.find(p => p.id === entry.project)?.title);
+  assert.equal(new Set(titlesInPilot).size, 8, `${lang}: eight distinct projects in the pilot`);
+  assert.equal((pilotIndex.match(/<li>/g) || []).length, 8);
+  assert.ok(titlesInPilot.every(title => title && pilotIndex.includes(render.esc(title))));
+  assert.match(pilotIndex, /href="#project-abkhazskie-kanikuly" data-project="abkhazskie-kanikuly" aria-haspopup="dialog"/);
+  assert.ok(formats.includes(render.esc(c.partnership.title)) && formats.includes('data-format-context') && formats.includes('data-clear-selection'));
+  assert.equal((formats.match(/data-format="/g) || []).length, 4);
+  assert.deepEqual(Array.from(c.partnership.formats, item => item.id), ['distribution','production','support','media']);
+  for (const format of c.partnership.formats) {
+    const params = `lang=${lang}&format=${format.id}&from=partnership`;
+    const action = formats.split(`href="partnership.html?${render.esc(params)}" data-format="${format.id}"`)[1]?.split('</a>')[0];
+    assert.ok(action && [format.action, format.title, format.text].every(line => line && action.includes(render.esc(line))),
+      `${lang}: ${format.id} links directly to the matching form`);
+    const request = terminal.context(lang, new URLSearchParams(params + '&region=brazil&project=tehnolayk'));
+    assert.equal(request.format, format.id);
+    assert.equal(request.project, 'tehnolayk');
+    assert.equal(request.country, c.roadmap.markets.find(market => market.id === 'brazil').name);
+    assert.equal(request.back, `index.html?lang=${lang}&region=brazil&project=tehnolayk#partnership`);
+  }
+  assert.match(siteMap, /<nav id="site-map"[^>]+aria-label="[^"]+"/, `${lang}: labelled footer navigation`);
+  assert.doesNotMatch(siteMap, /<(?:details|dialog|summary|h[1-6])\b|site-map-(?:tree|range|limb)|cassette/, `${lang}: flat footer navigation`);
+  assert.ok(siteMap.includes('END OF TRANSMISSION') && siteMap.includes('class="iri-logo"'), `${lang}: final slate and original mark`);
+  const titles = Array.from(render.projectList(c.projects.items)).sort((a,b)=>a.title.localeCompare(b.title,lang));
+  const countries = [...c.roadmap.pilot, ...c.roadmap.markets];
+  const sectionsByName = {projects: titles, countries, institutes: c.roadmap.practices, contacts: null};
+  const switches = Array.from(siteMap.matchAll(/<button\b[^>]*data-section="([^"]+)"[^>]*>[\s\S]*?<\/button>/g));
+  assert.deepEqual(switches.map(match=>match[1]), Object.keys(sectionsByName), `${lang}: four footer controls in reading order`);
+  for (const [button, section] of switches) {
+    assert.ok(button.includes(`aria-controls="end-${section}"`) && siteMap.includes(`id="end-${section}"`), `${lang}: ${section} targets the footer panel`);
+    const items = sectionsByName[section];
+    if (items) assert.equal(button.match(/<sup\b[^>]*>\s*(\d+)\s*<\/sup>/)?.[1], String(items.length).padStart(2,'0'), `${lang}: ${section} item count`);
+  }
+  const projectLinks = Array.from(siteMap.matchAll(/<a\b[^>]*data-project="([^"]+)"[^>]*>[\s\S]*?<\/a>/g));
+  assert.deepEqual(projectLinks.map(link=>link[1]), titles.map(p=>p.id), `${lang}: each project appears once in alphabetical order`);
+  for (const [i, [link, id]] of projectLinks.entries()) {
+    assert.ok(link.includes(`href="#project-${id}"`) && link.includes(render.esc(titles[i].title)), `${lang}: footer opens ${id} by title`);
+  }
+  for (const id of ['markets','practices','model','contact','partnership']) {
+    assert.ok(ids.includes(id), `${lang}: retained #${id} destination`);
+  }
+  const {email,site} = context.window.IRI_CONTACT;
+  for (const target of ['#top', `partnership.html?lang=${lang}&format=distribution`, `privacy.html?lang=${lang}`, `mailto:${email}`, site]) {
+    assert.ok(siteMap.includes(`href="${render.esc(target)}"`), `${lang}: retained footer link ${target}`);
+  }
+  assert.ok(siteMap.includes(render.esc(c.footer.credit)), `${lang}: legal name available in contacts`);
+  assert.match(intro, /<input class="intro-progress" type="range"/);
+  for (const action of ['search','random','in','out','home','next','open']) {
+    assert.ok(intro.includes(`data-map="${action}"`), `${lang}: poster control ${action}`);
+  }
+  assert.doesNotMatch(html, /class="(?:market-directory|market-practices|next-stage|contact-copy)|id="atlas-intro"/, `${lang}: no duplicate directories or legacy contact block`);
   assert.ok(atlas.includes('id="pilot"'),`${lang}: previous pilot links target the globe`);
   assert.doesNotMatch(atlas, /id="roadmap-title"|География международной работы ИРИ|IRI’s international work/);
   assert.deepEqual(Array.from(atlas.matchAll(/<g class="track-(region|projects)"/g), match => match[1]),
@@ -236,6 +285,7 @@ for(const lang of ['ru','en']) {
   assert.equal(c.roadmap.pilot.length,1,`${lang}: one existing pilot`);
   const pilot=c.roadmap.pilot[0];
   assert.equal(pilot.id,'abkhazia',`${lang}: the initial pilot is Abkhazia`);
+  assert.ok(siteMap.includes(`href="regions/${pilot.id}.html?lang=${lang}"`), `${lang}: the pilot is accessible alongside the markets`);
   const detail=atlas.match(/<article\b[^>]*\bid="atlas-detail"[^>]*>([\s\S]*?)<\/article>/);
   assert.ok(detail && !/\bhidden\b/.test(detail[0].split('>')[0]),`${lang}: default pilot article is available before JS`);
   assert.ok(detail[1].includes(render.esc(pilot.text)) && detail[1].includes(`>${render.esc(pilot.name)}</a>`),
@@ -297,6 +347,10 @@ for(const lang of ['ru','en']) {
     assert.doesNotMatch(panel,/\s(?:inert|hidden)(?:\s|>)|related-drawer|data-related-(?:open|step)/,`${lang}/${market}: no extra action is needed to read the cards`);
     assert.equal((panel.match(/class="atlas-project-frame atlas-track-card"/g)||[]).length,expected.length,`${lang}/${market}: one independently tracked card per project`);
     for (const project of projects) {
+      const selected=render.atlasDetail(c.roadmap,group,place,lang,project);
+      assert.ok(selected.includes(`&amp;region=${market}&amp;project=${project.id}"`), 'The country action retains the title on small screens');
+      const ordered=render.projectRoutes(c.roadmap,project,lang,null,market);
+      assert.equal(ordered.match(/data-project-market="([^"]+)"/)[1],market);
       const frame=render.relatedFrame(project,market,lang);
       const route=project.routes.find(item=>item.market===market);
       const label=`${lang}/${market}/${project.id}`;
@@ -337,6 +391,9 @@ for(const lang of ['ru','en']) {
         `${label}: the profile references its bundled vector map`);
       assert.match(map, /\balt="[^"]+"/, `${label}: the map has alternative text`);
       assert.ok(map.includes('width="400"') && map.includes('height="260"'), `${label}: the map has intrinsic dimensions`);
+      if (group !== 'practices') {
+        assert.ok(profile.includes(`href="../index.html?lang=${lang}&amp;region=${place.id}#programme"`), `${label}: programme keeps the selected market`);
+      }
       const regionParams = `lang=${lang}&region=${place.id}&from=${place.id}`;
       const regionLink = '../partnership.html?' + render.esc(regionParams);
       assert.ok(profile.slice(profile.indexOf('<nav id="site-map"')).includes(regionLink), `${label}: footer keeps the selected region`);
@@ -410,6 +467,7 @@ for(const lang of ['ru','en']) {
       assert.ok(routeHtml.includes('href="partnership.html?' + render.esc(params) + '"'),`${label}: screening request keeps project and country`);
       const draft = terminal.context(lang, new URLSearchParams(params));
       assert.equal(draft.project,primary.id);
+      assert.equal(draft.format,'distribution');
       assert.equal(draft.country,destinations.get(route.market).name);
       assert.ok(destinations.has(route.market),`${label}: destination ${route.market} exists in the programme`);
       assert.ok(['proposal','evidence','hypothesis'].includes(route.basis),`${label}: route has a documented status`);
@@ -451,6 +509,26 @@ let poseSamples=0;
 for (const [width,height] of viewports) {
   const label=`${width}×${height}`;
   const layout=cinema.layout(items,width,height);
+  const map = context.window.IRI_POSTER_MAP;
+  const overview = {x:0, y:0, scale:1};
+  const point = {x:width*.37, y:height*.64};
+  const zoom = map.zoomAt(layout, overview, 2.5, point);
+  near(zoom.x + zoom.scale*point.x, point.x, label + ': pointer anchor X');
+  near(zoom.y + zoom.scale*point.y, point.y, label + ': pointer anchor Y');
+  const moved = map.zoomAt(layout, zoom, 1, point, {x:point.x+14,y:point.y-20});
+  near(moved.x - zoom.x, 14, label + ': drag X');
+  near(moved.y - zoom.y, -20, label + ': drag Y');
+  for (const tile of layout.tiles) {
+    const target = map.frameTile(layout, tile);
+    near((tile.x + tile.width/2)*target.scale + target.x, width/2, label + ': centred project X');
+    near((tile.y + tile.height/2)*target.scale + target.y, height/2, label + ': centred project Y');
+    assert.ok(target.scale >= 1 && tile.width*target.scale <= width && tile.height*target.scale <= height,
+      label + ': full poster fits the viewport when found by name or shuffled');
+  }
+  const extreme = map.bounded(layout, 3, 50000, -50000);
+  assert.ok(extreme.x <= width*.5 && extreme.y+height*extreme.scale >= height*.5, label + ': bounded panning');
+  assert.equal(map.zoomAt(layout, overview, 500, point).scale, 8);
+  assert.equal(map.zoomAt(layout, overview, .001, point).scale, .75);
   const posesAt=(progress,appearance)=>items.map((_,i)=>cinema.pose(layout,i,progress,appearance));
   const empty=posesAt(0,0);
   assert.ok(empty.every(p=>p.opacity===0),`${label}: poster geometry supports an empty field`);
@@ -709,7 +787,9 @@ assert.ok(partnership.includes(`<div id="app">${terminal.page('ru',contactEmail)
   'Rebuild partnership.html after editing the form');
 for (const lang of ['ru', 'en']) {
   const page=terminal.page(lang,contactEmail,true);
-  for(const name of ['country','project','email','message','consent']) assert.ok(page.includes(`name="${name}"`));
+  for(const name of ['format','country','project','email','message','consent']) assert.ok(page.includes(`name="${name}"`));
+  assert.ok(page.includes(`href="index.html?lang=${lang}#transmission"`));
+  for(const option of content[lang].partnership.formats) assert.ok(page.includes(`value="${option.id}"`));
   assert.match(page, /id="request-form" method="post"/);
   assert.match(page, /id="request-receipt"[^>]*hidden/);
   assert.ok(page.includes(`href="privacy.html?lang=${lang}"`));
@@ -719,7 +799,7 @@ for (const lang of ['ru', 'en']) {
 assert.equal(terminal.endpointFor('api/requests', 'https://example.github.io/repo/partnership.html'), null);
 assert.equal(terminal.endpointFor('api/requests', 'http://127.0.0.1:8765/partnership.html'), 'http://127.0.0.1:8765/api/requests');
 const scriptOrder=Array.from(index.matchAll(/<script\b[^>]*src="assets\/([^"?]+)/g),m=>m[1]);
-for(const source of ['geometry.js','world.js','globe.js','intro-geometry.js','intro.js','interface-reveal.js','site-map.js']) {
+for(const source of ['geometry.js','world.js','globe.js','intro-geometry.js','poster-map.js','intro.js','interface-reveal.js','signoff.js']) {
   assert.ok(scriptOrder.includes(source) && scriptOrder.indexOf(source)<scriptOrder.indexOf('app.js'),`The built page loads ${source} before initialising the page`);
 }
 assert.ok(index.includes(`<div id="app">${render.page('ru')}</div>`),'Rebuild index.html after changing content/render');
@@ -770,7 +850,7 @@ for(const offset of [-2,-1,0,1,2]) {
   near(zoneCoverage(practices,center+half,center,.2),0,'Institute dot horizontal separation');
   near(zoneCoverage(practices,center,center+half,.2),0,'Institute dot vertical separation');
 }
-for(const file of ['crt.css','logo-crt.css']) {
+for(const file of ['crt.css','logo-crt.css','signoff.css']) {
   assert.ok(index.includes(`href="assets/${file}?`),`The current page loads ${file}`);
 }
 const crt=read('assets/crt.css');
@@ -826,8 +906,10 @@ const totalBytes=Array.from(files).reduce((sum,file)=>sum+fs.statSync(path.join(
 console.log(`PASS: RU/EN markup, anchors, ${posterIds.length} posters/${posterIds.length*2} WebP assets, dimensions, ${poseSamples} animation poses, and desktop/mobile layouts at 10 sizes (including 375/390px and landscape).`);
 console.log(`PASS: ${originals.length} bilingual project cards and market-specific screening links with matching distribution formats and evidence status.`);
 console.log(`PASS: current static build and local runtime assets (${(totalBytes/1024/1024).toFixed(2)} MiB).`);
+console.log('PASS: pointer-centred zoom, bounded panning, search and shuffle framing for every cover, and flat footer navigation in RU/EN.');
 console.log('PASS: exact wall projection from distinct depths, perspective scaling and visible gaps across ten viewports.');
 console.log('PASS: Moscow approach, moving wordmark and wall handoffs, continuous zoom and final camera frame at ten viewport sizes.');
 console.log(`PASS: default Sukhum pilot, ${mapEntries.length} bilingual globe destinations, ${checkedCountries.size} distinct country boundaries, market stripes and institute dots.`);
 console.log(`PASS: ${mapEntries.length} high-resolution SVG maps and bilingual region pages with links to the globe.`);
+console.log('PASS: pilot title card and project index, four partnership actions, request context, confirmation and sign-off links in RU/EN.');
 console.log('Scope: source/geometry/asset verification; browser rendering and interactive behaviour still require browser inspection.');

@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const context = vm.createContext({window: {}});
-for (const file of ['assets/content.js', 'assets/site-map.js', 'assets/render.js', 'assets/terminal-art.js',
+for (const file of ['assets/content.js', 'assets/site-map.js', 'assets/signoff.js', 'assets/render.js', 'assets/terminal-art.js',
   'assets/partnership.js', 'assets/institutes.js', 'assets/institute-art.js', 'scripts/institute-page.js', 'scripts/privacy-page.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, {filename: file});
 }
@@ -34,9 +34,9 @@ const asset = file => {
 
 const stylesFor = (files, prefix = '') => files.map(file => `<link rel="stylesheet" href="${prefix}${asset('assets/' + file)}">`).join('\n    ');
 const scriptsFor = (files, prefix = '') => files.map(file => `<script src="${prefix}${asset('assets/' + file)}"></script>`).join('\n    ');
-const styles = stylesFor(['intro.css', 'reveal.css', 'crt.css', 'logo-crt.css', 'site-map.css']);
-const scripts = scriptsFor(['content.js', 'geometry.js', 'intro-geometry.js', 'intro.js', 'interface-reveal.js',
-  'world.js', 'globe.js', 'site-map.js', 'render.js', 'app.js']);
+const styles = stylesFor(['intro.css', 'poster-map.css', 'reveal.css', 'crt.css', 'logo-crt.css', 'phosphor.css', 'programme.css', 'signoff.css']);
+const scripts = scriptsFor(['content.js', 'geometry.js', 'intro-geometry.js', 'poster-map.js', 'intro.js', 'interface-reveal.js',
+  'world.js', 'globe.js', 'signoff.js', 'render.js', 'app.js']);
 
 function pageHead(pageStyles, prefix = '') {
   return `<link rel="stylesheet" href="${prefix}${asset('assets/site.css')}">
@@ -84,7 +84,7 @@ fs.writeFileSync(path.join(root, 'index.html'), `<!doctype html>
 </html>
 `);
 const {IRI_CONTACT, IRI_PARTNERSHIP} = context.window;
-const partnerStyles = stylesFor(['partnership.css']);
+const partnerStyles = stylesFor(['phosphor.css', 'partnership.css']);
 const partnerScripts = scriptsFor(['content.js', 'terminal-art.js', 'partnership.js']);
 const partnerPage = IRI_PARTNERSHIP.page('ru', IRI_CONTACT.email);
 fs.writeFileSync(path.join(root, 'partnership.html'), `<!doctype html>
@@ -116,7 +116,7 @@ fs.writeFileSync(path.join(root, 'privacy.html'), `<!doctype html>
   <meta property="og:description" content="${esc(privacy.copy.ru.intro)}">
   <meta property="og:locale" content="ru_RU">
   <link rel="stylesheet" href="${asset('assets/site.css')}">
-  ${stylesFor(['partnership.css', 'institute.css', 'site-map.css'])}
+  ${stylesFor(['phosphor.css', 'partnership.css', 'institute.css', 'site-map.css'])}
   <script defer src="${asset('assets/region.js')}"></script>
 </head>
 <body class="partnership-page institute-page">
@@ -128,7 +128,7 @@ fs.writeFileSync(path.join(root, 'privacy.html'), `<!doctype html>
 const regionScripts = scriptsFor(['interface-reveal.js', 'region-project.js', 'region.js'], '../');
 const instituteScripts = scriptsFor(['region.js'], '../');
 const regionStyles = stylesFor(['reveal.css', 'region-map.css', 'site-map.css'], '../');
-const instituteStyles = stylesFor(['partnership.css', 'institute.css', 'region-map.css', 'site-map.css'], '../');
+const instituteStyles = stylesFor(['phosphor.css', 'partnership.css', 'institute.css', 'region-map.css', 'site-map.css'], '../');
 const regionDir = path.join(root, 'regions');
 fs.mkdirSync(regionDir, {recursive: true});
 for (const group of IRI_RENDER.atlasGroups) {

@@ -1,3 +1,6 @@
+.institute-application { max-width: 76ch; margin-block: 0 1.5rem; }
+.institute-application a { display: inline-block; padding-block: .4em; color: var(--terminal-bright); }
+
 .institute-shell {
   width: min(calc(100% - clamp(40px, 12vw, 200px)), 1160px);
   margin-inline: auto;
